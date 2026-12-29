@@ -9,7 +9,7 @@ mass = 190                      # the stag; estimate (stags 160 to 240 kg)
 sex = "male"
 kinds = ["mammal", "hoofed"]
 zones = ["shallows"]            # wades across fords; swims well but has no swim clip
-social = { form = "herd", size = [3, 12] }   # estimate; stags apart from hinds outside the rut
+social = { form = "herd", size = [3, 12], males = "apart" }   # estimate; stags apart from hinds outside the rut
 active = "dusk"
 bold = 0.2                      # freezes, then runs
 defence = ["size", "antlers", "group"]

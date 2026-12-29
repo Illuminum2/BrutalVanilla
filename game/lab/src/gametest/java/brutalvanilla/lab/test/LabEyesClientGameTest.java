@@ -31,7 +31,7 @@ import net.minecraft.world.entity.EntityType;
  * differs from its open one. The bison, the zebra (asleep on its feet) and the pipistrelle (asleep in its roost) blink
  * while awake, keep their eyes shut through the whole hold of their sleeping action, and blink again once it is
  * released, hurried or cut. The bison blinks through wallow (a low pose that is not sleep), the orca blinks, and a mob
- * without the pair keeps its one texture. {@link EyesFixtures} has the mobs the lab does not register. Shots of the
+ * without the pair keeps its one texture. {@link EyesFixtures} has the mobs without behaviour. Shots of the
  * eyes are saved as {@code eyes_<mob>_<open|blink|asleep>} under {@code build/run/clientGameTest/screenshots/}. Runs
  * with {@code ./gradlew :lab:runClientGameTest}.
  */
@@ -92,13 +92,16 @@ public final class LabEyesClientGameTest implements FabricClientGameTest {
 		return mobs;
 	}
 
-	/** The textures the renderer swaps between load from the resources, in one size, and differ somewhere. */
+	/** For a mob with a blink pair: the textures the renderer swaps between load from the resources, in one size, and differ somewhere. */
 	private static void pair(Minecraft mc, EntityType<? extends AnimatedMob> type) {
 		AnimatedMob mob = type.create(mc.level, EntitySpawnReason.COMMAND);
 		AnimatedRenderState state = renderer(mob).createRenderState();
 		Identifier open = renderer(mob).getTextureLocation(state);
 		state.blinking = true;
 		Identifier shut = renderer(mob).getTextureLocation(state);
+		if (shut.equals(open)) {
+			return;    // Built without a blink pair, as the shark, which has no lids.
+		}
 		try (NativeImage a = image(mc, open); NativeImage b = image(mc, shut)) {
 			if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) {
 				throw new AssertionError(shut + " has another size than " + open);

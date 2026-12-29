@@ -274,8 +274,10 @@ def ears(forward=0.0, up=0.0):
 # The bent legs (#346): (leg, shin) pitch in degrees, +x swinging the lower end forward; the shin's
 # is relative to the leg above it. *_AT moves both legs' pivots (x outward, y, z) in texels.
 KNEEL_TIP = 22                  # the body's tip about the hind hips that brings the knees down
-LIE_FRONT, LIE_FRONT_AT = (80, -165), (0, 1.7, 0)
-LIE_HIND, LIE_HIND_AT = (-70, 160), (0, 2.3, 0)
+# Lying, the folded legs are drawn in under the body, so neither knees nor hocks come through the short
+# wool; the tenth of a texel inwards keeps them off the shorn torso's side faces.
+LIE_FRONT, LIE_FRONT_AT = (80, -165), (-0.1, 1.7, 2.2)
+LIE_HIND, LIE_HIND_AT = (-70, 160), (-0.1, 2.3, -2)
 LIE_BARE = (-0.65, -0.9, 0)     # front and hind legs lower without wool sleeves (the lamb)
 
 
@@ -312,9 +314,9 @@ def poses(hips=(0, 8, 4), drop=7.0, turn=-55, hood=True, span=8, sleeves=True):
     bend = -10 - fold[np.argmin(abs(KNEE * np.cos(np.radians(fold)) + np.sin(np.radians(fold)) - room))]
     kneel = legs(front=(tip, -90), hind=(tip - hock, 2 * hock)) | Pose(
         body=rot(-tip, about=hips) + pos(0, -sink, 0), neck=rot(14), head=rot(4), coat_winter_skirt=pos(0, 5, 0))
-    # Lying: the belly's wool on the ground; the forearms reach forward from the shoulders, the
-    # knees just ahead of the chest and the shins folded back under them; the hind legs fold at the
-    # hock, the cannons lying forward under the flank.
+    # Lying: the belly's wool on the ground; the forearms lie forward under the chest, the
+    # shins folded back beneath them; the hind legs fold at the hock, the cannons lying forward
+    # under the flank. All four stay inside the body's wool.
     # Without sleeves the folded legs lie a little lower, on the ground themselves.
     bare = (0, 0, 0) if sleeves else LIE_BARE
     lying = legs(front=LIE_FRONT, hind=LIE_HIND, front_at=np.add(LIE_FRONT_AT, (0, bare[0], 0)),

@@ -1,8 +1,10 @@
 """python tools/assets.py <command> ..."""
 import argparse
+import os
 import string
 import sys
 import tomllib
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +26,14 @@ def _load(root: Path, mob_id: str):
         sys.exit(str(e))
 
 
+def _check_one(job) -> tuple:
+    """One asset's problems and warnings, for a worker process."""
+    root, kind, asset_id = job
+    warnings = []
+    problems = (check.check_mob if kind == "mob" else items.check_item)(root, asset_id, warnings)
+    return problems, warnings
+
+
 def cmd_check(args) -> int:
     if sum((args.all, args.drops, bool(args.mob))) != 1:
         sys.exit("give one id, --all, or --drops")
@@ -34,14 +44,18 @@ def cmd_check(args) -> int:
     elif args.mob:
         (item_ids if _is_item(args.root, args.mob) else ids).append(args.mob)
     problems, warnings = [], []
-    for mob_id in ids:
-        if args.all:
-            print(f"Checking mob {mob_id}", flush=True)
-        problems += check.check_mob(args.root, mob_id, warnings)
-    for item_id in item_ids:
-        if args.all:
-            print(f"Checking item {item_id}", flush=True)
-        problems += items.check_item(args.root, item_id, warnings)
+    jobs = [(args.root, "mob", i) for i in ids] + [(args.root, "item", i) for i in item_ids]
+    if args.all:
+        with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+            for (_, kind, asset_id), (found, warned) in zip(jobs, pool.map(_check_one, jobs)):
+                print(f"Checked {kind} {asset_id}", flush=True)
+                problems += found
+                warnings += warned
+    else:
+        for job in jobs:
+            found, warned = _check_one(job)
+            problems += found
+            warnings += warned
     if args.all or args.drops:
         problems += drops.check_drops(args.root, warnings)
     for line in problems + [f"warning: {w}" for w in dict.fromkeys(warnings)]:

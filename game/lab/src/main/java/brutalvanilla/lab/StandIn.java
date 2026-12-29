@@ -1,6 +1,7 @@
 package brutalvanilla.lab;
 
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -13,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The scenes' other animals, which the setup places and moves: a wolf as the threat (in the kit's threat tag) and a
- * sheep as a neighbour that is none, or another of its own species as a herdmate. They stand still without their own
+ * sheep as a neighbour that is none, another of its own species as a herdmate, or another of the lab's mobs as prey. They stand still without their own
  * minds and face the animal.
  */
 final class StandIn {
@@ -50,6 +51,12 @@ final class StandIn {
 	@SuppressWarnings("unchecked")
 	static void herdmate(LabAnimal animal, double blocks) {
 		place(animal, (EntityType<? extends Mob>) animal.getType(), blocks);
+	}
+
+	/** Puts one of the lab's mobs {@code blocks} ahead, as what a hunter may take (#450). */
+	@SuppressWarnings("unchecked")
+	static void prey(LabAnimal animal, String mob, double blocks) {
+		place(animal, (EntityType<? extends Mob>) BuiltInRegistries.ENTITY_TYPE.getValue(LabMod.id(mob)), blocks);
 	}
 
 	/** The threat, null without one. */

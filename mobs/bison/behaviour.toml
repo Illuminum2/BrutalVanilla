@@ -8,7 +8,7 @@ archetype = "bold_grazer"
 mass = 600                      # the bull; estimate (a wild four-year-old 467 kg per behaviour.md; grown bulls more)
 sex = "male"
 kinds = ["mammal", "hoofed"]
-social = { form = "herd", size = [5, 20] }   # cows and calves; bulls apart outside the rut; estimate
+social = { form = "herd", size = [5, 20], males = "apart" }   # cows and calves; bulls apart outside the rut; estimate
 active = "day"
 bold = 0.6                      # paws and warns, then charges
 defence = ["size", "horns", "group"]
@@ -48,6 +48,7 @@ feed = { action = "graze", gait = "walk" }   # head down, one or two steps
 
 [behaviours.alert]
 watch = { action = "alert" }
+gather = { gait = "run" }       # cows and bulls stand before the calves; estimate
 
 [behaviours.warn]
 display = { action = "warn" }   # head low, tail up, a front hoof paws, stroke after stroke

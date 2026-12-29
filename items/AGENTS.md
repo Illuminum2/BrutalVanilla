@@ -90,7 +90,7 @@ procedure for its stage and ends with when the stage is done.
   the page is started anew. Write it and keep working in the same turn.
 - Ask every question on the review page, never in the conversation:
   `notes <id> --question ...` pops it up over the page, and `notes <id>
-  --wait` brings the answers ([questions](../docs/review.md#questions)).
+  --wait` brings the answers ([questions](../docs/review/answering-questions.md#questions)).
   `--ask` messages only tell.
 
 ## Notes

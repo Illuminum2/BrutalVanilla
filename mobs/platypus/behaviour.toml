@@ -13,6 +13,7 @@ zones = ["shallows", "burrow"]  # sleeps in its burrow in the bank
 social = { form = "alone" }
 active = "night"                # estimate: dusk and night
 bold = 0.1                      # shy: runs to the water and dives (behaviour.md)
+dive = 35                       # behaviour.md: about 35 s, with about 13 s at the surface between
 defence = []                    # the male's venom spur has no defence name (see the report)
 senses = { sight = "poor", eyes = "side", hearing = "fair" }   # eyes and ears shut under water
 
@@ -23,6 +24,9 @@ swim = { swim = 0.86 }          # swim from profile.top
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 1.1                    # behaviour.md: 0.2 to 1.1 m/s on a treadmill
 swim = 1                        # estimate: behaviour.md cruises about 0.4
+
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 0.4                      # behaviour.md
 
 [profile.young]
 mass = 1                        # estimate: out of the burrow at about 80 % of adult length
@@ -55,6 +59,7 @@ starts = { air_below = 0.2 }
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [2, 6]                  # estimate
 stay_in = ["water"]
 
 [behaviours.alert]

@@ -61,6 +61,7 @@ eat = { action = "eat_ground" }
 
 [behaviours.carry]
 to = "burrow"                   # estimate: takes a catch to its burrow
+starts = { all = [{ has_food = true }, { not = { at_place = "burrow" } }] }   # the stalker's, at its own place
 
 [behaviours.hide]
 template = "alert"

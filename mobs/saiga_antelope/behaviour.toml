@@ -67,6 +67,7 @@ starts = { all = [{ season = "migration" }, { idle = true }] }
 
 [behaviours.sleep]
 lie = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]
 call    = { how = "A low bleat" }                                   # estimate

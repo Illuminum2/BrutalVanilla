@@ -31,6 +31,7 @@ mass = [5, 300]                 # estimate: gazelle to wildebeest and zebra
 where = ["ground", "shallows"]
 how = "pursuit"
 prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
 
 [[diet]]
 source = "carrion"              # bones and all; and other hunters' kills
@@ -45,6 +46,7 @@ eat = { action = "eat_ground" }
 template = "feed"
 feed = { action = "eat_ground" }
 source = "carrion"
+move = { gait = "walk" }
 starts = { all = [{ hunger_above = 0.3 }, { carcass_within = 32 }] }
 
 [behaviours.defend]

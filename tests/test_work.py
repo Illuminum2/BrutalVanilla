@@ -1,6 +1,8 @@
 """Work discovery against GitHub issue and PR data."""
 import json
+import os
 import subprocess
+import sys
 import unittest
 from unittest import mock
 
@@ -49,3 +51,16 @@ class WorkTest(unittest.TestCase):
         run.side_effect = subprocess.CalledProcessError(1, "gh")
         with self.assertRaisesRegex(SystemExit, "Cannot read GitHub"):
             work.fetch("issues")
+
+    def test_text_outside_the_system_code_page(self):
+        """gh writes UTF-8 whatever the code page is, and a Windows pipe takes cp1252 unless told otherwise."""
+        title = "Wölfe → 🐺"
+        run = subprocess.run
+        gh = [sys.executable, "-c", f"import sys; sys.stdout.buffer.write({json.dumps([[title]], ensure_ascii=False).encode()!r})"]
+        with mock.patch("work.subprocess.run", lambda command, **how: run(gh, **how)):
+            self.assertEqual(work.fetch("issues"), [title])
+        script = (f"import sys; sys.path.insert(0, {str(ROOT / 'tools')!r}); import work; "
+                  f"work.fetch = lambda path: []; work.queue = lambda items: {title!a}; sys.argv = ['work.py', 'next']; work.main()")
+        out = run([sys.executable, "-c", script], stdout=subprocess.PIPE, check=True,
+                  env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}).stdout
+        self.assertEqual(out.decode("utf-8").strip(), title)

@@ -13,10 +13,10 @@ import org.jspecify.annotations.Nullable;
  * sees there; this decides from the plan's {@code [[diet]]} and the source's zones in {@code style/sources.toml}.
  *
  * <p>It replaces only the {@code grass} input of {@link GroundPlan#choose}: hunger thresholds and the priority of rest
- * stay there. For grass it answers as {@code GroundRoutine.grassAt} does when the integration reports a grass block
- * under the feet as {@code new Observation("grass", "ground")}. It does not choose among several feeds, map sources
- * to blocks, spawn food, fish or weigh nutrition. Which blocks count as which source, and how a zone is read from the
- * world, are inputs the integration must supply.
+ * stay there. For grass it answers as {@link GroundSite#food} does by default when the integration reports a grass
+ * block under the feet as {@code new Observation("grass", "ground")}. It does not choose among several feeds, map
+ * sources to blocks, spawn food, fish or weigh nutrition. Which blocks count as which source, and how a zone is read
+ * from the world, are inputs the integration must supply.
  */
 public final class GroundFood {
 	/** A source of {@code style/sources.toml}: its name and the zones it is found in ({@code where}). */
@@ -72,6 +72,12 @@ public final class GroundFood {
 		}
 		boolean here = seen.stream().anyMatch(o -> o.source().equals(name) && o.zone().equals(zone));
 		return new Decision(here, (here ? "" : "no ") + name + " here");
+	}
+
+	/** The zones it takes {@code requested} in: the source's, as the diet narrows them. */
+	Set<String> zones(Source requested) {
+		Diet entry = diet.get(requested.name());
+		return entry == null || entry.where() == null ? requested.where() : entry.where();
 	}
 
 	private static TreeSet<String> sorted(Set<String> zones) {

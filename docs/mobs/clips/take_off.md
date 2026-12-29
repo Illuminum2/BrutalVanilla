@@ -18,6 +18,11 @@ second; a heavy one takes longer and runs.
 
 ## Shape
 
+A mark `leave` names the second at which the feet leave the ground. From there the
+[flight model](../../behaviour/working/flight.md#take-off-and-landing) carries the bird
+and its gaits show the beats, so only the crouch and the push before the mark are seen
+in the game.
+
 Poses on a Timeline, as the golden eagle's, plus the running steps as a formula on the legs:
 
 ```python

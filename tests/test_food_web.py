@@ -38,6 +38,19 @@ class Lookup(unittest.TestCase):
                     self.assertNotIn(pair, self.eligible)
                 self.assertEqual(pair in self.never, bool(t) and not t[1])
 
+    def test_hunters_leave_other_predators_alone(self):
+        """The owner's decision (#385): cats, wolf and hyena take no carnivore, the eagle no bird of prey, but foxes."""
+        taken = {}
+        for pair in self.found["eligible"]:
+            taken.setdefault(pair["hunter"], set()).add(pair["prey"])
+        predators = {r.name for r in bc.web_rows(ROOT, bc.Vocab(ROOT))[1] if "carnivore" in r.kinds}
+        for hunter in ("lion", "grey_wolf", "sabre_toothed_tiger", "spotted_hyena", "tiger"):
+            with self.subTest(hunter):
+                self.assertTrue(taken[hunter])
+                self.assertFalse(taken[hunter] & predators)
+        self.assertFalse({p for p in taken["golden_eagle"] if p.startswith("griffon_vulture")})
+        self.assertIn("fennec_fox", taken["golden_eagle"])
+
     def test_matches_the_web_report(self):
         lines = bc.web(ROOT).split("\n\n")[0].splitlines()
         hunters = [h.strip() for h in lines[0].strip("|").split("|")[1:]]
@@ -74,6 +87,10 @@ class Lookup(unittest.TestCase):
         self.assertTrue((rabbit.zones & bc.REFUGE_ZONES) - self.rows["grey_wolf"].zones)
         self.assertNotIn(("grey_wolf", "european_rabbit"), self.eligible)
         self.assertIn(("grey_wolf", "european_rabbit"), self.never)
+
+    def test_steep_rock_is_no_refuge_of_the_food_web(self):
+        for prey in ("alpine_chamois", "alpine_ibex"):
+            self.assertIn(("grey_wolf", prey), self.eligible)
 
     def test_too_fast_is_in_range_but_not_eligible(self):
         saiga = self.rows["saiga_antelope"]

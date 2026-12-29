@@ -4,7 +4,9 @@ both put on the clips, and the play-data file that carries them to the game side
 
 The game adds up the clips that play: a gait (or none, standing) as the carrier, one action at a
 time (once, with an optional loop section the game repeats while it holds the action), and adders
-on top: gestures, at random or when the game starts one, and looping ambients (breathing).
+on top: gestures, at random or when the game starts one, and looping ambients (breathing). In flight the
+flight itself weighs the gaits and lays trims on them, still poses such as a steering tail
+(docs/behaviour/working/flight.md).
 Clips add their offsets, so an action or a gesture must start and end in the rest pose, and a loop
 section must show the same pose at both its ends. A clip claims parts: a gait its legs, the parts
 between them and the root and what the card adds (wings, a tail fin), an action what the card says, a
@@ -20,7 +22,8 @@ import numpy as np
 from . import bbmodel, gait, geometry
 
 SIDES = ("right", "left")
-LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once", "ambient": "loop"}
+SIDED = ("gesture", "trim")   # kinds whose clips may be <name>_right and <name>_left
+LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once", "ambient": "loop", "trim": "loop"}
 # [play] keys: the kinds of clip that may have them. A gesture's claims are generated, and a gait's support
 # (its claims in [play] add to it); base is no longer written (it is accepted with a warning).
 KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action", "gait"),
@@ -180,7 +183,7 @@ def vocabulary_name(clip: str, vocabulary: dict) -> str:
     if clip not in vocabulary:
         for side in SIDES:
             stem = clip.removesuffix(f"_{side}")
-            if stem != clip and vocabulary.get(stem, {}).get("play") == "gesture":
+            if stem != clip and vocabulary.get(stem, {}).get("play") in SIDED:
                 return stem
     return clip
 
@@ -335,6 +338,10 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             if wrong:
                 r.add(model_path, f"{label} moves {', '.join(wrong)}, a part of the other side",
                       "A gesture's clip of one side moves that side's parts only")
+        elif play == "trim" and any(len({tuple(p) for k in a.keyframes if k.channel == channel for p in k.points}) > 1
+                                    for a in animation.animators for channel in CHANNELS):
+            r.add(model_path, f"{label} moves, but a trim is a still pose",
+                  "Hold one pose: the flight gives its weight, and beats belong in the flight's gaits")
         elif play == "ambient" and animation.loop != "loop":
             r.add(model_path, f"{label} is '{animation.loop}', but an ambient loops", "Make it loop")
         elif expected and animation.loop != expected and warnings is not None:
@@ -495,7 +502,7 @@ def support(model) -> list:
     for group in model.groups():
         if "leg" in group.name and not any("leg" in g.name for g in _ancestors(group)):
             out |= {g.name for g in _ancestors(group)}
-            out |= {group.name} | {g.name for g in _inside(group)}
+            out |= {group.name} | {g.name for g in inside(group)}
     return sorted(out)
 
 
@@ -507,11 +514,12 @@ def _ancestors(group) -> list:
     return out
 
 
-def _inside(group) -> list:
+def inside(group) -> list:
+    """Every group in a group."""
     out = []
     for child in group.children:
         if isinstance(child, bbmodel.Group):
-            out += [child] + _inside(child)
+            out += [child] + inside(child)
     return out
 
 

@@ -307,13 +307,15 @@ CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
 def swim(mob):
     """The hips and hind flippers sweep side to side (the flippers later and wider); the chest sways a
-    little against them, the head holds steady; the fore flippers lie back against the body."""
-    anim = mob.animation("swim", 1.2, "loop")
-    curve(anim, "body", "rotation", y=wave(3, 1.2, 0.5))
-    curve(anim, "neck", "rotation", y=wave(2, 1.2, 0.0))
-    curve(anim, "hips", "rotation", y=wave(12, 1.2, 0.0))
+    little against them, the head holds steady; the fore flippers lie back against the body. One sweep covers
+    0.7 of the 2.91-block body: 0.7 x 2.91 / 4.3 blocks/s (the plan) = 0.47 s (#253)."""
+    length = 0.47
+    anim = mob.animation("swim", length, "loop")
+    curve(anim, "body", "rotation", y=wave(3, length, 0.5))
+    curve(anim, "neck", "rotation", y=wave(2, length, 0.0))
+    curve(anim, "hips", "rotation", y=wave(12, length, 0.0))
     for side in ("right", "left"):
-        curve(anim, f"hind_leg_{side}", "rotation", x=-8, y=wave(18, 1.2, -0.12))
+        curve(anim, f"hind_leg_{side}", "rotation", x=-8, y=wave(18, length, -0.12))
         curve(anim, f"front_leg_{side}", "rotation", x=-50)
 
 

@@ -30,6 +30,30 @@ public final class SignalDelivery {
 	/** The reaction to a signal no rule names. */
 	public static final String IGNORE = "ignore";
 
+	/** The reactions to a signal that starts no alert: a glance at the sender, or a walk to it. */
+	public static final String LOOK = "look";
+	public static final String COME = "come";
+
+	/**
+	 * What a signal that started no alert does to a ground animal: {@link #LOOK}, {@link #COME} or {@link #IGNORE}.
+	 * shortcut: threat and prey stand for {@code it_can_take_me} and {@code i_can_take_it} and carrion eaters do not come,
+	 * until the food web says who can take whom.
+	 *
+	 * @param looksAtGroup its plan only looks at its group's alarm ({@code [reactions.alarm] group = "look"})
+	 * @param kin          the sender is of its species
+	 * @param threat       the sender can take it
+	 * @param prey         it can take the sender
+	 */
+	public static String unalerted(String signal, boolean looksAtGroup, boolean kin, boolean threat, boolean prey) {
+		return switch (signal) {
+			case "alarm" -> kin && looksAtGroup ? LOOK : IGNORE;
+			// Nobody minds the noise of its own kind.
+			case "noise" -> !kin && (threat || prey) ? LOOK : IGNORE;
+			case "distress" -> !kin && !threat && prey ? COME : IGNORE;
+			default -> IGNORE;
+		};
+	}
+
 	/**
 	 * A signal as it was sent.
 	 *

@@ -270,7 +270,8 @@ def stride_from_swing(leg_: Leg, duty: float, swing: float) -> float:
     its foot is down: half the sweep from touchdown to lift-off. The swing between steps
     overshoots that a little (see LegResult.swing)."""
     def half_sweep(span):
-        return float(leg_.stance_angle(-span / 2) - leg_.stance_angle(span / 2)) / 2
+        touchdown, lift_off = leg_.stance_angle(np.array([-span / 2, span / 2]))
+        return float(touchdown - lift_off) / 2
 
     low, high = 0.0, 4.0 * leg_.length
     if not 0 < swing < half_sweep(high):
@@ -335,11 +336,12 @@ _STILL = (np.zeros(3), np.zeros(3))
 
 def local(part: Part, offset=_STILL) -> np.ndarray:
     """The part's own matrix for an animation offset (rotation degrees, position texels), as
-    geometry.cube_matrices builds it: T(pivot + position) . R(rest + rotation) . T(-pivot)."""
+    geometry.cube_matrices builds it: T(pivot + position) . R(rest + rotation) . T(-pivot).
+    Offsets with one row per moment (n x 3) give a stack of matrices, here and in world()."""
     rot, pos = offset
     p = np.array(part.pivot or (0, 0, 0), dtype=float)
     return (geometry.translation(p + np.asarray(pos, dtype=float))
-            @ geometry.rotation(*(np.array(part.rotation) + np.asarray(rot, dtype=float)))
+            @ geometry.rotations(np.array(part.rotation) + np.asarray(rot, dtype=float))
             @ geometry.translation(-p))
 
 
@@ -357,14 +359,17 @@ def world(part, offsets: dict) -> np.ndarray:
 
 
 def euler(m) -> np.ndarray:
-    """(x, y, z) degrees of the rotation in a matrix, in Blockbench's order R = Rz . Ry . Rx."""
-    r = m[:3, :3]
-    y = math.asin(max(-1.0, min(1.0, -r[2, 0])))
-    return np.degrees([math.atan2(r[2, 1], r[2, 2]), y, math.atan2(r[1, 0], r[0, 0])])
+    """(x, y, z) degrees of the rotation in a matrix, in Blockbench's order R = Rz . Ry . Rx; a row for
+    each matrix of a stack."""
+    if m.ndim > 2:
+        return np.array([euler(one) for one in m]).reshape(-1, 3)
+    r = m[:3, :3].tolist()
+    y = math.asin(max(-1.0, min(1.0, -r[2][0])))
+    return np.degrees([math.atan2(r[2][1], r[2][2]), y, math.atan2(r[1][0], r[0][0])])
 
 
 def _point(m, p) -> np.ndarray:
-    return (m @ np.append(p, 1.0))[:3]
+    return (m @ np.append(p, 1.0))[..., :3]
 
 
 def stand(leg_: Leg, parent, target, ground_z: float = 0.0, guess=(0.0, 0.0)) -> tuple:
@@ -375,29 +380,52 @@ def stand(leg_: Leg, parent, target, ground_z: float = 0.0, guess=(0.0, 0.0)) ->
 
     Returns (tilt, rotation, position): the leg's tilt about x and z in the world (degrees) and
     its own rotation and position offset that pose it so."""
+    tilt = _tilts(leg_, np.array([target], dtype=float), np.array([ground_z]), np.array([guess], dtype=float))
+    rotation, position = _standing(leg_, parent, tilt, np.array([ground_z]))
+    return tilt[0], rotation[0], position[0]
+
+
+def _tilted(leg_: Leg, tilt, ground_z) -> np.ndarray:
+    """The leg's matrices in the world, tilted (n x 2 degrees about x and z) over the edge or corner of its
+    sole it then stands on: the heel when tipped forward (+x), the toe when back; the inner or outer side
+    when tipped about z (+z lifts the +x side). ground_z: n numbers."""
     pivot = np.array(leg_.part.pivot, dtype=float)
-    bottom = pivot[1] - leg_.length
+    n = len(tilt)
+    corner = np.stack([np.where(tilt[:, 1] >= 0, *map(float, leg_.side)), np.full(n, pivot[1] - leg_.length),
+                       pivot[2] + ground_z + np.where(tilt[:, 0] >= 0, leg_.heel, -leg_.toe)], axis=1)
+    turn, shift = np.zeros((n, 3)), np.zeros((n, 3))
+    turn[:, 0], turn[:, 2], shift[:, 2] = tilt[:, 0], tilt[:, 1], ground_z
+    return (geometry.translation(corner) @ geometry.rotations(turn) @ geometry.translation(-corner)
+            @ geometry.translation(shift))
 
-    def pose(t):
-        # The edge (or corner) it stands on: the heel when tipped forward (+x), the toe when back;
-        # the inner or outer side when tipped about z (+z lifts the +x side).
-        corner = np.array([leg_.side[0] if t[1] >= 0 else leg_.side[1], bottom,
-                           pivot[2] + ground_z + (leg_.heel if t[0] >= 0 else -leg_.toe)])
-        return (geometry.translation(corner) @ geometry.rotation(t[0], 0, t[1]) @ geometry.translation(-corner)
-                @ geometry.translation((0, 0, ground_z)))
 
-    def miss(t):
-        return _point(pose(t), pivot)[[0, 2]] - np.asarray(target)[[0, 2]]
+def _tilts(leg_: Leg, targets, ground_z, guesses) -> np.ndarray:
+    """stand()'s tilt for n legs at once, each solved by itself (Newton steps until it fits)."""
+    pivot = np.array(leg_.part.pivot, dtype=float)
 
-    t, h = np.array(guess, dtype=float), 1e-4
+    def miss(t, i):
+        return _point(_tilted(leg_, t, ground_z[i]), pivot)[:, [0, 2]] - targets[i][:, [0, 2]]
+
+    t, h = guesses.copy(), 1e-4
+    left = np.arange(len(t))
+    steps = np.array([(h, 0.0), (0.0, h), (-h, 0.0), (0.0, -h)])
     for _ in range(30):
-        r = miss(t)
-        if np.abs(r).max() < 1e-7:
+        r = miss(t[left], left)
+        far = ~(np.abs(r).max(axis=1) < 1e-7)
+        left, r = left[far], r[far]
+        if not len(left):
             break
-        jacobian = np.stack([(miss(t + d) - miss(t - d)) / (2 * h) for d in np.eye(2) * h], axis=1)
-        t = t - np.linalg.solve(jacobian, r)
-    own = np.linalg.inv(parent) @ pose(t)
-    return t, euler(own), _point(own, pivot) - pivot
+        around = miss((t[left][:, None] + steps).reshape(-1, 2), np.repeat(left, 4)).reshape(-1, 4, 2)
+        jacobian = ((around[:, :2] - around[:, 2:]) / (2 * h)).swapaxes(1, 2)
+        t[left] = t[left] - np.linalg.solve(jacobian, r[:, :, None])[:, :, 0]
+    return t
+
+
+def _standing(leg_: Leg, parents, tilts, ground_z) -> tuple:
+    """(rotations, positions): the leg's own offsets that tilt it so in the world, under its parent's matrix."""
+    pivot = np.array(leg_.part.pivot, dtype=float)
+    own = np.linalg.inv(parents) @ _tilted(leg_, tilts, ground_z)
+    return euler(own), _point(own, pivot) - pivot
 
 
 def _evaluate(f, t) -> np.ndarray:
@@ -485,15 +513,17 @@ def _moving_walk(model, animation, gait, legs, measured, curves, bob, bob_curve,
     played_rot = _played(rot_keys, times) if turns else np.zeros((len(times), 3))
     played_pos = _played(pos_keys, times)
 
-    def body_at(i, ph=None):
-        """(moving, bob only) offsets of the carrier at sample i, or at phase ph between samples."""
-        if ph is None:
-            return ({bob: (played_rot[i], played_pos[i])}, {bob: (np.zeros(3), np.array([0, bob_curve[i], 0]))})
+    def body_at(ph):
+        """(moving, bob only) offsets of the carrier at phases between the samples."""
         t = ph % 1.0 * length
-        r = np.array([np.interp(t, times, played_rot[:, a]) for a in range(3)])
-        p = np.array([np.interp(t, times, played_pos[:, a]) for a in range(3)])
-        return {bob: (r, p)}, {bob: (np.zeros(3), np.array([0, np.interp(t, times, bob_curve), 0]))}
+        r = np.stack([np.interp(t, times, played_rot[:, a]) for a in range(3)], axis=1)
+        p = np.stack([np.interp(t, times, played_pos[:, a]) for a in range(3)], axis=1)
+        return {bob: (r, p)}, {bob: bobbing(np.interp(t, times, bob_curve))}
 
+    def bobbing(y):
+        return np.zeros((len(y), 3)), np.stack([np.zeros(len(y)), y, np.zeros(len(y))], axis=1)
+
+    body_all = {bob: (played_rot, played_pos)}, {bob: bobbing(bob_curve)}
     results, warnings, finals = [], [], {}
     for role in gait:
         lg = measured[role]
@@ -502,41 +532,41 @@ def _moving_walk(model, animation, gait, legs, measured, curves, bob, bob_curve,
         pivot = np.array(lg.part.pivot, dtype=float)
         hangs = bob in _ancestors(lg.part)
 
-        def carried(ph, offsets, i=None):
-            """(the leg's rotation and position carried by the body, the pivot's target where the socket
-            carries it, the parent's matrix, the sole's ground z, the hip angle) at phase ph (sample i)."""
+        def carried(ph, offsets, theta, ground, raise_):
+            """At phases ph, a row each: (the leg's rotation and position carried by the body, the pivot's target
+            where the socket carries it, the parent's matrix, the sole's ground z)."""
             full, still = offsets
-            theta, ground, raise_ = ((float(v[i]) for v in curves[role]) if i is not None else
-                                     (float(v[0]) for v in cycle(lg, touchdown, duty, stride, lift, np.array([ph]))))
-            today = local(lg.part, ((theta, 0, 0), (0, ground + raise_ - (np.interp(ph % 1 * length, times, bob_curve)
-                                                                       if hangs else 0), 0)))
+            none = np.zeros(len(ph))
+            down = ground + raise_ - (np.interp(ph % 1 * length, times, bob_curve) if hangs else 0)
+            today = local(lg.part, (np.stack([theta, none, none], axis=1), np.stack([none, down, none], axis=1)))
             parent = world(lg.part.parent, full)
             moved = world(socket, full) @ np.linalg.inv(world(socket, still)) @ world(lg.part.parent, still) @ today
             own = np.linalg.inv(parent) @ moved
             p = np.mod(ph - touchdown, 1.0)
             span = stride * BLOCK * duty
-            return (np.r_[euler(own), _point(own, pivot) - pivot], _point(moved, pivot), parent,
-                    -span / 2 + span * min(p, duty) / duty, theta)
+            return (np.concatenate([euler(own), _point(own, pivot) - pivot], axis=1), _point(moved, pivot),
+                    np.broadcast_to(parent, own.shape), -span / 2 + span * np.minimum(p, duty) / duty)
 
-        def correction(ph, offsets, i=None):
-            c, target, parent, ground_z, theta = carried(ph, offsets, i)
-            _, r, p = stand(lg, parent, target, ground_z, (theta, 0.0))
-            return np.r_[r, p] - c, c
+        def correction(c, target, parent, ground_z, theta):
+            """What standing still on the ground adds to carried()'s rows."""
+            tilt = _tilts(lg, target, ground_z, np.stack([theta, np.zeros(len(theta))], axis=1))
+            return np.concatenate(_standing(lg, parent, tilt, ground_z), axis=1) - c
 
         p_all = np.mod(phase - touchdown, 1.0)
-        carried_all, corr = np.zeros((len(phase), 6)), np.zeros((len(phase), 6))
-        for i, ph in enumerate(phase):
-            if p_all[i] < duty:
-                corr[i], carried_all[i] = correction(ph, body_at(i), i)
-            else:
-                carried_all[i] = carried(ph, body_at(i), i)[0]
+        rows = carried(phase, body_all, *curves[role])
+        carried_all, corr = rows[0], np.zeros((len(phase), 6))
+        stance = p_all < duty
+        corr[stance] = correction(*(row[stance] for row in rows), curves[role][0][stance])
         # Between steps the correction goes over smoothly from lift-off to the next touchdown.
         dp = 1e-3
         lift_off, touch = touchdown + duty, touchdown
-        c0 = correction(lift_off, body_at(None, lift_off))[0]
-        m0 = (c0 - correction(lift_off - dp, body_at(None, lift_off - dp))[0]) / dp * (1 - duty)
-        c1 = correction(touch, body_at(None, touch))[0]
-        m1 = (correction(touch + dp, body_at(None, touch + dp))[0] - c1) / dp * (1 - duty)
+        ends = np.array([lift_off, lift_off - dp, touch, touch + dp])
+        # one phase at a time: numpy's vector functions may round the last digit differently in an array
+        leg_at = [np.concatenate(v) for v in zip(*(cycle(lg, touchdown, duty, stride, lift, ends[i:i + 1])
+                                                   for i in range(4)))]
+        c0, before, c1, after = correction(*carried(ends, body_at(ends), *leg_at), leg_at[0])
+        m0 = (c0 - before) / dp * (1 - duty)
+        m1 = (after - c1) / dp * (1 - duty)
         swinging = p_all >= duty
         s = ((p_all[swinging] - duty) / (1 - duty))[:, None]
         corr[swinging] = ((2 * s**3 - 3 * s**2 + 1) * c0 + (s**3 - 2 * s**2 + s) * m0
@@ -544,11 +574,9 @@ def _moving_walk(model, animation, gait, legs, measured, curves, bob, bob_curve,
         final = carried_all + corr
         finals[role] = final
 
-        drop = 0.0
-        for i in range(len(phase)):
-            full, _ = body_at(i)
-            moved = world(lg.part.parent, full) @ local(lg.part, (final[i, :3], final[i, 3:]))
-            drop = max(drop, -float((_point(np.linalg.inv(world(socket, full)) @ moved, pivot) - pivot)[1]))
+        full = body_all[0]
+        moved = world(lg.part.parent, full) @ local(lg.part, (final[:, :3], final[:, 3:]))
+        drop = max(0.0, -float((_point(np.linalg.inv(world(socket, full)) @ moved, pivot) - pivot)[:, 1].min()))
         if drop > inset + 1e-6:
             warnings.append(f"{lg.name} leaves its socket downward by up to {drop:.2f} texels, more than its inset "
                             f"of {inset} into {socket.name if socket else 'the body'}: a gap shows; set the leg "
@@ -688,22 +716,15 @@ def _leg_frames(bb, anim, parts) -> tuple:
     times = np.linspace(0, anim.length, SAMPLES, endpoint=False)
     cubes = {p: _cube_names(bb, p) for p in parts}
     wanted = set().union(*cubes.values())
-    rest = {}                                # a leg cube -> its faces' corners at rest (24 x 4), as posed_quads has them
     pts = {p: [] for p in parts}
-    for offsets in geometry.poses_over(anim, times):
-        frame = {p: [] for p in parts}
-        for cube, m in geometry.cube_matrices(bb, offsets):
-            if cube.name not in wanted:
-                continue
-            if id(cube) not in rest:
-                rest[id(cube)] = np.concatenate([np.c_[q.points, np.ones(4)] for q in geometry.cube_quads(cube)])
-            placed = (rest[id(cube)] @ m.T)[:, :3]
+    for cube, m in geometry.cube_matrices(bb, geometry.stacked_poses(anim, times)):
+        if cube.name in wanted:
+            rest = np.concatenate([np.c_[q.points, np.ones(4)] for q in geometry.cube_quads(cube)])   # 24 x 4
+            placed = np.broadcast_to((rest @ m.swapaxes(-1, -2))[..., :3], (len(times), 24, 3))
             for p, names in cubes.items():
                 if cube.name in names:
-                    frame[p].append(placed)
-        for p in parts:
-            pts[p].append(np.concatenate(frame[p]))
-    return times, {p: np.array(v) for p, v in pts.items()}
+                    pts[p].append(placed)
+    return times, {p: np.concatenate(v, axis=1) for p, v in pts.items()}
 
 
 def _read(model, animation_name: str) -> tuple:

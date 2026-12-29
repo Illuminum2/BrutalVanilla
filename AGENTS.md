@@ -5,6 +5,11 @@ You are a coding agent helping a contributor work on
 issue, start with [working on behaviour](docs/behaviour/working.md) and
 the [game kit](game/README.md). The asset workflows below are for art.
 
+Find any page from [docs/README.md](docs/README.md): folder, file name and
+heading say what it answers, so read only the page you need. Exact syntax of
+scripts, cards and commands is in [docs/reference/](docs/reference/README.md);
+how the tools work, for changing them, in [docs/tools/](docs/tools/README.md).
+
 ## Choosing the next issue
 
 Finish existing claims, handoffs and requested reviews under their original
@@ -86,8 +91,15 @@ establish this.
 - Read the queue, relevant issue and latest handoff. Search older comments
   for claims and decisions as needed. Search source by symbol first.
 - Group independent reads. Keep logs local and report failures and totals.
-- Run focused tests while editing, then the required suites before review.
+- Run focused tests while editing, then the required suites before review:
+  `python3 tools/run_tests.py test_hunt_plan` for one tool test module,
+  `-PgtFilter` for [chosen GameTests](docs/behaviour/working.md#run-chosen-gametests).
   Use CI notifications. Avoid polling and repeated full log reads.
+- A GameTest that fails once and then passes is a finding, not noise.
+  Run it repeatedly on CI before and after the change, and fix the cause.
+  Never rerun a red check until it is green without naming the test.
+- Before marking a pull request ready, read its whole diff once more with a
+  fresh context (in Claude Code, `/code-review`) and fix what holds up.
 - Batch related cases for one shared fix. Update one short handoff with
   SHA, checks, coverage change, gaps and next step. Keep claims visible.
 
@@ -179,7 +191,7 @@ committed) current with German for everything the review page shows
 further instruction written in German its English text with
 `notes <id> --english <n> --text "..."` (for a written answer to a
 question, add `--answer <k>`; for an earlier round of a note,
-`--round <k>`) ([review](docs/review.md#german)).
+`--round <k>`) ([review](docs/review/german.md#german)).
 
 ## Reference images and web pages
 

@@ -127,23 +127,17 @@ def breathe(mob):
 
 
 def fly(mob):
-    """Four deep beats a second, the hand bent down on the upstroke; the body rises on each downstroke
-    and rolls in two waves of different period, the jerky turns. At 0 s every part is in SPREAD."""
-    length = 1.0
+    """Four deep beats a second, the hand bent down on the upstroke; at 0 s every
+    part is in SPREAD. One beat, the body still: the flight itself is the game's."""
+    length = BEAT
     anim = mob.animation("fly", length, "loop")
     angle = lambda t: 2 * np.pi * np.asarray(t) / BEAT
     stroke = lambda t: -np.sin(angle(t))                       # +1 top, -1 bottom; down first
     up = lambda t: (1 - np.cos(angle(t))) / 2 * (np.sin(angle(t)) < 0)   # the upstroke's half
-    rise = lambda t: 0.4 * (1 - np.cos(angle(t))) / 2
-    roll = wave(12, length) + wave(6, length / 2, 0.25) - wave(6, length / 2, 0.25)(0)
-    curve(anim, "body", "rotation", z=roll, y=wave(8, length, 0.5) - wave(8, length, 0.5)(0))
-    curve(anim, "body", "position", y=rise)
-    curve(anim, "head", "rotation", z=-0.5 * roll)
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "rotation", z=lambda t, s=sign: s * (80 + 50 * stroke(t)))
         curve(anim, f"wing_tip_{side}", "rotation", z=lambda t, s=sign: s * (-160 - 30 * up(t)))
         curve(anim, f"leg_{side}", "rotation", x=-80)
-        curve(anim, f"leg_{side}", "position", y=rise)        # the feet are at the root: they go with the body
         curve(anim, f"ear_{side}", "rotation", x=35)
 
 

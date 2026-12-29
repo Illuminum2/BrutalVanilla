@@ -19,6 +19,7 @@ What the idea leaves open:
 - Sleep: lies down on its side curled into a ring, head tucked down to the hind feet, tail over the nose. Gets up slowly with the cat stretch: forelegs out, rump high, then a yawn.
 - Greeting: a tamed cat rubs its cheek and flank along a player's leg or a post, tail up.
 - Hunting: stalks low, then pounces (crouch, a wiggle of the hind end, a short leap); it kills small prey with a bite at the neck. A hit on a mob is a quick forepaw swat and bite.
+- Climbing: from a dog or a wolf it goes up the nearest tree in bounds, watches from the crown, and climbs down again once that is gone, in the game head first as every climber. After a squirrel it goes up the trunk, but not out on the thin branches, and gives up after 15 seconds. The speeds are estimates.
 
 ## Animations
 
@@ -27,6 +28,8 @@ What the idea leaves open:
 | `walk` | moving | four legs; `body` and `rump` roll slightly; `head` level; `tail` up, swaying, `tail_tip` late |
 | `run` | chasing, fleeing | four legs in a gallop; `body` and `rump` flex and extend the back; `head` low; `ear_*` back; `tail` streaming back |
 | `stalk` | approaching prey | legs bent under, body low; `head` low and forward; `tail` low and still, `tail_tip` twitching |
+| `climb` | on a tree trunk | `body` low and level, turned to the bark by the game; one leg after the other, splayed round the trunk, reaches ahead and grips; `head` a little up; `tail` straight out behind |
+| `scramble` | on a tree trunk, from danger | as `climb`, both forelegs and then both hind legs in bounds; `ear_*` back |
 | `breathe` | always (ambient) | the chest (`body`) swells and settles |
 | `sway` | always (ambient) | `head` drifts, nods and tilts a little |
 | `ear_flick` | at random (gesture) | one ear swivels its opening out and back, then a smaller second twitch |

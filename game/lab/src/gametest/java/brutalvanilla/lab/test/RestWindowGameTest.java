@@ -67,7 +67,9 @@ public final class RestWindowGameTest {
 					Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(0, 0, 2));
 					bird.mob.hurtServer(helper.getLevel(), bird.mob.damageSources().mobAttack(wolf), 1.0F);
 				})
-				.thenExecuteAfter(2, () -> helper.assertTrue(bird.routine.reason().equals("woken: hit by wolf"),
+				// Its threat responses run: they wake it on their next think, and it watches the wolf.
+				.thenExecuteAfter(12, () -> helper.assertTrue(
+						bird.routine.behaviour().equals(PLAN.threats().alert().name()),
 						"sleeps on: " + bird.routine.reason()))
 				.thenSucceed();
 	}

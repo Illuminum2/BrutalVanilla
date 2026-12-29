@@ -4,6 +4,7 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.client.AnimatedMobRenderer;
+import brutalvanilla.kit.client.FormModel;
 import brutalvanilla.lab.Bison;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.client.gen.BisonAnimations;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Mobs for {@link LabEyesClientGameTest} that the lab does not register, without any behaviour: the pipistrelle, which
+ * Mobs for {@link LabEyesClientGameTest} without any behaviour, apart from the lab's: the pipistrelle, which
  * sleeps in its {@code roost}, and the orca, whose plan has no sleep, each with its own generated model and textures
  * (the build's {@code generateFixtures}); and a bison without a blink texture.
  */
@@ -81,8 +82,8 @@ public final class EyesFixtures implements ClientModInitializer {
 		FabricDefaultAttributeRegistry.register(type, Bison.createAttributes());
 		ModelLayerLocation layer = new ModelLayerLocation(id(name), "main");
 		ModelLayerRegistry.registerModelLayer(layer, model::get);
-		EntityRendererRegistry.register(type, context -> new AnimatedMobRenderer<>(context, layer, rig, keyframes,
-				texture, blink, sleepActions, shape.side() / 2));
+		EntityRendererRegistry.register(type, context -> new AnimatedMobRenderer<>(context, rig,
+				Map.of(AnimatedMob.MAIN, new FormModel(layer, model, keyframes, texture, blink, 1, 0)), sleepActions, shape.side() / 2));
 		return type;
 	}
 }

@@ -13,6 +13,7 @@ import brutalvanilla.kit.FlightRoutine.FlyTo;
 import brutalvanilla.kit.FlightRoutine.Now;
 import brutalvanilla.kit.FlightRoutine.Rest;
 import brutalvanilla.kit.FlightRoutine.Soar;
+import brutalvanilla.kit.FlightRoutine.Watch;
 import brutalvanilla.kit.FlightRoutine.Where;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
@@ -28,16 +29,16 @@ class FlightRoutineTest {
 	static final Action EAT = new Action("feed", "eat_ground", new Duration(4 * SECOND, 20 * SECOND));
 	static final Action SLEEP = new Action("sleep", "sleep", new Duration(600 * SECOND, 1200 * SECOND));
 
-	// mobs/golden_eagle: soar height 32, time [30, 120] (template), all [hunger_above 0.3, time_is day] (raptor);
+	// mobs/golden_eagle: soar height 50, time [30, 120] (template), all [hunger_above 0.3, time_is day] (raptor);
 	// feed_carrion all [hunger_above 0.6, carcass_within 64]; fly_to_perch to ledge, any [tired_above 0.5,
 	// now_and_then 5]; sleep at ledge, any [tired_above 0.6, time_is night] (raptor)
 	static final FlightRoutine EAGLE = new FlightRoutine(
-			new Soar("soar", 32, new Duration(30 * SECOND, 120 * SECOND), 0.3),
-			new Feed(EAT, 0.6, 64), new FlyTo("fly_to_perch", "ledge", 0.5), new Rest(SLEEP, 0.6, true));
-	// mobs/griffon_vulture: soar height 40, time [60, 300]; feed all [hunger_above 0.3, any [carcass_within 96, signal
+			new Soar("soar", 50, new Duration(30 * SECOND, 120 * SECOND), 0.3),
+			new Feed(EAT, 0.6, 64), new FlyTo("fly_to_perch", "ledge", 0.5, 5), new Rest(SLEEP, 0.6, true));
+	// mobs/griffon_vulture: soar height 60, time [60, 300]; feed all [hunger_above 0.3, any [carcass_within 96, signal
 	// food]] (the signal branch deferred); fly_to_ledge any [tired_above 0.5, time_is dusk]; sleep at ledge as above
 	static final FlightRoutine VULTURE = new FlightRoutine(
-			new Soar("soar", 40, new Duration(60 * SECOND, 300 * SECOND), 0.3),
+			new Soar("soar", 60, new Duration(60 * SECOND, 300 * SECOND), 0.3),
 			new Feed(EAT, 0.3, 96), new FlyTo("fly_to_ledge", "ledge", 0.5), new Rest(SLEEP, 0.6, true));
 
 	static final double NONE = Double.POSITIVE_INFINITY;
@@ -67,22 +68,36 @@ class FlightRoutineTest {
 		assertNull(EAGLE.choose(dusk).choice());
 	}
 
-	/** Circling on its own: the targets go round its centre at the plan's height, with no food or target to follow. */
+	/** With a watch in its plan it sits on a perch by day, and hungry takes turns at it with soaring. */
 	@Test
-	void soaringCirclesAtThePlansHeight() {
-		double angle = 0;
-		double turned = 0;
-		for (int i = 0; i < 400; i++) {
-			double[] p = EAGLE.soarTarget(100, 64, -50, angle);
-			assertEquals(64 + 32, p[1], 1e-9);
-			assertEquals(FlightRoutine.SOAR_RADIUS, Math.hypot(p[0] - 100, p[2] + 50), 1e-9);
-			double next = EAGLE.nextAngle(angle, 8.2 / SECOND);
-			assertTrue(next > angle, "always the same way round");
-			turned += next - angle;
-			angle = next;
-		}
-		assertTrue(turned > 2 * Math.PI, "at least one full circle in 20 s, turned " + turned);
-		assertEquals(40, VULTURE.soarTarget(0, 0, 0, 0)[1], 1e-9);
+	void takesTurnsAtItsPerch() {
+		var watcher = new FlightRoutine(EAGLE.soar(), EAGLE.feed(), EAGLE.flyTo(), EAGLE.rest(),
+				new Watch("watch", 64, new Duration(60 * SECOND, 240 * SECOND)));
+		assertEquals(Choice.WATCH, watcher.choose(day(Where.LEDGE, 0.1, 0.1, NONE)).choice(), "fed");
+		assertEquals(Choice.SOAR, watcher.choose(day(Where.AIR, 0.4, 0.1, NONE)).choice(), "hungry, not its turn");
+		assertEquals(Choice.WATCH, watcher.choose(turn(Where.AIR, 0.4, NONE, false)).choice());
+		assertNull(watcher.choose(turn(Where.GROUND, 0.4, NONE, true)).choice(), "it is there");
+		assertEquals(Choice.GO_TO_FOOD, watcher.choose(turn(Where.GROUND, 0.7, 30, true)).choice(), "food comes first");
+		assertFalse(watcher.choose(night(Where.GROUND, 0.1, 0.1)).choice() == Choice.WATCH, "at night");
+	}
+
+	private static Now turn(Where where, double hunger, double carcass, boolean perched) {
+		return new Now(where, hunger, 0.1, true, false, false, carcass, true, perched);
+	}
+
+	/** Its circles lie at the plan's height over its centre. */
+	@Test
+	void soarsAtThePlansHeight() {
+		assertEquals(50, EAGLE.soarHeight(), 1e-9);
+		assertEquals(60, VULTURE.soarHeight(), 1e-9);
+	}
+
+	/** The raptors' plans have no alert: a hit only wakes them, and nothing keeps them from resting again (#449). */
+	@Test
+	void aRestWithNoAlertHasNoRecovery() {
+		var rest = new Rest(SLEEP, 0.6, true);
+		assertFalse(rest.hurry());
+		assertNull(rest.recovery());
 	}
 
 	@Test
@@ -127,6 +142,26 @@ class FlightRoutineTest {
 		assertEquals(Choice.FLY_TO_LEDGE, VULTURE.choose(dusk).choice());
 	}
 
+	/** Tired enough to be sent home, it stays there however hungry, until it has rested; food in reach still draws it. */
+	@Test
+	void whatSendsItHomeKeepsItThere() {
+		for (double tired : new double[] {0.51, 0.55, 0.6}) {
+			assertEquals(Choice.FLY_TO_LEDGE, VULTURE.choose(day(Where.AIR, 1, tired, NONE)).choice());
+			assertNull(VULTURE.choose(day(Where.LEDGE, 1, tired, NONE)).choice(), "tired " + tired);
+		}
+		assertEquals(Choice.SOAR, VULTURE.choose(day(Where.LEDGE, 1, 0.5, NONE)).choice());
+		assertEquals(Choice.GO_TO_FOOD, VULTURE.choose(day(Where.LEDGE, 1, 0.55, 50)).choice());
+	}
+
+	/** One loaded at its kill has its rest place there. */
+	@Test
+	void itEatsACarcassAtItsLedge() {
+		assertEquals(Choice.FEED, EAGLE.choose(day(Where.LEDGE, 0.9, 0.1, 1)).choice());
+		var off = EAGLE.choose(day(Where.LEDGE, 0.9, 0.1, 10));
+		assertEquals(Choice.GO_TO_FOOD, off.choice());
+		assertTrue(off.takeOff());
+	}
+
 	/** Sleep is tired OR night (owner); at night rest comes before hunger, by day the stronger drive wins. */
 	@Test
 	void nightSendsItToSleepBeforeFood() {
@@ -167,5 +202,25 @@ class FlightRoutineTest {
 		assertTrue(height.getMessage().contains("soar.height"), height.getMessage());
 		var within = assertThrows(IllegalArgumentException.class, () -> new Feed(EAT, 0.6, -1));
 		assertTrue(within.getMessage().contains("carcass_within"), within.getMessage());
+		var minutes = assertThrows(IllegalArgumentException.class, () -> new FlyTo("fly_to_perch", "ledge", 0.5, -1));
+		assertTrue(minutes.getMessage().contains("fly_to_perch.starts.now_and_then"), minutes.getMessage());
+		assertEquals(0, new FlyTo("fly_to_ledge", "ledge", 0.5).minutes(), "no now_and_then");
+	}
+
+	@Test
+	void aHuntComesAfterADueRestAndCarrionInReach() {
+		assertTrue(EAGLE.mayHunt(day(Where.AIR, 0.7, 0.1, NONE)));
+		assertTrue(EAGLE.mayHunt(day(Where.AIR, 0.7, 0.65, NONE)), "hungrier than tired");
+		assertFalse(EAGLE.mayHunt(day(Where.AIR, 0.6, 0.7, NONE)), "tired");
+		assertFalse(EAGLE.mayHunt(night(Where.LEDGE, 0.9, 0)), "night");
+		assertFalse(EAGLE.mayHunt(day(Where.AIR, 0.7, 0.1, 50)), "carrion in reach");
+	}
+
+	@Test
+	void atItsOwnKillItEatsWhateverItsHunger() {
+		var kill = EAGLE.atKill(new Action("eat_kill", "eat_ground", new Duration(400, 1200)), 48);
+		assertEquals("eat_kill", kill.choose(day(Where.GROUND, 0, 0.1, 1)).behaviour());
+		assertEquals(Choice.GO_TO_FOOD, kill.choose(day(Where.AIR, 0, 0.1, 5)).choice());
+		assertEquals(Choice.FLY_TO_LEDGE, kill.choose(night(Where.GROUND, 0.9, 0)).choice(), "leaves it at night");
 	}
 }

@@ -2,13 +2,25 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Bite;
 import brutalvanilla.kit.BodyShape;
-import brutalvanilla.kit.GroundPlan;
-import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSeason;
+import brutalvanilla.kit.GroundSeason.Season;
+import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.Needs;
+import brutalvanilla.kit.Strength;
+import brutalvanilla.lab.gen.Childhoods;
+import brutalvanilla.lab.gen.PreyProfiles;
+import java.util.Objects;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -21,18 +33,28 @@ import org.jspecify.annotations.Nullable;
 public abstract class LabAnimal extends AnimatedMob {
 	/** The middle of the day and of the night, as {@code /time set noon} and {@code midnight} give them. */
 	public static final long DAY = 6000, NIGHT = 18000;
-	private final GroundPlan plan;
+	/** Between night and day ({@code GroundTime}), and between sunset and night: when the lion roars. */
+	public static final long DAWN = 500, DUSK = 12500;
+	private static final String TAG_AGE = "Age";
+	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
-	private @Nullable GroundRoutine routine;
+	private @Nullable AnimalRoutine routine;
 	/** A scene's fixed time of day in ticks; null on the level's own clock. */
 	private @Nullable Long dayTime;
+	/** The season a scene set, null without one. */
+	private @Nullable Season season;
 	/** Loaded drives waiting for the routine to start. */
 	private @Nullable Needs saved;
+	/** A young one's age in ticks of live time. */
+	private int age;
+	/** Whether it lives as in a game, see {@link #asInGame}. */
+	private boolean inGame;
 
-	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape, GroundPlan plan) {
+	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape,
+			LabRoutine.Factory factory) {
 		super(type, level, rig, shape);
-		this.plan = plan;
+		this.factory = factory;
 		if (!level.isClientSide()) {
 			setExit(LabCommand.exit());
 		}
@@ -41,7 +63,7 @@ public abstract class LabAnimal extends AnimatedMob {
 			public void mark(Clip action, String mark) {
 				LabMod.LOGGER.info("{} {}: mark {} of {}", name(), getId(), mark, action.name());
 				if (routine != null) {
-					routine.mark(mark);
+					routine.mark(action, mark);
 				}
 			}
 
@@ -59,29 +81,50 @@ public abstract class LabAnimal extends AnimatedMob {
 	}
 
 	/**
-	 * Server: live time and drives, or a scene's inputs ({@code night}: tired at night, {@code tired}: tired by day).
-	 * Every scene's input but {@code night} sets the middle of the day.
+	 * Server: live time and drives, or a scene's inputs ({@code evening}: hungry at night, {@code night}: tired at night,
+	 * {@code tired}: tired by day, {@code dusk} and {@code dawn}: rested with a pastime or call due then). Every other
+	 * scene's input sets the middle of the day.
 	 */
 	public void automatic(String setting) {
+		automatic(setting, setting.equals("live") ? getUUID().getLeastSignificantBits() : 1);
+	}
+
+	/** The same with what its routine draws its chances from: every scene's animal else does the same at the same time. */
+	public void automatic(String setting, long seed) {
 		if (routine == null) {
 			stopMove();
 			cut();
-			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
-			routine = new GroundRoutine(plan, this, Marks.SITE, seed);
+			routine = factory.create(this, seed);
 			if (saved != null) {
 				routine.restore(saved);
 				saved = null;
 			}
 		}
-		dayTime = setting.equals("live") ? null : setting.equals("night") ? NIGHT : DAY;
+		dayTime = setting.equals("live") ? null : setting.equals("night") || setting.equals("evening") ? NIGHT
+				: setting.equals("dusk") ? DUSK : setting.equals("dawn") ? DAWN : DAY;
 		switch (setting) {
-			case "day" -> routine.drives(0.8, 0, false);
+			case "day", "evening" -> routine.drives(0.8, 0, false);
 			case "night", "tired" -> routine.drives(0, 0.9, false);
 			case "morning" -> routine.drives(0, 0, false);
-			case "idle" -> routine.drives(0, 0, true);
+			case "idle", "dusk", "dawn" -> routine.drives(0, 0, true);
 			case "live" -> {}
 			default -> throw new IllegalArgumentException("Unknown setting " + setting);
 		}
+	}
+
+	/** Server: the season its routine is told, wherever it stands. */
+	public void season(Season season) {
+		this.season = season;
+	}
+
+	/** Server: sets its routine's drives, as a scene does; only once it is automatic. */
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		Objects.requireNonNull(routine).drives(hunger, tired, pastimeDue);
+	}
+
+	/** The season its routine is told at this place: the scene's, or on live time the calendar's; else unknown. */
+	@Nullable Season season(BlockPos place) {
+		return season == null && dayTime == null ? GroundSeason.at(level().getDefaultClockTime(), place.getZ()) : season;
 	}
 
 	/** Manual control forgets the drives, so the next routine starts afresh. */
@@ -93,6 +136,47 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
+	/**
+	 * Server, before its first tick: gives it the health, the attack and the bite of a game that goes by {@link Strength}
+	 * and {@link Bite}, and on land lets it stroll up and down slopes.
+	 */
+	public void asInGame() {
+		double kilograms = Objects.requireNonNull(kilograms());
+		getAttribute(Attributes.MAX_HEALTH).setBaseValue(Strength.health(kilograms));
+		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Strength.attack(kilograms));
+		setHealth(getMaxHealth());
+		inGame = true;
+	}
+
+	boolean isInGame() {
+		return inGame;
+	}
+
+	@Override
+	public boolean doHurtTarget(ServerLevel level, Entity target) {
+		return inGame && target == getTarget() ? Bite.land(this, getTarget(), () -> super.doHurtTarget(level, target))
+				: super.doHurtTarget(level, target);
+	}
+
+	/** Its plan's, for the form it has. */
+	@Override
+	public @Nullable Double kilograms() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile == null ? null : profile.mass();
+	}
+
+	@Override
+	protected boolean sureFooted() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile != null && profile.refuges().contains("cliff");
+	}
+
+	@Override
+	protected Set<String> defences() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile == null ? Set.of() : profile.defences();
+	}
+
 	@Override
 	public void hear(String signal, Entity from) {
 		if (routine != null) {
@@ -102,6 +186,11 @@ public abstract class LabAnimal extends AnimatedMob {
 
 	public String behaviour() {
 		return routine == null ? "manual" : routine.behaviour();
+	}
+
+	/** Whether no response to a threat runs. */
+	boolean calm() {
+		return routine == null || !routine.respondsToThreat();
 	}
 
 	public String reason() {
@@ -120,11 +209,15 @@ public abstract class LabAnimal extends AnimatedMob {
 		if (needs != null) {
 			needs.save(output);
 		}
+		if (isYoung()) {
+			output.putInt(TAG_AGE, age);
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		age = input.getIntOr(TAG_AGE, 0);
 		Needs needs = Needs.load(input);
 		if (routine == null) {
 			saved = needs;
@@ -133,11 +226,32 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
+	/** Its routine ends with it. */
+	@Override
+	public void die(DamageSource source) {
+		super.die(source);
+		if (routine != null) {
+			routine.stop();
+		}
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
-		if (routine != null) {
+		if (routine != null && isAlive()) {
+			if (dayTime == null && isYoung()) {
+				age();
+			}
 			routine.tick(dayTime == null ? level().getDefaultClockTime() : dayTime);
+		}
+	}
+
+	/** One tick older; once its childhood is over it looks every second whether it has room to grow up. */
+	private void age() {
+		if (age < Childhoods.TICKS.get(name())) {
+			age++;
+		} else if (tickCount % 20 == 0) {
+			growUp();
 		}
 	}
 

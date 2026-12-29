@@ -19,9 +19,14 @@ import org.jspecify.annotations.Nullable;
 public final class PredatorFeedDriver {
 	/**
 	 * A carcass as the caller senses it: a stable id (such as the entity id), its position, the zone it lies in, whether it
-	 * is this animal's own kill and whether its hunter is still at it.
+	 * is this animal's own kill, whether its hunter is still at it and whether the {@code food} signal brings it there.
 	 */
-	public record Seen(int id, double x, double y, double z, String zone, boolean own, boolean hunterAtIt) {}
+	public record Seen(int id, double x, double y, double z, String zone, boolean own, boolean hunterAtIt,
+			boolean called) {
+		public Seen(int id, double x, double y, double z, String zone, boolean own, boolean hunterAtIt) {
+			this(id, x, y, z, zone, own, hunterAtIt, false);
+		}
+	}
 
 	public enum Phase { IDLE, GOING, EATING }
 
@@ -50,6 +55,16 @@ public final class PredatorFeedDriver {
 		return phase;
 	}
 
+	/** Whether it goes for or eats this carcass. */
+	boolean follows(int id) {
+		return phase != Phase.IDLE && targetId == id;
+	}
+
+	/** Ticks its meal still takes, 0 while it does not eat. */
+	int ticksLeft() {
+		return phase == Phase.EATING ? hold - held : 0;
+	}
+
 	/** Breaks off the feed (a threat, a rest); the hunger already eaten off stays with the caller. */
 	public void stop() {
 		phase = Phase.IDLE;
@@ -57,8 +72,13 @@ public final class PredatorFeedDriver {
 	}
 
 	public Step tick(double x, double y, double z, double hunger, List<Seen> sensed) {
+		return tick(x, y, z, hunger, sensed, PredatorFeed.AT_FOOD);
+	}
+
+	/** @param atFood blocks from the food within which it eats, which may differ from tick to tick */
+	Step tick(double x, double y, double z, double hunger, List<Seen> sensed, double atFood) {
 		if (phase == Phase.IDLE) {
-			return start(x, y, z, hunger, sensed);
+			return start(x, y, z, hunger, sensed, atFood);
 		}
 		Seen target = sensed.stream().filter(s -> s.id() == targetId).findFirst().orElse(null);
 		if (target == null) {
@@ -66,9 +86,9 @@ public final class PredatorFeedDriver {
 			return new Step(Phase.IDLE, null, null, hunger, "carcass gone");
 		}
 		if (phase == Phase.GOING) {
-			return approach(target, x, y, z, hunger);
+			return approach(target, x, y, z, hunger, atFood);
 		}
-		if (distance(target, x, y, z) > PredatorFeed.AT_FOOD) {
+		if (distance(target, x, y, z) > atFood) {
 			// Pushed off the food: walk back; the next bout starts from the hunger it kept.
 			phase = Phase.GOING;
 			return new Step(Phase.GOING, behaviour, target, hunger, "pushed off the carcass, going back");
@@ -83,12 +103,12 @@ public final class PredatorFeedDriver {
 				"eating");
 	}
 
-	private Step start(double x, double y, double z, double hunger, List<Seen> sensed) {
+	private Step start(double x, double y, double z, double hunger, List<Seen> sensed, double atFood) {
 		var carcasses = new ArrayList<Carcass>(sensed.size());
 		for (Seen s : sensed) {
-			carcasses.add(new Carcass(distance(s, x, y, z), s.zone(), s.own(), s.hunterAtIt()));
+			carcasses.add(new Carcass(distance(s, x, y, z), s.zone(), s.own(), s.hunterAtIt(), s.called()));
 		}
-		Decision decision = choice.decide(hunger, carcasses);
+		Decision decision = choice.decide(hunger, carcasses, atFood);
 		if (decision.kind() == null) {
 			return new Step(Phase.IDLE, null, null, hunger, decision.reason());
 		}
@@ -100,11 +120,11 @@ public final class PredatorFeedDriver {
 		phase = Phase.GOING;
 		behaviour = decision.behaviour();
 		targetId = sensed.get(index).id();
-		return approach(sensed.get(index), x, y, z, hunger);
+		return approach(sensed.get(index), x, y, z, hunger, atFood);
 	}
 
-	private Step approach(Seen target, double x, double y, double z, double hunger) {
-		if (distance(target, x, y, z) > PredatorFeed.AT_FOOD) {
+	private Step approach(Seen target, double x, double y, double z, double hunger, double atFood) {
+		if (distance(target, x, y, z) > atFood) {
 			return new Step(Phase.GOING, behaviour, target, hunger, "going to the carcass");
 		}
 		phase = Phase.EATING;

@@ -23,6 +23,8 @@ Update 1: the #269 selector check, `measure --animation run --model <form>.bbmod
 
 Update 2: splitting each leg at the wool sleeve's lower edge into leg and shin let the knees and hocks bend without moving the sleeves; `measure --animation sleep` (hooves within 0.05 texel in every frame, all three forms) answered the update in numbers, and the contributor shipped without notes.
 
+Update 3: `geometry.cube_matrices` with `pose_offsets` gave the legs' reach past the wool over the whole lying part of `sleep` for all three forms in one short script (2.0 texels in front and 1.8 behind before, none after), so the fix was two constants and no trial and error.
+
 ## What did not work
 
 - A wool layer is not described anywhere in the guides: what the game
@@ -45,6 +47,8 @@ Update 2: splitting each leg at the wool sleeve's lower edge into leg and shin l
 Update 1: nothing blocked. The cattle's gallop numbers (swing 34, duty 0.28) carried over; only the clip length was set from stride / plan speed (0.3 s for 6.9 blocks/s). Today's tools resample the graze and sleep eases slightly differently (same values, key times shifted about 0.01 s) and re-encode the textures (same pixels), so those show in the bbmodel diff without a change to them.
 
 Update 2: the review page sat unopened for a while, and German was selected after the handover, so the 21 card texts needed `review/de.json` before the page read fully in German. `missing_german` in `tools/brutalvanilla/review.py` lists them all; the `--ask` warning shows only five.
+
+Update 3: the knees and hocks came through the short wool since update 2 and nobody noticed, because the long winter coat hides them; look at a lying pose without the winter coat too.
 
 ## Tips and tricks
 
@@ -69,6 +73,8 @@ Update 1: `joints.report` returns its lines and prints nothing, so a script must
 
 Update 2: let the shin reach one texel up into the leg so the bent joint shows no gap, and fit each form's lying pose to its own span and sleeves (the bare-legged lamb lies lower).
 
+Update 3: move the folded legs' pivots inwards along the body as it sinks instead of changing their angles: the hooves stay on the ground and the timing stays as approved. A tenth of a texel sideways keeps them off the torso's side faces.
+
 ## Problems found
 
 - `joints --sweep` prints nothing through the CLI (see its file).
@@ -82,3 +88,5 @@ Update 2: let the shin reach one texel up into the leg so the bent joint shows n
 Update 1: `behaviour_check` still warns that alert and graze have no mark sound; both were there before and are not part of this update.
 
 Update 2: none found in the sleep change; the gradle build needs Java 25 and a `python3` on PATH on this Windows machine.
+
+Update 3: neither `check` nor `joints` reports a leg that reaches past the body's wool in a lying pose. On a shorn sheep the legs still reach 0.8 texels past the torso (3.0 before).

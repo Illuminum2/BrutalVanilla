@@ -18,29 +18,7 @@ model.add_texture("bear", sheet.image)
 
 ## What a rule gets
 
-`rule(p)` gets the texels as parallel numpy arrays and returns a ramp
-index per texel (or one number for all). Indices are rounded down and
-clamped to the ramp; `np.nan` leaves a texel as it is, so a rule can paint
-only some texels. `cubes=` and `faces=` (a name or a list) limit what the
-rule sees.
-
-| Field | Is |
-|---|---|
-| `p.x`, `p.y`, `p.z` | the texel's centre in model space, in texels, on the axes of [building](building.md): x the mob's right, y up with the feet at 0, z back; in the rest pose, rotated parts included |
-| `p.normal` (`p.nx`, `p.ny`, `p.nz`) | the face's outward normal; `p.ny > 0.5` is a top, `p.ny < -0.5` a bottom |
-| `p.cube`, `p.part`, `p.face` | the cube's name, its parts from the root (`body/head`), the face (`north` ... `down`) |
-| `p.fx`, `p.fy`, `p.fw`, `p.fh` | the texel on its face (row 0 at the top) and the face's size, as `ascii` prints it |
-| `p.hidden` | another cube covers this texel in the rest pose |
-| `p.joint` | distance along the face to the nearest joint, where another cube meets this face; `inf` if none |
-| `p.noise(scale, seed)` | smooth noise in [0, 1) in 3D: clumps about `scale` texels across that run on around edges and from box to box |
-| `p.grain(seed)` | a random value in [0, 1) per texel, keyed by its place on the model, not the sheet |
-
-Positions are exact: a mirrored twin's texels sit at exactly `-x`, so a
-rule that uses `abs(p.x)` (or none of x) paints both sides alike, and
-`noise` and `grain` sample at `|x|` when given `mirror=True`. To place
-something on one side, use the sign: a scar on the left flank is
-`np.where((p.x < 0) & (abs(p.z - 2) < 1), 1, np.nan)`. Since only the
-position counts, the result does not change when boxes move on the sheet.
+A rule takes the texels `p` as numpy arrays (`p.x`, `p.y`, `p.ny`, `p.cube`, `p.joint`, `p.noise()`) and returns ramp indices; `np.nan` leaves a texel. Every field: [`texture.py`: painting the sheet](../reference/mob/texture-py.md#what-a-rule-gets).
 
 ## Three examples
 

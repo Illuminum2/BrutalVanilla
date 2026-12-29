@@ -25,7 +25,9 @@ files alone and follow the repository's review rules.
    scene's expectations held. Write a [scene](#reproduce-a-decision) for
    your change and run it with `python3 tools/lab.py run <file>`. Once it
    is right, keep it as a GameTest in `ReviewGameTest`.
-4. Run `(cd game && ./gradlew :lab:test :lab:runGameTest)`. The build
+4. While editing, run only the [GameTests you touch](#run-chosen-gametests).
+   Before review run `(cd game && ./gradlew :lab:test :lab:runGameTest)`,
+   or let CI do it, which splits them over three machines. The build
    generates the plan from TOML. Never edit generated classes. Report
    the changed decision, the scenario, checks and what remains untested.
 5. Ask a person only what they alone can judge: whether it looks natural,
@@ -35,192 +37,75 @@ files alone and follow the repository's review rules.
    Show them [the scenes](../../game/README.md#review) of that kind only:
    `python3 tools/lab.py scenes --kind behaviour --mob <id>`.
 
+### Run chosen GameTests
+
+A class with a `@GameTest` runs by itself; no list needs an entry. A test's
+id is its class and method in snake case, and `*` and `?` are wildcards:
+
+```sh
+(cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter*')
+(cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter_dives*' -PgtRepeat=100)
+gh workflow run check --ref <branch> -f filter='*otter*' -f repeat=10
+```
+
+The second runs each a hundred times in one server, the third on CI, ten times
+over, and nothing else. Its summary says how many failed and how. Use them for
+anything that depends on chance, and to compare two branches.
+
+The seeds and ids of the animals a test's code spawns go by its name and the
+repeat, and it always lies the same way across its chunks, which tick out to its
+`padding`. So a failure on some repeats should come again in the next run: find
+its cause, in the test or in the animal, before you widen a bound. Not seeded are
+the level's own `random`, animals born or spawned while the world ticks, and the
+place in the world, which goes by the tests that run beside it.
+
+`HuntStatsGameTest` measures and tests nothing: without the environment variable `BV_HUNTS` it passes at once. With
+`BV_HUNTS='24;all;all'` (hunts each; pairs; terrains) and `-PgtRepeat` of at least their product, each repeat is one
+hunt on flat ground, on a slope with the prey above or below, or in a wood, and logs a `HUNT|` line. Its animals live
+as in a game (`LabAnimal.asInGame`): on a slope they stroll up and down it, which the lab's own do not. The AOA
+repository's `experiments/2026-12-animal-review/hunts.py` runs it and sums the lines up.
+
+Never commit a filter, and never start the full check to see one test. A filter
+that matches no test fails.
+
 ## What runs today
 
 The lab automatically registers plans that compile with the solitary ground
 templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
-every one of them. The server chooses between
-its feeds, wander, rest and an optional pastime. It reads the ground
+every one of them. A plan the ground templates refuse is tried as a
+swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`),
+a flier (`tools/flit_plan.py`) and an animal of the crowns
+(`tools/climb_plan.py`), and registered with that driver; see below. On the ground the server chooses between
+its feeds, wander, rest and any number of pastimes. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
 interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
 
-A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
-starts only at that place (`GroundRestPlace`). Both judge what
-`GroundSite` reports at the animal's feet. The kit knows the grass block
-only. The lab adds marks: a green carpet stands for browse, a red one
-for fruit, a yellow one for roots, a black one for insects, an orange
-one for seeds, a gray one for a ledge, a blue one for cover, a brown one
-for a burrow, a white one for a den and a purple one, on logs one block
-above the grass, for a roost. They are stand-ins and settle
-nothing about the game's blocks. A marked place also gives its zone, so
-an ibex on a ledge is in the cliff zone and finds no grass there. A
-burrow or den is only its entrance: the animal sleeps visibly on the
-mark, which reports the burrow zone (#375). When the food or place is
-missing the animal wanders on and its `reason` says what it lacks. It
-never looks for either, only comes by them: "wandering to a grass block"
-is a walk, not a search for food. The compiler names this under deferred
-(`sleep.at`, `graze.source`). A `home` is deferred by its key too.
-`wander.range` only keeps the animal near where it spawned and does not
-bring it home. A ledge lost before the sleep starts gets the animal up.
-Lost later it sleeps on, as no plan says otherwise. An animal that falls
-or is pushed more than a step below where it lay down gets up as its
-plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
-bird starts on its roost and sleeps there off the ground; it never flies
-to one. A rest starts tired at the plan's time of day or, when the plan
-says `any`, tired or at that time; it then ends when neither holds (#385).
-While that time lasts, a rest it wants comes before hunger, even on its food.
-A meal under way is not cut short for it; that takes being as tired as
-hungry. A rest with no time of day always goes by the stronger drive.
-The time of day is one of four phases of the dimension's clock: dawn from
-23000, day from 1000, dusk from 12000 and night from 13000 (`GroundTime`,
-#447). A day sleeper gets up at dusk and a night sleeper at dawn; rain no
-longer makes it night. A feed or wander with a time of day only starts
-then. Outside it the animal stands where it is and its `reason` says
-`not its time to <behaviour>`. One already under way is finished. Today's
-compiler still writes only a rest's day or night (`Time.DAY`, `Time.NIGHT`);
-feeds and wanders get their gates once it emits them.
-A walk keeps to grass at the animal's own height. Only one that stands off
-the grass, as on a roost, may step one block down to it.
-A source or place only in a zone the routine never goes to (`tree`,
-`water`) is refused, and so is food in a burrow or a place outside the
-mob's own zones. Of several feeds the routine takes, among those whose
-hunger threshold is passed and whose source is here, the one with the
-highest threshold, the first in plan order among equals; with none it
-does not feed (#375). Only the food of the feed it chose ends its bout.
-The compiler emits every basic feed in plan order and refuses the plan
-by the key of one that cannot run. A feed, or a second rest or wander,
-that waits for `season`, `time_is` or `after` is deferred by its key
-while a basic one runs; with only such ones the plan is refused. A feed
-alone may also wait for `now_and_then` or for `in_zone = "water"`, and
-for no other zone (#385); a second rest or wander that does is refused.
-A pastime that cannot run is deferred by its key and does not hold back
-the rest of the plan. To run a new source or place in the lab, add its
-mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
-for a compiled plan without one.
+| Page | Covers |
+|---|---|
+| [Owners and the player](working/owner-and-player.md) | tempt with an item, owner, shoulder, greet, ride, carry a chest, dye |
+| [Feeding](working/feeding.md) | food, places and the lab's marks, food in water and shallows, several feeds, rests and wanders |
+| [Home, rest and time of day](working/home-rest-and-time.md) | home and range, rest and waking, time of day |
+| [Ground, water and changing mode](working/ground-and-water.md) | walkable ground, running tires, cross water, change mode |
+| [Pastimes, groups, calls and hibernation](working/pastimes-groups-and-calls.md) | pastimes, follow the group, calls, hibernate |
+| [Forms and young](working/forms-and-young.md) | forms, young fliers, birth, growing up |
+| [Threats](working/threats.md) | sensing, alert and alarm, warn and defend, fear and waking, deferred responses, flee beside warn or defend, hurrying out an action, flee, flee with the group, refuge |
+| [Escapes, distress and noise](working/threat-answers.md) | into the water, near or far from a place, answers as steps, short flights, boldness and defence, armour, death, distress, hunters come to distress, the noise of a hunt |
+| [Swimmers](working/swimmers.md) | zones, food and wandering, diving and breath, rest ashore, threats, depth of the zones, groups, pastimes and nesting, walk on the bank, calls, in the lab |
+| [Fliers](working/fliers.md) | soaring, carrion from the air, compiler and lab, stoop, threats in the air, at the rest place, flitting |
+| [Flight](working/flight.md) | using it, the model, take-off and landing, data of a species, what is sent, the clips of a flight, budget |
+| [Terrain](working/terrain.md) | reading it, rules for a planner |
+| [Climbers and carried young](working/climbers.md) | animals of the crowns, carried young, ground animals that climb |
+| [Carrion, the food signal and fishing](working/carrion-and-fishing.md) | carrion, the food signal, wait and strike, the bear's fishing |
+| [Rut fights and plan steps](working/rut-and-steps.md) | rut fights, a second interaction, the last blocks of a charge, plan steps |
+| [Hunting on the ground](working/hunting.md) | choosing prey, ambush, pursuit and kill, stalking and being seen, giving way to a warning, group hunts, strike at prey beside a feed, compiler and lab, carry a kill and return to it |
+| [Hunting in the water](working/water-hunters.md) | chase and death roll, sharks and orcas, carry a kill and return to it, lurk, compiler and lab |
 
-A plan's `follow_group` regroups it. Once idle, before choosing a new
-feed, rest or wander, it walks in the `move` gait towards the nearest
-member it can see when that one is further than `group_beyond`, until a
-member is within `keep_within`. It sees as far as its
-`profile.senses.sight` range; with no member in sight it counts as alone
-and stays. A member is, for now, any other animal of its species: the
-format does not say how a group forms, so kin from another herd count
-too. `hurry` is compiled but not played. A plan whose `social.form` is
-`alone` keeps an inherited `follow_group` deferred. With `keep_within`
-equal to `group_beyond` (cattle, sheep), a wander step out again starts
-another regrouping at once, so the `herd-regroup` scene shows a second,
-short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
-
-Threats come before the routine. Every 10 ticks one sensing pass finds
-the nearest threat in sight within the alert distance. A threat is a
-player who can be hurt, or an entity type in the kit's tag
-`brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
-says who can take whom). The responses are the plan's `alert`, `warn`,
-`defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
-neighbour's alarm, until it has been gone for `threat_gone`. It sends one
-alarm when it first senses a threat itself and never answers its own. A
-heard alarm gives fear 0.75 and is not passed on. The
-warning faces the threat first, then holds for `hold`. Once a warning has
-run its hold, it is not repeated while the threat stays within its
-distance. After `threat_stays` there, or within `hurt` of a hit, the mob
-charges at the `defend` gait and strikes once. The hit lands at the
-strike's `hit` mark, and another warning comes before the next charge. It
-gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
-in 10 seconds. A sleeper gets up by its `wake` once fear passes
-`wake_above`, or when it is hit. Woken by a hit, it does not choose rest
-again until no threat was sensed for its alert's own `threat_gone`
-within the alert's `threat_within`. Its attacker counts as a threat,
-whatever it is. It may still feed and walk meanwhile (#385).
-`behaviour` and `reason` in the review
-state say which response runs and why. A mob whose plan has a threat
-behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for. A hit still gets it
-up from its sleep by its `wake` (#385), but it answers the hit with
-nothing else. It lies down again while it is tired, at once until
-`tools/ground_plan.py` passes such a plan its alert's recovery
-(`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
-has none.
-
-A response hurries out the action it interrupts. An alert gives it 0.6 s,
-so a grazer that only starts to watch does not snap its head up. This
-number is provisional: no plan sets it. `warn`, `defend` and `flee` give
-it 0.25 s, and so does a sleeper's wake, whose clip has its own longer
-`least`. A hurry once given stands, so a response that follows an alert
-waits for the rest of the 0.6 s.
-
-A solitary `flee` (the donkey) starts with a threat within
-`threat_within` or within `hurt` of a hit, one flight per hit. An action
-is hurried out first, so a sleeper gets up before it runs. It runs away in
-the `move` gait until the threat is `distance` off or `time` has run,
-whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are `group_state`, a refuge or water, the `leave`
-and `arrive` actions, a second flee, and a flee beside a `warn` or
-`defend`: the format does not say which of those wins. An alert's `hold`
-is checked but not played: watching ends with `ends.threat_gone`, and a
-nearer threat is answered at once, however short the alert was. A flight is
-not saved; after a reload the animal senses the threat afresh.
-
-The profile's `bold` and `defence` do not change the response yet (design
-§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
-the `threat` signal and bluffing are not modelled either. A plan's `hurt`
-may be at most 5 seconds, because the game forgets the attacker then.
-
-A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
-routine. It tells `SwimRoutine` the zone the animal is in, the food at
-its feet, whether water of its `stay_in` zones lies within its wander's
-`range`, and whether its rest's time of day holds (#447's `Gate`). It
-swims to its wander targets at its `profile.moves.swim` speed and keeps
-afloat, half its height below the surface. Out of its zones it walks
-back to the nearest water in reach, or stays and says there is none.
-Zones follow style/places.toml: `shallows` where the water is no deeper
-than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number, as nothing dives yet), otherwise `water`.
-Deferred: diving and breathing (`surface`, `air_below`), rest at a place
-on land, hauling out (`change_mode`), threats in water and the swim gait
-on an animal whose body plays its ground gaits. No species runs it in the
-lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
-`SwimGameTest` drives a capybara with one built by hand.
-
-A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
-`FlightRoutine` whether the bird is in the air, on the ground or at its
-rest place, its drives, whether its soar, rest and `fly_to` times of day
-hold (#447's `Gate`), and the distance to the nearest carcass. In the air
-it has no gravity. To soar it climbs straight up to its soar's `height`
-and circles there at its soar gait's speed. To land at its rest place or
-a carcass it climbs to just above the place, crosses at that height and
-comes straight down, so a ledge's side never stops it. It plays
-`take_off` and `land` where its body has them. It is given its rest
-place, as finding one is deferred. A bird that starts there rests there,
-and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, the `food` signal, hunting (`stoop`), fleeing by air,
-pastimes and wing timing (#253). No species runs it in the lab yet: the
-compiler does not emit a `FlightRoutine`, carcasses need row E's
-`carrion` mark, and `FlightGameTest` drives a parrot with a routine
-built by hand.
-
-A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
-a `feed` whose source is `carrion`, with its `hunger_above`,
-`carcass_within` (without one, only a carcass where it stands) and zones.
-It counts as one more feed after the others in plan order, and may be a
-plan's only feed, as the spotted hyena's is. Its site reports the
-carcasses in reach (`GroundSite.carcasses`, none by default),
-`PredatorFeed` decides, and `PredatorFeedDriver` (#475) walks it there in
-the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
-asks its site once a think, as the lookup scans the world. Hunger falls
-evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
-carcass going, water or a stronger drive to rest, keeps the rest. A plan
-with no carrion feed, such as one that takes only live prey, is never fed
-carrion. Until hunting exists a carcass is nobody's kill and no hunter is
-at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
-signal, own kills (`eat_kill`) and a carcass being eaten up. No species
-runs it in the lab yet: the compiler does not emit it (row B), carcasses
-need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
-cow with one built by hand.
+When a change alters what runs, change the page of its area.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
@@ -232,9 +117,9 @@ Sound playback is outside this first routine.
 ## High-priority follow-ups
 
 - [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
-- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership, hurrying and signals do not.
+- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership and signals do not.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
-- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger and tiredness are saved with the animal.
+- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger, tiredness and the urge of the rut or to nest are saved with the animal.
 - [ ] Environmental preferences. Check choices between suitable places.
 - [x] Generate lab entities for compatible plans and test cattle on the server.
 
@@ -263,9 +148,12 @@ Keep component tests separate from combined lab replays and human verdicts.
 Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
-hungry, `auto night` tired at night, `auto tired` tired by day,
-`auto morning` rested and `auto idle` with a pastime due. These are
-inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
+hungry, `auto evening` hungry at night, `auto night` tired at night, `auto tired` tired by day,
+`auto morning` rested, `auto idle` with a pastime due and `auto dusk` or `auto dawn` the same
+at that time. `season autumn`
+sets the season; without it the season is unknown, but for `auto live`, which
+takes it from the calendar (`GroundSeason.at`, #385). These are
+inputs. Every one is set at noon (6000 ticks), but `auto evening` and `auto night`
 at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and
 `expect awake` to check the animal has stood up. A failed expectation
@@ -294,3 +182,11 @@ is no threat. `behaves alert`, `expect warn` and `expect attack` wait for
 each response, and `expect calm` waits until none runs. The `flee-*`
 scenes do the same for an animal that runs: `python3 tools/lab.py scenes
 --kind behaviour --mob donkey`.
+
+`threat-wakes` and `flee-asleep` lay the animal down at its plan's rest
+place and hour, then check that the wolf gets it up. The lab fits them to
+the compiled plan: `behaves flee` becomes the name of the flee a wolf that
+near starts, and a flight to a refuge gets the time of its stay. Both are
+left out for a mob only a hit wakes (no `wake_above`), and `flee-asleep`
+for one with no flee from a wolf (none, only from a heavier threat, or a warn
+or defend that is more specific there, as the ostrich's).

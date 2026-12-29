@@ -51,7 +51,11 @@ What the idea leaves open, or the real animal does differently:
   1.15 s, the flipper tips going back 0.19 blocks: the plan's 0.17
   blocks per second (#253).
 - Water: front flippers beat together, about one stroke in 2 s cruising
-  at about 0.6 blocks per second; bursts of 2 or more are short.
+  at about 0.6 blocks per second; bursts of 2 or more are short. The
+  stroke makes lift, so no flipper pushes back past the body. As a first
+  estimate (#253), one stroke carries the turtle 0.7 of its 1.47-block
+  length: 0.61 s a stroke at the plan's 1.7 blocks per second, 1.6
+  strokes a second.
 - Duty factor on land is a rough estimate: the flippers stay planted
   through the rest.
 

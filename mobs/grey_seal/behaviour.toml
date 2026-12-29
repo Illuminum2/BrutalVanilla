@@ -12,6 +12,7 @@ zones = ["shallows"]
 social = { form = "colony", size = [5, 60] }   # estimate: hauls out together, hunts alone
 active = "any"
 bold = 0.3                      # curious in water, shy on land
+dive = 300                      # estimate: about 5 minutes, at most far longer
 defence = ["size", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate
 
@@ -22,6 +23,9 @@ swim = { swim = 4.3 }           # swim from profile.top
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 1.5                    # estimate: longer heaves; behaviour.md gives about 1.1
 swim = 5                        # estimate: behaviour.md cruises about 2; bursts faster
+
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 2                        # behaviour.md
 
 [profile.forms]
 female = { sex = "female", mass = 155 }   # estimate
@@ -45,6 +49,7 @@ prefers = [{ kind = "fish" }]
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [5, 20]                 # estimate: hangs at the surface between two swims
 
 [behaviours.fish]
 template = "feed"

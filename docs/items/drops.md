@@ -62,7 +62,7 @@ is one combination of a cut family:
 | european_rabbit | `meat_saddle` | `rabbit` | `cooked_rabbit` |
 
 The family gives the combination its id in `[combinations]`
-([families along axes](layout.md#families-along-axes)).
+([families along axes](../reference/item/item-toml.md#families-along-axes)).
 
 ## The checks
 

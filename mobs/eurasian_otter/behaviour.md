@@ -20,6 +20,8 @@ What the idea leaves open, or the real animal does differently:
 - It eats small prey in the water but carries larger fish to the bank,
   pins them with the front paws and eats them head first, chewing with
   the head turned to the side: `eat_ground` with the front paws planted.
+  The strike on swimming prey is the same clip over `swim`: it stays with
+  its prey while it bites.
 - It sits up on its hind legs, front paws hanging, to look over the bank
   (`lookout`), and sniffs the air often (`sniff`).
 - The ears are small and close to the head and barely move: no ear parts,

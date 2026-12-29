@@ -14,19 +14,20 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Slots:
  * <ul>
- * <li><b>Carrier:</b> standing (no clip) or a gait, chosen by speed bands with hysteresis ({@link #GAIT_HYSTERESIS}).
- * Every gait has its own weight, moving towards 1 for the chosen gait and 0 for the others over {@link #GAIT_FADE};
- * the weights are normalised to the moving weight, which rises with speed and is full from {@link #MOVING_FULL} of
- * the slowest gait's speed. Timed gaits follow the clock. Strided gaits share a phase advanced by distance over the mean
- * of the playing gaits' strides, so crossfading legs stay in step. A gait is blocked by the actions that leave it out
- * of their {@code with}: it plays with its weight times {@code 1 - blocked}, and claims its support with that.</li>
+ * <li><b>Carrier:</b> standing (no clip) or gaits, several at once by weight. A {@link GaitSource} says how much of each
+ * and where in its loop: speed bands on land and in water ({@link SpeedGaits}), the flight model in the air
+ * ({@link #moveBy(GaitSource)}); one source takes over from the other in {@link #GAIT_FADE}. A gait is blocked by the
+ * actions that leave it out of their {@code with}: it plays with its weight times {@code 1 - blocked}, and claims its
+ * support with that. Trims are offsets a source lays on its gaits; they claim nothing. Only afloat
+ * ({@link #moveBy(AnimRig, boolean)}) do its limbs, the claimed parts in pairs, stay in it whatever its weight, but for
+ * what an action claims: nothing stands on the water. They claim nothing by that, so an action's own keys on them add.</li>
  * <li><b>Action:</b> one at a time from the entity's {@link ActionState}, plus actions still leaving. When the action
  * changes, the old one plays its way out if it was released or hurried; if it was held, or the entity's cut came
  * after its start, it is frozen and fades over {@link #CUT_FADE}. An action claims its play data's claims with its
  * weight times a ramp over the first and last {@link #CLAIM_RAMP} seconds of the clip (while hurried, its weight,
  * which falls in real time; leaving directly, its eased weight, over {@link #HURRY_CLAIM_SHARE} of a hurry).</li>
  * <li><b>Adders:</b> ambients loop with a phase of their own per entity; gestures play every {@code everyMin..everyMax}
- * seconds unless a part they claim is taken (claimed by a carrier, an action, another gesture or a game-driven lock),
+ * seconds (one without them only when asked, see {@link #gesture}) unless a part they claim is taken (claimed by a carrier, an action, another gesture or a game-driven lock),
  * and fade over {@link #GESTURE_FADE} when a carrier claim, an action claim or a lock arrives on one of their parts.
  * Game-driven adders (head look, an ear lock) are posed by the model, scaled by {@link AnimFrame#driven}; the parts
  * they claim come in as {@code locks}.</li>
@@ -78,6 +79,9 @@ public final class AnimPlayer {
 	private static final int MAX_ACTIONS = 4;
 
 	private final AnimRig rig;
+	/** Whether nothing carries its limbs, and how far they have gone over to the gait for it, 0 to 1. */
+	private boolean afloat;
+	private float floating;
 	private final SplittableRandom random;
 	private final float[] ambientPhases;
 	private boolean started;
@@ -85,21 +89,26 @@ public final class AnimPlayer {
 	private final List<Action> actions = new ArrayList<>();
 	private @Nullable Action current;
 
-	/** Position in {@link AnimRig#gaits()} of the chosen gait; -1 before the first frame. */
-	private int gait = -1;
-	/** Per gait, its share before normalising (0 to 1). */
-	private final float[] gaitShares;
-	/** Per gait, this frame's weight (moving, normalised, unblocked). */
+	private final SpeedGaits speeds;
+	/** Weighs the gaits in place of the speed by {@link #otherShare}; kept until that has faded to 0. */
+	private @Nullable GaitSource other;
+	private boolean byOther;
+	private float otherShare;
+	/** Per clip, a gait's or trim's weight this frame (unblocked). */
 	private final float[] gaitWeights;
-	/** Shared phase of the gaits, 0 to 1. */
-	private double phase;
-	private double lastDistance = Double.NaN;
+	/** Per clip, where in its keys a gait or trim is this frame. */
+	private final float[] gaitTimes;
+	/** Per clip, how much more of a gait the limbs show than its weight this frame, afloat. */
+	private final float[] limbWeights;
 	private double lastFrame = Double.NaN;
 
 	private final double[] gestureDue;
 	private final double[] gestureStart;
 	private final double[] gestureFade;
 	private final float[] gestureWeights;
+	/** When each gesture was last asked for (NaN: never), and whether no frame has seen that yet. */
+	private final double[] gestureAsked;
+	private final boolean[] gestureWaiting;
 
 	private final float[] carrierClaims = new float[AnimRig.MAX_PARTS];
 	private final float[] actionClaims = new float[AnimRig.MAX_PARTS];
@@ -115,6 +124,7 @@ public final class AnimPlayer {
 	 */
 	public AnimPlayer(AnimRig rig, long seed) {
 		this.rig = rig;
+		speeds = new SpeedGaits(rig);
 		random = new SplittableRandom(seed);
 		int[] ambients = rig.ambients();
 		ambientPhases = new float[ambients.length];
@@ -126,8 +136,12 @@ public final class AnimPlayer {
 		gestureStart = new double[gestures];
 		gestureFade = new double[gestures];
 		gestureWeights = new float[gestures];
-		gaitShares = new float[rig.gaits().length];
-		gaitWeights = new float[rig.gaits().length];
+		gestureAsked = new double[gestures];
+		gestureWaiting = new boolean[gestures];
+		Arrays.fill(gestureAsked, Double.NaN);
+		gaitWeights = new float[rig.clips().size()];
+		gaitTimes = new float[rig.clips().size()];
+		limbWeights = new float[rig.clips().size()];
 		Arrays.fill(gestureStart, Double.NaN);
 		Arrays.fill(gestureFade, Double.NaN);
 		Arrays.fill(free, 1.0F);
@@ -143,6 +157,52 @@ public final class AnimPlayer {
 	 */
 	public void tick(double now, ActionState action) {
 		trackActions(now, action);
+	}
+
+	/**
+	 * From the next frame it moves in the gaits of {@code mode} by speed, such as the swimming ones: they take over from
+	 * the ones playing over {@link #GAIT_FADE}, as one gait from another.
+	 *
+	 * @param mode a rig of the same clips ({@link AnimRig#forGaits})
+	 * @param afloat whether nothing is under its feet, so its limbs move by the gait also at rest and in an action
+	 */
+	public void moveBy(AnimRig mode, boolean afloat) {
+		speeds.moveBy(mode);
+		this.afloat = afloat;
+		byOther = false;
+	}
+
+	/**
+	 * From the next frame it moves in this gait at any speed, and at rest stays in its pose, as a stalker that freezes in
+	 * its crouch; null lets go. A gait its way of moving does not have is not held.
+	 */
+	public void holdGait(@Nullable Clip gait) {
+		speeds.hold(gait);
+	}
+
+	/** From the next frame {@code source} weighs the gaits: it takes over from the speed over {@link #GAIT_FADE}. */
+	public void moveBy(GaitSource source) {
+		afloat = false;
+		if (other != source) {
+			other = source;
+			otherShare = 0;
+		}
+		byOther = true;
+	}
+
+	/**
+	 * Asks for a gesture of the rig, started at {@code at}: it plays from the next frame as if it had started then,
+	 * unless a part it claims is taken or it would be over. Asking again with the same {@code at} changes nothing.
+	 */
+	public void gesture(Clip clip, double at) {
+		int index = rig.indexOf(clip);
+		int[] gestures = rig.gestures();
+		for (int g = 0; g < gestures.length; g++) {
+			if (gestures[g] == index && gestureAsked[g] != at) {
+				gestureAsked[g] = at;
+				gestureWaiting[g] = true;
+			}
+		}
 	}
 
 	/**
@@ -177,7 +237,7 @@ public final class AnimPlayer {
 		trackActions(now, action);
 		sampleActions(now);
 		sumActionClaims();
-		updateCarrier(dt, distance, speed);
+		updateCarrier(now, dt, distance, speed);
 		updateFree(dt, out);
 		updateGestures(now, locks);
 		addEntries(now, out);
@@ -202,11 +262,10 @@ public final class AnimPlayer {
 		}
 	}
 
-	/** Writes the frame's entries: the gaits, the actions, the ambients and the playing gestures. */
+	/** Writes the frame's entries: the gaits with their trims, the actions, the ambients and the playing gestures. */
 	private void addEntries(double now, AnimFrame out) {
-		int[] gaits = rig.gaits();
-		for (int g = 0; g < gaits.length; g++) {
-			addGait(gaits[g], gaitWeights[g], out);
+		for (int c = 0; c < gaitWeights.length; c++) {
+			addGait(c, out);
 		}
 		for (int i = 0; i < actions.size(); i++) {
 			addAction(i, out);
@@ -454,60 +513,45 @@ public final class AnimPlayer {
 
 	// --- Carrier --------------------------------------------------------------------------------------------------
 
-	/** Chooses the gait, moves every gait's weight, advances the shared phase and sums the gaits' claims. */
-	private void updateCarrier(float dt, double distance, float speed) {
+	/** Asks the sources for every gait's and trim's weight and time, and sums the gaits' claims. */
+	private void updateCarrier(double now, float dt, double distance, float speed) {
 		Arrays.fill(carrierClaims, 0.0F);
-		Arrays.fill(gaitWeights, 0.0F);
-		int[] gaits = rig.gaits();
-		if (gaits.length == 0) {
-			return;
-		}
-		chooseGait(speed);
-
-		float sum = 0;
-		float strides = 0;
-		float distanceShare = 0;
-		for (int g = 0; g < gaits.length; g++) {
-			float target = g == gait ? 1.0F : 0.0F;
-			gaitShares[g] = dt / GAIT_FADE >= 1 ? target
-					: gaitShares[g] + Math.clamp(target - gaitShares[g], -dt / GAIT_FADE, dt / GAIT_FADE);
-			sum += gaitShares[g];
-			float stride = rig.clips().get(gaits[g]).stride();
-			if (!Float.isNaN(stride)) {
-				strides += gaitShares[g] * stride;
-				distanceShare += gaitShares[g];
+		speeds.advance(now, dt, distance, speed);
+		if (other != null) {
+			other.advance(now, dt, distance, speed);
+			otherShare += Math.clamp((byOther ? 1.0F : 0.0F) - otherShare, -dt / GAIT_FADE, dt / GAIT_FADE);
+			if (otherShare == 0 && !byOther) {
+				other = null;
 			}
 		}
 
-		float stride = distanceShare > 0 ? strides / distanceShare : 1;
-		phase = Double.isNaN(lastDistance) ? distance / stride : phase + (distance - lastDistance) / stride;
-		phase -= Math.floor(phase);
-		lastDistance = distance;
-
-		float moving = Math.clamp(speed / (MOVING_FULL * naturalSpeed(0)), 0.0F, 1.0F);
-		for (int g = 0; g < gaits.length; g++) {
-			gaitWeights[g] = moving * gaitShares[g] / sum * (1.0F - blocked(gaits[g]));
-			addClaims(carrierClaims, rig.claimMask(gaits[g]), gaitWeights[g]);
+		for (int c = 0; c < gaitWeights.length; c++) {
+			float weight = speeds.weight(c);
+			gaitTimes[c] = speeds.time(c);
+			if (other != null) {
+				float share = otherShare * other.weight(c);
+				if (share > 0) {
+					gaitTimes[c] = other.time(c);
+				}
+				weight = (1.0F - otherShare) * weight + share;
+			}
+			gaitWeights[c] = weight > 0 ? weight * (1.0F - blocked(c)) : 0.0F;
+			addClaims(carrierClaims, rig.claimMask(c), gaitWeights[c]);
+		}
+		floating = Math.clamp(floating + (afloat ? dt : -dt) / GAIT_FADE, 0.0F, 1.0F);
+		for (int c = 0; c < limbWeights.length; c++) {
+			limbWeights[c] = Math.max(0.0F, floating * (1.0F - otherShare) * speeds.fullWeight(c) - gaitWeights[c]);
 		}
 	}
 
-	/** The gait for this speed: its band on the first frame, then shifting with {@link #GAIT_HYSTERESIS}. */
-	private void chooseGait(float speed) {
-		int gaits = rig.gaits().length;
-		if (gait < 0) {
-			gait = rig.gaitBand(speed);
-		} else {
-			while (gait + 1 < gaits && speed > rig.meanSpeed(gait) * GAIT_HYSTERESIS) {
-				gait++;
-			}
-			while (gait > 0 && speed < rig.meanSpeed(gait - 1) / GAIT_HYSTERESIS) {
-				gait--;
-			}
-		}
-	}
-
-	/** How far the actions that leave a gait out of their {@code with} block it: their summed claims, at most 1. */
+	/**
+	 * How far the actions that leave a gait out of their {@code with} block it: their summed claims, at most 1. A trim
+	 * is never blocked; it only gives way on the parts an action claims.
+	 */
 	private float blocked(int gaitClip) {
+		if (rig.clips().get(gaitClip).play() == Clip.Play.TRIM) {
+			return 0;
+		}
 		String name = rig.clips().get(gaitClip).name();
 		float sum = 0;
 		for (Action a : actions) {
@@ -518,20 +562,21 @@ public final class AnimPlayer {
 		return Math.min(1.0F, sum);
 	}
 
-	private float naturalSpeed(int g) {
-		return rig.gaitSpeed(rig.clips().get(rig.gaits()[g]));
-	}
-
-	private void addGait(int clip, float weight, AnimFrame out) {
-		if (weight <= 0) {
+	private void addGait(int clip, AnimFrame out) {
+		float weight = gaitWeights[clip];
+		if (weight <= 0 && limbWeights[clip] <= 0) {
 			return;
 		}
-		Clip gait = rig.clips().get(clip);
-		float t = (float) (Float.isNaN(gait.stride()) ? lastFrame % gait.length() : phase * gait.length());
 		long claims = rig.claimMask(clip);
 		for (int p : rig.clipParts(clip)) {
-			float factor = (claims & 1L << p) != 0 ? 1.0F : 1.0F - actionClaims[p];
-			out.add(clip, p, t, weight * factor);
+			boolean claimed = (claims & 1L << p) != 0;
+			float shown = weight * (claimed ? 1.0F : 1.0F - actionClaims[p]);
+			if (claimed && rig.paired(p)) {
+				shown += limbWeights[clip] * (1.0F - actionClaims[p]);
+			}
+			if (shown > 0) {
+				out.add(clip, p, gaitTimes[clip], shown);
+			}
 		}
 	}
 
@@ -545,6 +590,8 @@ public final class AnimPlayer {
 		for (int g = 0; g < gestures.length; g++) {
 			long claims = rig.claimMask(gestures[g]);
 			gestureWeights[g] = 0;
+			boolean asked = gestureWaiting[g] && now - gestureAsked[g] < rig.clips().get(gestures[g]).length();
+			gestureWaiting[g] = false;
 			if (!Double.isNaN(gestureStart[g])) {
 				if ((claims & taken) != 0 && Double.isNaN(gestureFade[g])) {
 					gestureFade[g] = now;
@@ -559,11 +606,11 @@ public final class AnimPlayer {
 				} else {
 					gestureWeights[g] = weight;
 				}
-			} else if (now >= gestureDue[g]) {
+			} else if (asked || now >= gestureDue[g]) {
 				if ((claims & (taken | adderClaims)) != 0) {
 					gestureDue[g] = now + roll(g);
 				} else {
-					gestureStart[g] = now;
+					gestureStart[g] = asked ? Math.min(gestureAsked[g], now) : now;
 					gestureWeights[g] = 1.0F;
 					adderClaims |= claims;
 				}
@@ -608,6 +655,9 @@ public final class AnimPlayer {
 
 	private double roll(int g) {
 		Clip clip = rig.clips().get(rig.gestures()[g]);
+		if (Float.isNaN(clip.everyMin())) {
+			return Double.POSITIVE_INFINITY;
+		}
 		return clip.everyMin() + random.nextDouble() * (clip.everyMax() - clip.everyMin());
 	}
 

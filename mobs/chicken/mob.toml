@@ -18,18 +18,28 @@ run = "A short, quick run with the body flat, the neck forward and the wings hel
 breathe = "The body widens and narrows, about two quick breaths a second"
 eat_ground = "Scrapes backwards with one foot, then the other, steps back and pecks the spot, the head up between pecks (the loop)"
 fly = "Wings beating fast and wide, body tipped up and legs hanging: slows a fall or a short hop up"
+take_off = "A crouch and a jump with hard wing beats, up onto a fence or a roost, into fly"
+glide = "The wings held out for a moment between flaps"
+brake = "Reared up, the feet forward, flapping against the way"
+trim_turn = "The tail twists into the turn, the head stays more level, the inner wing is drawn in"
+trim_stall = "The wing of that side drops and the body twists after it"
+trim_strain = "Under load the wings bend up"
+trim_push = "Just off the ground the legs still hang from the push"
+land = "Wings braking, feet forward, touching down with a dip"
 sleep = "Settles onto its belly, legs drawn in and the head drawn back into the shoulders, breathing slowly (the loop); stands, stretches a wing and shakes"
 lay_egg = "Settles onto its belly, the tail pumps with the body strained forward, stands up and cackles with the head up"
 
 [play]
+land = { claims = ["wing_right", "wing_left"], marks = { touch = 0.4 } }
+take_off = { claims = ["wing_right", "wing_left"], marks = { leave = 0.28 } }
+brake = { claims = ["body", "wing_right", "wing_left"] }
+glide = { claims = ["wing_right", "wing_left"] }
 eat_ground = { loop = [0.4, 4.4], claims = ["head", "leg_right", "leg_left"] }
 fly = { claims = ["wing_right", "wing_left"], marks = { sound = 0.1 } }
 sleep = { loop = [1.4, 5.4], height = 0.5, hurry = { from = 5.9, to = 7.1, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 lay_egg = { loop = [1.0, 3.4], height = 0.5, claims = ["body", "head", "tail", "leg_right", "leg_left"], marks = { sound = 4.8 } }
 
 [planned]
-take_off = "A crouch and a jump with hard wing beats, up onto a fence or a roost, into fly"
-land = "Wings braking, feet forward, touching down with a dip"
 preen = "Combing the breast and wing feathers with the beak, ending in a shake"
 roar = "The crow: chest out, neck stretched up and forward, beak wide open; the rooster's call, the hen's short egg song"
 

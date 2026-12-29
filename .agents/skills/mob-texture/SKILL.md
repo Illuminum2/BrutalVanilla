@@ -10,7 +10,9 @@ calls on the built model (`import texture`, then `texture.paint(model)`).
 Paint the animal, not the rectangles: `sheet.shade(ramp, rule)` hands a
 rule every texel's position, normal, cube, face, `hidden` and `joint`
 distance and 3D noise, so one rule covers every box and both sides
-([texturing](../../../docs/mobs/texturing.md) has the calls and examples).
+([texturing](../../../docs/mobs/texturing.md)). Every call and every field a
+rule gets are in
+[the `texture.py` reference](../../../docs/reference/mob/texture-py.md).
 Rules in code give the vanilla look reliably and the same result every
 run; templates place the few texels that carry character. The look is set
 by the [style guide](../../../style/style-guide.md#textures).
@@ -76,7 +78,8 @@ colours, and `check` warns at a 6×6 square.
 
 Place the eyes, nose, mouth and markings from templates, small grids in
 the `ascii` notation (`sheet.feature("skull", "north", EYE, ramps,
-at=(1, 2), mirror=True)`), from the face grid written in the model stage.
+at=(1, 2), mirror=True)`,
+[templates](../../../docs/reference/mob/texture-py.md#templates)), from the face grid written in the model stage.
 Print the face as text to check it (`python tools/assets.py ascii <id>
 --cube skull --face north`) rather than judging a picture, and print
 `sheet.warnings`: a feature on a hidden texel is misplaced. Where the mob
@@ -95,7 +98,7 @@ python tools/assets.py check <id>     # every colour from the card's ramps; no f
 at the turnaround once for how it reads at a distance; for a close look at
 one face use `preview <id> --view front --part <cube>` or `uvmap`. Then
 follow the review loop
-([workflow](../../../docs/mobs/workflow.md#3-show-it-ask-change-answer)): a
+([workflow](../../../docs/mobs/workflow/review-loop.md#3-show-it-ask-change-answer)): a
 critique list per round, each item confirmed changed (read back with
 `ascii_face` or `Sheet.shades`), each note answered with what changed
 ("eye 1 texel lower, at y 3; brow shade 2 -> 1"). Read notes such as
@@ -104,43 +107,35 @@ critique list per round, each item confirmed changed (read back with
 on one point without converging, ask the contributor plainly: a
 question on the page with options.
 
-Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
-at). Ask on the page too, never in the conversation: every question is a
-`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
-to four at once with `--questions-file`
-([questions](../../../docs/review.md#questions)). Then run `notes <id>
---wait` right away and keep doing so: act on each note or set of answers
-it hands you, resolve it, and wait again, until the approval comes; then
-go straight on to the next stage. If you find a problem with the stage
-after its approval and before you set the next one, take the approval
-back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
-Run the wait in the foreground, and
-only when nothing is left to do: only while it blocks does the page show
-you waiting and let the contributor approve; at every other moment it
-shows you working. Never run it in the background or as a quick check
-(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes. Your turn ends only
-in `notes <id> --wait`, never in the conversation: never end it to ask,
-to report or to say the stage is ready; whenever you are about to stop,
-run the wait instead
-([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
-pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
+Hand the stage over on the page, in the language of its `REVIEWER'S
+LANGUAGE:` line, and wait there:
 
-Offer two options side by side (`notes <id> --options A B --ask "..."`,
-[review](../../../docs/review.md#two-options)) only when there are two
-genuinely different routes and the choice is a matter of taste for the
-contributor (two texture treatments); not for small things, at most about once per stage.
-A second round on the same question names its options anew
-(`--letters N M`), so the answer cannot be mistaken for the first round's.
+```sh
+python tools/assets.py notes <id> --ask "..."        # what is ready, what to look at
+python tools/assets.py notes <id> --question "..." --header "..." --option "..."
+python tools/assets.py notes <id> --wait             # in the foreground, when nothing is left to do
+```
+
+Ask only on the page. Act on each note or set of answers the wait hands
+you, resolve it and wait again, also after `NOTHING YET`, until the
+approval; then go straight on. Never end your turn in the conversation
+([why](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)).
+Details, when you need them:
+[the loop](../../../docs/mobs/workflow/review-loop.md#the-loop-of-every-stage),
+[asking questions](../../../docs/review/agent-asking.md),
+[answering notes](../../../docs/review/agent-answering-notes.md),
+[taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back),
+[looking at images](../../../mobs/AGENTS.md#looking-at-images).
+
+Offer two built options side by side
+([two options](../../../docs/review/answering-questions.md#two-options)) only
+for a real matter of taste (two texture treatments), at most about once per stage.
 
 When a change comes back from the model stage, keep the texture's rules
 as they are: rebuild with `build <id> --compare`, which says per cube how
 much of the texture stayed, and look only at the cubes it lists. A note on an earlier stage's tab, or a reopened stage, is handled at
 that stage and the later ones rebuilt, without approving everything again
-([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
+([back to an earlier stage](../../../docs/mobs/workflow/going-back.md#back-to-an-earlier-stage)).
 
 ## Done when
 

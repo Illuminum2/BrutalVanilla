@@ -23,7 +23,7 @@ class HorsePlanTest {
 		assertEquals("sleep", PLAN.rest().action().clip());
 		assertEquals(GroundPlan.Time.ANY, PLAN.rest().time());
 		assertNull(PLAN.pastime());
-		assertNull(PLAN.threats());
+		assertEquals("buck", PLAN.threats().defend().name(), "beside its flee (#385)");
 	}
 
 	/** The animation player picks the walk at the plan's wander speed; graze lets no gait run with it. */

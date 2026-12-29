@@ -13,8 +13,9 @@
 #             table keyed by slot (the state while that slot plays) or by phase of a held action
 #             ("in", "hold", "out")
 #   slots     the steps, each { takes, required, means } and optionally `needs`, the names a
-#             behaviour must give when it fills that slot. `takes` lists what may fill it:
-#             "action", "gesture" or "gait" (style/animations.toml `play`). A plan fills a slot
+#             behaviour must give when it fills that slot, and `mark`, the mark its clip must
+#             have. `takes` lists what may fill it: "action", "gesture" or "gait"
+#             (style/animations.toml `play`). A plan fills a slot
 #             with { action = "..." }, { gesture = "..." } or { gait = "..." }; an action slot may
 #             add a gait the action allows (its `with` in the play data) and any slot an `until`
 #   numbers   numbers and their defaults; [a, b] is a range the library picks in. Seconds unless
@@ -37,7 +38,7 @@ slice = "alone"
 does = "Moves about at an easy pace, inside a range of its home place or a list of zones"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The gait it wanders in" }
-numbers = { range = 32 }
+numbers = { range = 32, pause = 0 }
 names = { home = "place", stay_in = "zones" }
 
 [follow_group]
@@ -65,6 +66,7 @@ state = { in = "resting", hold = "asleep", out = "resting" }
 slots.lie = { takes = ["action"], required = true, means = "The resting or sleeping action; its loop is the sleep" }
 numbers = { hold = [60, 300] }
 names = { at = "place" }
+flags.or_ground = "Once it got to no such place it rests on the ground where it is"
 
 [pastime]
 slice = "alone"
@@ -79,6 +81,7 @@ slice = "alone"
 does = "Stands still facing a threat, watching it, and sends alarm; relaxes when it goes, or hands over to flee"
 state = "alert"
 slots.watch = { takes = ["action"], required = false, means = "The alert action; without one the mob stands still with its ambients" }
+slots.gather = { takes = ["gait"], required = false, means = "The gait in which its herd draws up against the threat first: a ring round its young, heads outward, or an arc where it is few" }
 numbers = { hold = [2, 8] }
 sends = "alarm"
 
@@ -114,8 +117,10 @@ slice = "threat"
 does = "Charges a threat that stayed after a warning or hurt it, and strikes; with bluff, may stop short"
 state = "attacking"
 slots.move = { takes = ["gait"], required = true, means = "The charge" }
-slots.strike = { takes = ["action"], required = true, means = "The blow; the hit lands at its mark hit" }
+slots.strike = { takes = ["action"], required = true, mark = "hit", means = "The blow; the hit lands at its mark hit" }
 numbers = { give_up_beyond = 16, bluff = 0.0 }
+flags.behind = "The blow goes out behind, a kick of the hind legs: it turns its hindquarters to the threat to strike"
+flags.harmless = "The blow does no damage, and its clip has no mark hit"
 
 [sentry]
 slice = "threat"
@@ -138,7 +143,7 @@ slice = "predation"
 does = "Approaches seen prey in a slow gait, pounces from close, chases briefly and finishes it; gives up when spotted"
 state = { approach = "stalking", strike = "attacking", chase = "attacking", finish = "attacking" }
 slots.approach = { takes = ["gait"], required = true, means = "The stalking gait" }
-slots.strike = { takes = ["action"], required = true, means = "The pounce" }
+slots.strike = { takes = ["action"], required = true, means = "The pounce; one that lands in reach hurts once" }
 slots.chase = { takes = ["gait"], required = false, means = "The gait of a short chase after a missed pounce" }
 slots.finish = { takes = ["action"], required = true, means = "The kill; the hit lands at its mark hit" }
 numbers = { start_within = 24, strike_within = 4, chase_max = 30, time = [60, 90] }
@@ -150,6 +155,7 @@ state = "attacking"
 slots.move = { takes = ["gait"], required = true, means = "The running gait" }
 slots.finish = { takes = ["action"], required = true, means = "The kill; the hit lands at its mark hit" }
 numbers = { start_within = 16, chase_max = 40, time = [10, 20] }
+flags.together = "Its group hunts one prey together: a member joins the prey a mate in sight already hunts, and they share the kill"
 
 [wait_and_strike]
 slice = "predation"
@@ -228,7 +234,7 @@ slots.leave = { takes = ["action"], required = false, means = "The take-off" }
 slots.move = { takes = ["gait"], required = true, means = "The flying gait" }
 slots.arrive = { takes = ["action"], required = false, means = "The landing" }
 numbers = { distance = [30, 100] }
-names = { to = "place" }
+names = { to = "place", into = "zone" }
 
 [soar]
 slice = "flight"
@@ -236,6 +242,12 @@ does = "Circles high on still wings, looking for prey or carrion"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The soaring gait" }
 numbers = { height = 24, time = [30, 120] }
+
+[watch]
+slice = "flight"
+does = "Sits on a high perch with a view, a crag, a cliff's edge or a tree over the others, looks round and hunts from there; hungry, it takes turns at it with soaring"
+state = "resting"
+numbers = { within = 64, hold = [90, 300] }
 
 [stoop]
 slice = "flight"
@@ -252,4 +264,5 @@ slice = "climbing"
 does = "Climbs a trunk or rock to rest, feed or escape"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The climbing gait" }
+numbers = { height = 64 }             # the most blocks up a grown one gets, and then only onto wood
 names = { to = "place" }

@@ -164,6 +164,25 @@ class Posing(unittest.TestCase):
         self.assertLess(lo + hi, 0)   # the snout (at -z) swings towards -x
 
 
+class Stacks(unittest.TestCase):
+    """A stack of transforms gives the very numbers of the single ones: a check must not depend on the batching."""
+
+    def test_rotations(self):
+        angles = np.r_[np.random.default_rng(1).uniform(-400, 400, (200, 3)), [(0, 90, -180), (-0.0, 30, 270)]]
+        single = np.array([geometry.rotation(*a) for a in angles])
+        self.assertEqual(geometry.rotations(angles).tobytes(), single.tobytes())
+
+    def test_cube_matrices(self):
+        model = bbmodel.load(BEAR)
+        for animation in model.animations:
+            times = geometry.sample_times(animation, 7)
+            stacked = geometry.cube_matrices(model, geometry.stacked_poses(animation, times))
+            for i, t in enumerate(times):
+                for (_, many), (cube, one) in zip(
+                        stacked, geometry.cube_matrices(model, geometry.pose_offsets(animation, t)), strict=True):
+                    self.assertEqual((many[i] if many.ndim == 3 else many).tobytes(), one.tobytes(), cube.name)
+
+
 class Notation(unittest.TestCase):
     """The rotation notation of the review page and the notes: what a positive pitch, yaw and roll do."""
 

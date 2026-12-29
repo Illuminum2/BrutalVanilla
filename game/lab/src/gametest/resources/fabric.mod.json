@@ -4,29 +4,18 @@
   "version": "1.0.0",
   "name": "BrutalVanilla lab tests",
   "environment": "*",
+  "mixins": ["brutalvanilla-lab-test.mixins.json"],
   "entrypoints": {
     "client": ["brutalvanilla.lab.test.EyesFixtures"],
-    "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
-      "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
-      "brutalvanilla.lab.test.CattleHerdGameTest",
-      "brutalvanilla.lab.test.GroundFleeGameTest",
-      "brutalvanilla.lab.test.DomesticSheepGameTest", "brutalvanilla.lab.test.PlainsZebraGameTest",
-      "brutalvanilla.lab.test.RedDeerGameTest", "brutalvanilla.lab.test.CattleGameTest",
-      "brutalvanilla.lab.test.HorseGameTest",
-      "brutalvanilla.lab.test.MuskOxGameTest",
-      "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
-      "brutalvanilla.lab.test.NeedsGameTest", "brutalvanilla.lab.test.FoodAndPlaceGameTest", "brutalvanilla.lab.test.FeedChoiceGameTest",
-      "brutalvanilla.lab.test.HitWakesGameTest", "brutalvanilla.lab.test.AlertExitGameTest",
-      "brutalvanilla.lab.test.RestWindowGameTest", "brutalvanilla.lab.test.WanderGameTest",
-      "brutalvanilla.lab.test.GroundTimeGameTest", "brutalvanilla.lab.test.HitRecoveryGameTest",
-      "brutalvanilla.lab.test.SwimGameTest", "brutalvanilla.lab.test.FlightGameTest",
-      "brutalvanilla.lab.test.PredatorFeedGameTest"],
     "fabric-client-gametest": [
+      "brutalvanilla.lab.test.CarriedKillClientGameTest",
+      "brutalvanilla.lab.test.DyeClientGameTest",
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
       "brutalvanilla.lab.test.LabEyesClientGameTest",
       "brutalvanilla.lab.test.LabWorldClientGameTest",
-      "brutalvanilla.lab.test.NeedsReloadClientGameTest"
+      "brutalvanilla.lab.test.NeedsReloadClientGameTest",
+      "brutalvanilla.lab.test.RideClientGameTest"
     ]
   }
 }

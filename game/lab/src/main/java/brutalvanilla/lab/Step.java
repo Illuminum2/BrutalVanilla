@@ -2,8 +2,10 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.lab.gen.Rigs;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +22,7 @@ import net.minecraft.world.entity.Mob;
  * threat response). Stand-ins ({@link StandIn}): {@code threat|neighbour <blocks>} puts a wolf or a sheep that far
  * ahead, {@code approach|retreat <blocks>} walks the wolf to that distance (a wait), {@code hit} has it hit the animal,
  * {@code remove} takes it away, and {@code herdmate <blocks>} puts another of its own species that far ahead, which
- * stands still.
+ * stands still. {@code prey <mob>} puts one of the lab's mobs 8 blocks ahead, which stands still too.
  * {@code behaves <behaviour>} waits until the routine has chosen that behaviour, whether or not a clip plays for it.
  *
  * @param verb     the command, such as {@code start}
@@ -34,6 +36,8 @@ record Step(String verb, String argument) {
 	static final double STAND_IN_RANGE = 24.0;
 	private static final List<String> PHASES = Arrays.stream(Phase.values())
 			.map(p -> p.name().toLowerCase(Locale.ROOT)).toList();
+	private static final List<String> SEASONS = Arrays.stream(Season.values())
+			.map(s -> s.name().toLowerCase(Locale.ROOT)).toList();
 
 	/** Reads a step such as {@code "start sleep"}; throws {@link IllegalArgumentException} for one the lab cannot do. */
 	static Step parse(String text, AnimRig rig) {
@@ -45,10 +49,13 @@ record Step(String verb, String argument) {
 		Step step = new Step(words[0], words.length == 2 ? words[1] : "");
 		String argument = step.argument;
 		boolean valid = switch (step.verb) {
-			case "auto" -> List.of("day", "night", "tired", "morning", "idle", "live").contains(argument);
+			case "auto" -> List.of("day", "evening", "night", "tired", "morning", "idle", "dusk", "dawn", "live")
+					.contains(argument);
+			case "season" -> SEASONS.contains(argument);
 			case "expect" -> actions.contains(argument) || argument.equals("awake") || argument.equals("calm");
 			case "threat", "neighbour", "herdmate", "approach", "retreat" -> isNumber(argument)
 					&& Double.parseDouble(argument) >= 1 && Double.parseDouble(argument) <= STAND_IN_RANGE;
+			case "prey" -> Rigs.BY_MOB.containsKey(argument);
 			case "hit", "remove" -> argument.isEmpty();
 			case "walk", "trot", "run" -> (argument.isEmpty() || isNumber(argument))
 					&& rig.clips().stream().anyMatch(c -> c.play() == Clip.Play.GAIT && c.name().equals(step.verb));
@@ -104,9 +111,11 @@ record Step(String verb, String argument) {
 		}
 		switch (verb) {
 			case "auto" -> animal.automatic(argument);
+			case "season" -> animal.season(Season.valueOf(argument.toUpperCase(Locale.ROOT)));
 			case "threat" -> StandIn.place(animal, EntityTypes.WOLF, Double.parseDouble(argument));
 			case "neighbour" -> StandIn.place(animal, EntityTypes.SHEEP, Double.parseDouble(argument));
 			case "herdmate" -> StandIn.herdmate(animal, Double.parseDouble(argument));
+			case "prey" -> StandIn.prey(animal, argument, DEFAULT_BLOCKS);
 			case "hit" -> {
 				Mob threat = StandIn.threat(animal);
 				if (threat == null) {
@@ -157,7 +166,7 @@ record Step(String verb, String argument) {
 		if (verb.equals("expect")) {
 			Clip action = animal.action();
 			if (argument.equals("calm")) {
-				return !List.of("alert", "warn", "defend", "flee").contains(animal.behaviour());
+				return animal.calm();
 			}
 			if (argument.equals("awake")) {
 				return !animal.behaviour().equals("sleep") && (action == null || !action.name().equals("sleep"))

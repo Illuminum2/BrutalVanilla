@@ -9,7 +9,7 @@ behaviours.warn = false         # no threat display clip: see the wish warn_disp
 mass = 100                      # the boar; estimate (boars 75 to 150 kg in Europe)
 sex = "male"
 kinds = ["mammal", "hoofed"]
-social = { form = "family", size = [4, 20] }   # estimate: a sounder of sows and young; boars mostly alone
+social = { form = "family", size = [4, 20], males = "apart" }   # estimate: a sounder of sows and young; boars mostly alone
 active = "night"                # estimate: dusk and night where hunted
 bold = 0.6                      # flees, but charges when crowded or cornered
 defence = ["size", "tusks", "group"]
@@ -70,6 +70,13 @@ feed = { action = "graze" }
 source = "fruit"
 starts = { all = [{ hunger_above = 0.2 }, { season = "mast" }] }   # acorns and beechnuts in autumn
 
+[behaviours.scavenge]           # carcasses, and by the food signal the kill of a lighter hunter
+template = "feed"
+feed = { action = "graze" }     # no tearing clip; snout down at the food
+source = "carrion"
+move = { gait = "walk" }
+starts = { all = [{ hunger_above = 0.35 }, { carcass_within = 16 }] }   # estimate: rather than roots
+
 [behaviours.hunt]
 finish = { action = "attack" }
 start_within = 8                # estimate: only what it stumbles on while rooting
@@ -102,6 +109,7 @@ starts = { all = [{ idle = true }, { now_and_then = 15 }] }
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "cover"                    # estimate: a nest of grass in thick cover
+or_ground = true                # estimate: a hollow in the open where there is none
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]

@@ -23,7 +23,7 @@ class CattlePlanTest {
 		assertEquals("sleep", PLAN.rest().action().clip());
 		assertEquals(GroundPlan.Time.NIGHT, PLAN.rest().time());
 		assertNull(PLAN.pastime());
-		assertNull(PLAN.threats());
+		assertEquals("panic", PLAN.threats().bolt().run().name(), "it trots off, and gallops when pressed (#385)");
 	}
 
 	/** The animation player picks the walk at the plan's wander and grazing step speeds. */

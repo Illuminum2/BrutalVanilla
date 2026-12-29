@@ -17,6 +17,7 @@ they are sampled into keys until what the game plays (the renderer's own
 sampler, geometry._channel_value) is within a tolerance of the intended
 function everywhere, and the largest difference left is reported.
 """
+import bisect
 import importlib.util
 import math
 import sys
@@ -336,32 +337,47 @@ def _keys(sample_t, target, idx, interpolation, loop):
     return times, values, cat
 
 
-def _fit(sample_t, target, events, tolerance, loop, interpolation) -> list:
+def _fit(sample_t, target, events, tolerance, loop, interpolation, enough=math.inf) -> list:
     """Sample indices to key so that the keys play within tolerance of target at every sample.
 
     Linear: start from the ends and events and add the worst sample until all are within
     tolerance. Catmull-rom: split each stretch between events into equal pieces (the game's
     catmull-rom assumes evenly spaced keys) and split further where the error is too large.
     On a loop both also shorten the segments at the seam until its kink is under SEAM times
-    the tolerance per second.
+    the tolerance per second. A linear fit stops once it has more than `enough` keys.
     """
     n = len(sample_t) - 1
     anchors = sorted({0, n} | set(events))
     chosen, pieces = set(anchors), [1] * (len(anchors) - 1)
     intended_gap = _slope_gap(lambda t: np.array([np.interp(t, sample_t, target[:, a]) for a in range(3)]).T,
                               sample_t[-1]) if loop else 0.0
+    if interpolation == "linear":
+        ends = _keys(sample_t, target, np.arange(n + 1), interpolation, loop)[1]     # what a key at each sample holds
+        no_cat = np.zeros(3, dtype=bool)
+    split = None                                     # linear: the stretch (key, new key, key) the last key split
     while True:
         if interpolation == "catmullrom":
             chosen = set(anchors) | {int(round(a + (b - a) * k / m)) for a, b, m in zip(anchors, anchors[1:], pieces)
                                      for k in range(1, m)}
         idx = sorted(chosen)
-        times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
-        err = np.abs(_play(times, values, cat, sample_t) - target).max(axis=1)
+        if len(idx) > enough:
+            return idx
+        if split:                                    # the other stretches play as before
+            a, b = split[0] + 1, split[2] + 1
+            err[a:b] = np.abs(_play(sample_t[split], ends[split], no_cat, sample_t[a:b]) - target[a:b]).max(axis=1)
+        else:
+            times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
+            err = np.abs(_play(times, values, cat, sample_t) - target).max(axis=1)
         if interpolation == "linear":
             worst = int(np.argmax(err))
             if err[worst] > tolerance and worst not in chosen:
+                k = bisect.bisect(idx, worst)
+                split = [idx[k - 1], worst, idx[k]]
                 chosen.add(worst)
                 continue
+            if split:
+                split = None
+                times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
         else:
             grow = [i for i, (a, b) in enumerate(zip(anchors, anchors[1:]))
                     if err[a:b + 1].max() > tolerance and pieces[i] < b - a]
@@ -416,7 +432,8 @@ def _write(animation, part, channel, f, events, tolerance) -> Fit:
     event_idx = sorted({int(round(e / length * n)) for e in events if 0 <= e <= length})
     goal = tolerance
     for _ in range(8):
-        fits = [(_fit(sample_t, target, event_idx, goal, loop, i), i) for i in ("linear", "catmullrom")]
+        smooth = _fit(sample_t, target, event_idx, goal, loop, "catmullrom")
+        fits = [(_fit(sample_t, target, event_idx, goal, loop, "linear", len(smooth)), "linear"), (smooth, "catmullrom")]
         idx, interpolation = min(fits, key=lambda fit: len(fit[0]))
         times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
         frames = [_Key(round(float(t), 4), "catmullrom" if c else "linear", [tuple(float(x) for x in v)])
@@ -569,7 +586,7 @@ class Timeline:
         if channel == "position" and self._turns_about(part):
             # A turn about a point: the pivot moves round it as the rotation (eased, lagged, with
             # what add() puts on it) goes, so the point stays where it is all the way.
-            pivot, rest = _pivot(self.animation.model, part)
+            pivot, rest = (np.array(v, dtype=float) for v in _pivot(self.animation.model, part))
             rotation, _ = self.function(part, "rotation")
             # A pose without a point turns about the nearest pose's point (before it, else after it).
             points = [p.move(part).about for _, p, _, _ in self.stops]
@@ -580,9 +597,12 @@ class Timeline:
                 arms.append(np.subtract(last, pivot))
             arm, _ = self._blended(part, arms)
 
-            def turn(t):
-                return np.array([Move(about=tuple(np.add(a, pivot))).turn_offset(pivot, rest, r)
-                                 for r, a in zip(rotation(t), arm(t))])
+            back = geometry.rotation(*rest)[:3, :3].T
+
+            def turn(t):                             # Move.turn_offset at every time
+                turns = geometry.rotations(rest + rotation(t))[:, :3, :3] @ back
+                arms = arm(t) + pivot - pivot
+                return arms - (turns @ arms[:, :, None])[:, :, 0]
 
         def f(t):
             out = base(t)
@@ -684,15 +704,14 @@ class Timeline:
                 keyed.setdefault((part, channel), []).append(_Key(time, interp, [tuple(float(x) for x in v)]))
         played = {k: geometry.channel_values(frames, t) for k, frames in keyed.items()}
         own = {c: self.function(name, c)[0](t) for c in ("rotation", "position")}
-        out, guess = np.zeros((len(t), 6)), (0.0, 0.0)
-        pivot = np.array(leg.part.pivot, dtype=float)
-        for i in range(len(t)):
-            offsets = {part: tuple(played[(part, c)][i] if (part, c) in played else np.zeros(3)
-                                   for c in ("rotation", "position")) for part in chain}
-            parent = gait.world(leg.part.parent, offsets)
-            target = (parent @ gait.local(leg.part, (own["rotation"][i], own["position"][i])) @ np.append(pivot, 1))[:3]
-            guess, r, p = gait.stand(leg, parent, target, 0.0, guess)
-            out[i] = np.r_[r, p]
+        still = np.zeros((len(t), 3))
+        parents = gait.world(leg.part.parent, {part: tuple(played.get((part, c), still) for c in ("rotation", "position"))
+                                               for part in chain})
+        targets = gait._point(parents @ gait.local(leg.part, (own["rotation"], own["position"])), leg.part.pivot)
+        tilts, ground = np.zeros((len(t), 2)), np.zeros(len(t))
+        for i in range(len(t)):                  # each from the one before it
+            tilts[i] = gait._tilts(leg, targets[i:i + 1], ground[i:i + 1], tilts[max(0, i - 1)][None])[0]
+        out = np.concatenate(gait._standing(leg, parents, tilts, ground), axis=1)
         events = sorted({s[0] for s in self.stops})
         return [_write(anim, name, c, lambda x, a=out[:, k:k + 3]: np.stack(
                     [np.interp(x, t, a[:, j]) for j in range(3)], axis=1), events, self.tolerance[c])

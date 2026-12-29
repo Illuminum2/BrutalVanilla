@@ -22,7 +22,8 @@ class CattleHerdPlanTest {
 		assertNotNull(FOLLOW);
 		assertEquals("follow_herd", FOLLOW.name());
 		assertEquals("walk", FOLLOW.gait());
-		assertEquals("trot", FOLLOW.hurry());
+		assertEquals("trot", FOLLOW.hurry().gait());
+		assertEquals("trot", CattlePlay.RIG.gaitFor(FOLLOW.hurry().speed()).name(), "hurries at its trot");
 		assertEquals(12, FOLLOW.beyond());
 		assertEquals(12, FOLLOW.keepWithin());
 		assertEquals(24, FOLLOW.sight());
@@ -43,6 +44,14 @@ class CattleHerdPlanTest {
 		assertFalse(FOLLOW.regrouped(12.1), "still too far");
 		assertTrue(FOLLOW.regrouped(12), "back within");
 		assertTrue(FOLLOW.regrouped(Double.POSITIVE_INFINITY), "lost sight: it stops");
+	}
+
+	@Test
+	void hurriesFromBeyondTwentyUntilItIsBack() {
+		assertFalse(FOLLOW.hurries(20, false), "at the boundary");
+		assertTrue(FOLLOW.hurries(20.1, false), "just beyond");
+		assertTrue(FOLLOW.hurries(13, true), "keeps on until it is back");
+		assertFalse(new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 48).hurries(30, true), "a plan without a hurry");
 	}
 
 	/** A plan that lives alone does not compile its archetype's follow_herd. */

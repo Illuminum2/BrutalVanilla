@@ -2,21 +2,29 @@ package brutalvanilla.kit.client;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.flight.Airframe;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.MobAnimation.Phase;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.animation.AnimationDefinition;
-import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.color.ColorLerper;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,40 +33,68 @@ import org.jspecify.annotations.Nullable;
  * entity the server names, fading in and out over {@link #EAR_FADE} with its yaw eased on the entity (render states
  * are shared between entities); while it has weight it locks the ears for the player (no ear gesture starts, a
  * running one fades). With a blink texture the mob blinks ({@link #isBlinking}), and keeps its eyes shut while it
- * holds an action it sleeps in ({@link #eyesShut}).
+ * holds an action it sleeps in ({@link #eyesShut}). Each form has its own model, animations and textures
+ * ({@link FormModel}).
  *
  * <p>With {@link #showHitShapes} on, it outlines the mob's collision box and hit parts each frame, without the
  * debug key; off by default.
  */
 public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, AnimatedRenderState, AnimatedModel> {
 	private static final float EAR_FADE = 0.2F;
+	private static final float HEAD_UP_FADE = 0.5F;
 	/** Each window of this many ticks has one blink, starting in its first {@link #BLINK_START_SPREAD} ticks. */
 	private static final int BLINK_CYCLE = 100;
 	private static final int BLINK_START_SPREAD = 60;
 	private static final int COLLISION_BOX_COLOUR = 0xFF40E0FF;
 	private static final int HIT_PART_COLOUR = 0xFFFF9020;
 	private static boolean hitShapesShown;
-	private final Identifier texture;
-	private final @Nullable Identifier blinkTexture;
+	private final Map<String, Look> looks = new HashMap<>();
 	private final Set<String> sleepActions;
 	private final long earLocks;
 
+	/** One form's baked models; {@code wool} draws its dyed wool, null for one without. */
+	private record Look(FormModel form, AnimatedModel model, @Nullable AnimatedModel wool) {}
+
 	/**
-	 * @param layer the generated geometry's layer
 	 * @param rig the play data's rig
-	 * @param keyframes the generated keyframes of each clip, by name
-	 * @param blinkTexture the texture with the eyes shut, null for a mob that does not blink
+	 * @param forms what each form is drawn with, by name; a form that is not among them is drawn as the main one
 	 * @param sleepActions the actions whose hold is sleep, from the plan's rest behaviour; other low poses (wallow)
 	 *     blink as usual
 	 */
-	public AnimatedMobRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, AnimRig rig,
-			Map<String, AnimationDefinition> keyframes, Identifier texture, @Nullable Identifier blinkTexture,
+	public AnimatedMobRenderer(EntityRendererProvider.Context context, AnimRig rig, Map<String, FormModel> forms,
 			Set<String> sleepActions, float shadowRadius) {
-		super(context, new AnimatedModel(context.bakeLayer(layer), rig, keyframes), shadowRadius);
-		this.texture = texture;
-		this.blinkTexture = blinkTexture;
+		super(context, bake(context, rig, forms.get(AnimatedMob.MAIN), true), shadowRadius);
+		forms.forEach((name, form) -> {
+			boolean main = name.equals(AnimatedMob.MAIN);
+			AnimatedModel baked = main ? model : bake(context, rig, form, false);
+			looks.put(name, new Look(form, baked, DyedWoolLayer.hasWool(baked)
+					? DyedWoolLayer.onlyWool(bake(context, rig, form, main)) : null));
+		});
 		this.sleepActions = Set.copyOf(sleepActions);
+		addLayer(new CarriedPreyLayer(this));
+		addLayer(new DyedWoolLayer(this));
 		earLocks = rig.mask(Set.of(AnimatedModel.EAR_RIGHT, AnimatedModel.EAR_LEFT));
+	}
+
+	private static AnimatedModel bake(EntityRendererProvider.Context context, AnimRig rig, FormModel form, boolean main) {
+		return new AnimatedModel(context.bakeLayer(form.layer()), rig, form.animations(), main);
+	}
+
+	private Look look(AnimatedRenderState state) {
+		return looks.getOrDefault(state.form, looks.get(AnimatedMob.MAIN));
+	}
+
+	/** The model that draws only its form's wool, null for a form without. */
+	@Nullable AnimatedModel wool(AnimatedRenderState state) {
+		return look(state).wool();
+	}
+
+	/** With the wings, which reach far out of the body's box. */
+	@Override
+	protected AABB getBoundingBoxForCulling(T entity, float partialTicks) {
+		AABB box = super.getBoundingBoxForCulling(entity, partialTicks);
+		Airframe wings = entity.shape().wings();
+		return wings == null ? box : box.inflate(wings.span() / 2);
 	}
 
 	@Override
@@ -69,17 +105,28 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	@Override
 	public void extractRenderState(T entity, AnimatedRenderState state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
+		state.turn = entity.bodyTurn().at(partialTicks);
+		if (state.turn != null) {
+			// Along a surface it looks ahead.
+			state.yRot *= 1.0F - state.turn.share();
+			state.xRot *= 1.0F - state.turn.share();
+		}
 		double now = (entity.level().getGameTime() + partialTicks) / AnimatedMob.TICKS_PER_SECOND;
 		Entity target = entity.level().getEntity(entity.earTargetId());
 		float targetYaw = Float.NaN;
 		if (target != null) {
-			double dx = target.getX() - entity.getX();
-			double dz = target.getZ() - entity.getZ();
-			targetYaw = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F - state.bodyRot);
+			Vec3 there = target.position().subtract(entity.position());
+			if (state.turn == null) {
+				targetYaw = Mth.wrapDegrees((float) (Mth.atan2(there.z, there.x) * Mth.RAD_TO_DEG) - 90.0F - state.bodyRot);
+			} else {
+				Vec3 seen = state.turn.inBody(there);
+				targetYaw = (float) (Mth.atan2(seen.x, -seen.z) * Mth.RAD_TO_DEG);
+			}
 		}
 		entity.updateEarLock(now, EAR_FADE, targetYaw);
 		state.earLock = entity.earLockWeight();
 		state.earYaw = entity.earYaw();
+		entity.showFlight(partialTicks);
 		entity.animPlayer().update(
 				now,
 				entity.isAlive(),
@@ -88,10 +135,75 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				entity.walkSpeed(partialTicks),
 				state.earLock > 0 ? earLocks : 0L,
 				state.frame);
-		state.blinking = blinkTexture != null
-				&& eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(), entity.tickCount);
+		state.form = entity.form();
+		float headRaise = look(state).form().headRaise();
+		float headUp = headRaise > 0 ? entity.headUp(now, HEAD_UP_FADE) : 0;
+		state.headRaise = headRaise * headUp;
+		if (state.xRot > 0) {
+			// Nor does it look down into the water.
+			state.xRot *= 1.0F - headUp;
+		}
+		state.blinking = eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(),
+				entity.tickCount);
+		extractPrey(entity, state, partialTicks);
+		DyeColor dye = entity.dyeColor();
+		// The tints of the game's sheep, which the light grey wool is painted for.
+		state.woolColor = dye == null ? 0 : ColorLerper.Type.SHEEP.getColor(dye);
 		if (hitShapesShown) {
 			outlineHitShapes(entity, partialTicks);
+		}
+	}
+
+	@Override
+	public void submit(AnimatedRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
+			CameraRenderState camera) {
+		state.camera = camera;
+		model = look(state).model();
+		super.submit(state, poseStack, collector, camera);
+	}
+
+	/** Turned to what carries it about the middle of its ground, before anything the game turns itself. */
+	@Override
+	protected void setupRotations(AnimatedRenderState state, PoseStack poseStack, float bodyRot, float entityScale) {
+		if (state.turn != null) {
+			Vec3 offset = state.turn.offset().scale(1.0 / entityScale);
+			poseStack.translate(offset.x, offset.y, offset.z);
+			poseStack.rotate(new Quaternionf(state.turn.rotation()).rotateY((bodyRot - 180.0F) * Mth.DEG_TO_RAD));
+		}
+		super.setupRotations(state, poseStack, bodyRot, entityScale);
+	}
+
+	@Override
+	protected void scale(AnimatedRenderState state, PoseStack poseStack) {
+		float scale = look(state).form().scale();
+		poseStack.scale(scale, scale, scale);
+	}
+
+	/** What it has in its mouth: its kill at its size, or a catch, shrunk if it is longer than the hunter is tall. */
+	private static void extractPrey(AnimatedMob hunter, AnimatedRenderState state, float partialTicks) {
+		state.prey = null;
+		Carcass kill = hunter.inJaws();
+		if (kill != null) {
+			DeadPrey.Trunk trunk = kill.standIn == null ? null : DeadPrey.trunk(kill);
+			if (trunk != null) {
+				state.prey = DeadPrey.state(kill.standIn, partialTicks);
+				state.preyMiddle = trunk.middle();
+				state.preySize = kill.shownSize(partialTicks);
+			}
+			return;
+		}
+		EntityType<?> type = hunter.carried();
+		if (type == null) {
+			hunter.standIn = null;
+			return;
+		}
+		if (hunter.standIn == null || hunter.standIn.getType() != type || hunter.standIn.level() != hunter.level()) {
+			hunter.standIn = DeadPrey.make(type, hunter.level(), hunter.getId());
+		}
+		if (hunter.standIn != null) {
+			state.prey = DeadPrey.state(hunter.standIn, partialTicks);
+			state.preyMiddle = hunter.standIn.getBbHeight() / 2;
+			state.preySize = Math.min(1, hunter.getBbHeight() / Math.max(hunter.standIn.getBbWidth(), hunter.standIn.getBbHeight()));
 		}
 	}
 
@@ -115,7 +227,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 
 	@Override
 	public Identifier getTextureLocation(AnimatedRenderState state) {
-		return state.blinking && blinkTexture != null ? blinkTexture : texture;
+		FormModel form = look(state).form();
+		return state.blinking && form.blinkTexture() != null ? form.blinkTexture() : form.texture();
 	}
 
 	/**

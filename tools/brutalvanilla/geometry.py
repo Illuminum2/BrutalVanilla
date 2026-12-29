@@ -90,16 +90,26 @@ def cube_quads(cube) -> list:
     return quads
 
 
-def _rot_axis(axis: int, degrees: float) -> np.ndarray:
-    a = math.radians(degrees)
+# The matrix functions below take one transform or a stack of them (any leading dimensions). The products stay
+# matrix products, one per transform, and the angles go through math's sin and cos: a stack gives the very numbers
+# the single calls give.
+_EYE = np.eye(4)
+_PLANES = ((1, 2), (2, 0), (0, 1))          # the two axes a turn about x, y and z mixes
+
+
+def _cos_sin(degrees: float) -> tuple:
     # Exact values at quarter turns keep axis-aligned renders identical on every OS.
     q = degrees / 90
     if q == int(q):
-        c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[int(q) % 4]
-    else:
-        c, s = math.cos(a), math.sin(a)
-    m = np.eye(4)
-    i, j = [(1, 2), (2, 0), (0, 1)][axis]
+        return ((1, 0), (0, 1), (-1, 0), (0, -1))[int(q) % 4]
+    a = math.radians(degrees)
+    return math.cos(a), math.sin(a)
+
+
+def _rot_axis(axis: int, degrees: float) -> np.ndarray:
+    c, s = _cos_sin(float(degrees))
+    m = _EYE.copy()
+    i, j = _PLANES[axis]
     m[i, i], m[i, j], m[j, i], m[j, j] = c, -s, s, c
     return m
 
@@ -111,6 +121,22 @@ def rotation(rx: float, ry: float, rz: float) -> np.ndarray:
     the half turn about z between the spaces turns that back into (rx, ry, rz).
     """
     return _rot_axis(2, rz) @ _rot_axis(1, ry) @ _rot_axis(0, rx)
+
+
+def rotations(angles) -> np.ndarray:
+    """rotation(*angles) for one (x, y, z) in degrees, or a stack of 4 x 4 matrices for a stack of them."""
+    angles = np.asarray(angles, dtype=float)
+    if angles.ndim == 1:
+        return rotation(*angles)
+    axes = []
+    for axis, (i, j) in enumerate(_PLANES):
+        turns = np.array([(c, -s, s, c) for c, s in map(_cos_sin, angles[..., axis].ravel().tolist())],
+                         dtype=float).reshape(*angles.shape[:-1], 4)
+        m = np.empty(angles.shape[:-1] + (4, 4))
+        m[...] = _EYE
+        m[..., i, i], m[..., i, j], m[..., j, i], m[..., j, j] = (turns[..., k] for k in range(4))
+        axes.append(m)
+    return axes[2] @ axes[1] @ axes[0]
 
 
 # The rotation notation the review page shows and notes use: pitch, yaw and roll are the degrees of
@@ -132,13 +158,18 @@ def turned(point, pivot, name: str, degrees: float) -> np.ndarray:
 
 
 def translation(t) -> np.ndarray:
-    m = np.eye(4)
-    m[:3, 3] = t
+    m = np.empty(np.shape(t)[:-1] + (4, 4))
+    m[...] = _EYE
+    m[..., :3, 3] = t
     return m
 
 
 def scaling(s) -> np.ndarray:
-    return np.diag([s[0], s[1], s[2], 1.0])
+    s = np.asarray(s, dtype=float)
+    m = np.zeros(s.shape[:-1] + (4, 4))
+    m[..., (0, 1, 2), (0, 1, 2)] = s
+    m[..., 3, 3] = 1.0
+    return m
 
 
 def channel_values(keyframes: list, times) -> np.ndarray:
@@ -193,18 +224,22 @@ def pose_offsets(animation, t: float) -> dict:
 
 def poses_over(animation, times) -> list:
     """pose_offsets at each of `times`, every channel sampled once for all of them."""
-    out = [{} for _ in times]
+    stacked = stacked_poses(animation, times)
+    return [{name: tuple(v[i] for v in values) for name, values in stacked.items()} for i in range(len(times))]
+
+
+def stacked_poses(animation, times) -> dict:
+    """pose_offsets with one row per time in each array, for cube_matrices to pose all times at once."""
+    n, out = len(times), {}
     for animator in animation.animators:
         if animator.type != "bone":
             continue
-        values = {"rotation": np.zeros((len(out), 3)), "position": np.zeros((len(out), 3)),
-                  "scale": np.ones((len(out), 3))}
+        values = {"rotation": np.zeros((n, 3)), "position": np.zeros((n, 3)), "scale": np.ones((n, 3))}
         for channel in values:
             ks = [k for k in animator.keyframes if k.channel == channel and k.points]
             if ks:
                 values[channel] = channel_values(ks, times)
-        for i, offsets in enumerate(out):
-            offsets[animator.name] = (values["rotation"][i], values["position"][i], values["scale"][i])
+        out[animator.name] = tuple(values.values())
     return out
 
 
@@ -213,7 +248,8 @@ def cube_matrices(model, offsets: dict | None = None) -> list:
     rest (cube_quads) to their place through the group hierarchy and the cube's own rotation.
 
     A group with pivot P maps points by parent . T(P + position) . R . S . T(-P),
-    the absolute-coordinate form of the game's translateAndRotate.
+    the absolute-coordinate form of the game's translateAndRotate. With offsets from
+    stacked_poses, the matrix of a cube they move is a stack, n x 4 x 4.
     """
     offsets = offsets or {}
     found = []
@@ -231,7 +267,7 @@ def cube_matrices(model, offsets: dict | None = None) -> list:
             rot, pos, scl = offsets.get(item.name, (np.zeros(3), np.zeros(3), np.ones(3)))
             p = np.array(item.origin)
             r = np.array(item.rotation) + rot
-            m = matrix @ translation(p + pos) @ rotation(*r) @ scaling(scl) @ translation(-p)
+            m = matrix @ translation(p + pos) @ rotations(r) @ scaling(scl) @ translation(-p)
             walk(item.children, m)
 
     walk(model.roots, np.eye(4))

@@ -81,7 +81,7 @@ def layout(form=None):
 # Positions in texels, y up.
 
 WAVE = {"body": (1.5, 0.0), "tail": (9, 0.15), "tail_fin": (16, 0.30)}   # pitch amplitude, phase lag (behaviour.md)
-BEAT = 1.2      # seconds per tail beat, cruising
+BEAT = 0.59     # seconds per tail beat: 0.7 x 6.38-block body / 7.6 blocks/s (the plan) (#253)
 
 def poses(k=1.0):
     """The actions' poses; k scales their rises and dips (texels) to the form's length."""

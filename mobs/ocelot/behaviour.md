@@ -21,8 +21,10 @@ What the idea leaves open:
   still, ears forward, then puts the paw down and goes on.
 - Pounce and attack as the lynx's: crouch, hind-end wiggle, leap with
   the forepaws reaching, then the bite.
-- Climbing and resting on a branch need the game to put it in a tree;
-  planned for later.
+- Climbing: up the nearest tree in bounds from what cannot climb, and up
+  one at its ease to rest in the crown by day. It follows prey up the trunk
+  too, not out on thin branches, and gives up after 15 seconds. The speeds
+  are estimates.
 
 ## Animations
 
@@ -31,6 +33,8 @@ What the idea leaves open:
 | `walk` | moving | four legs; `body` slight shoulder roll; `head` low and steady; `tail` low, small swing |
 | `run` | fleeing, chasing | four legs in a bound; `body` flexes; `head` low; `ear_left`, `ear_right` back; `tail` straight out |
 | `stalk` | approaching prey | legs bent under, body and head low; slow placed steps with pauses; `tail` still |
+| `climb` | on a tree trunk | `body` low and level, turned to the bark by the game; one leg after the other, splayed round the trunk, reaches ahead and grips; `head` a little up; `tail` straight out behind |
+| `scramble` | on a tree trunk, from danger | as `climb`, both forelegs and then both hind legs in bounds; `ear_*` back |
 | `breathe` | always (ambient) | `body` widens and settles |
 | `sway` | always (ambient) | `head` drifts and tilts a little |
 | `ear_flick` | at random (gesture) | one ear flicks back |

@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Woken by a hit, an animal does not lie down again until no threat was sensed for its plan's own
  * {@code alert.ends.threat_gone}; the attacker counts as one, whatever it is. It may still feed and walk (the owner on
- * #385). The cattle's plan, whose threat responses are deferred, with the recovery its alert gives: within 12 blocks,
+ * #385). The cattle's plan without its threat responses, as a plan that defers them, with a recovery: within 12 blocks,
  * gone for 10 s. Before the rule it lay down again about 1.7 s after the hit, beside its attacker.
  */
 public final class HitRecoveryGameTest {
@@ -98,7 +98,7 @@ public final class HitRecoveryGameTest {
 	private static GroundPlan recovering(GroundPlan plan, GroundPlan.@Nullable Recovery recovery) {
 		var wander = plan.wander();
 		return new GroundPlan(new GroundPlan.Wander(wander.name(), wander.gait(), wander.speed(), 4), plan.feeds(),
-				plan.rest(), null, plan.threats(), null, recovery);
+				plan.rest(), null, null, null, recovery);
 	}
 
 	/** A cow at night, tired out and not hungry, whose routine the test runs itself. */

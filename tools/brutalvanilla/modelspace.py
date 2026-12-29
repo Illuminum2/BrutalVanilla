@@ -21,6 +21,7 @@ from . import geometry
 SNAP = 65536        # positions and normals are rounded to 1/SNAP texel
 EPS = 1e-6          # on a face's plane, for the hidden test
 STEP = 1e-3         # how far past a face's edge the joint test looks
+REACH = 0.5         # how far from a face a box may be and still meet an edge: far above STEP and EPS
 
 
 def hash_noise(*keys) -> np.ndarray:
@@ -177,6 +178,8 @@ def texel_field(model) -> Texels:
     by_cube = {}
     for q in every:
         by_cube.setdefault(id(q.cube), []).append(q)
+    corners = [np.concatenate([q.points for q in box]) for box in by_cube.values()]
+    low, high = (np.array([f(c, axis=0) for c in corners]) for f in (np.min, np.max)) if corners else (None, None)
     names = {}                                      # (cube id, rect) -> Sheet.faces name
     for q in quads:
         for face, rect in geometry.face_rects(q.cube).items():
@@ -207,7 +210,7 @@ def texel_field(model) -> Texels:
     for q, (w, h) in faces:
         count = w * h
         joint[start:start + count] = _face_joints(q, w, h, hidden[start:start + count].reshape(h, w),
-                                                  [b for c, b in by_cube.items() if c != id(q.cube)]).ravel()
+                                                  [b for c, b in _near(q, by_cube, low, high) if c != id(q.cube)]).ravel()
         start += count
     cat = lambda key, dtype=None: np.concatenate([np.asarray(p[key], dtype=dtype) for p in parts])
     return Texels(pos[:, 0], pos[:, 1], pos[:, 2], normal, cat("cube", str), cat("part", str), cat("face", str),
@@ -246,6 +249,12 @@ def flush_pairs(model, p: Texels) -> list:
         if j is not None:
             pairs.append((int(i), j))
     return pairs
+
+
+def _near(quad, by_cube: dict, low: np.ndarray, high: np.ndarray) -> list:
+    """by_cube's items whose bounds (low, high) come within REACH of the face: no other box can meet its edges."""
+    near = ((low <= quad.points.max(axis=0) + REACH) & (high >= quad.points.min(axis=0) - REACH)).all(axis=1)
+    return [item for item, close in zip(by_cube.items(), near) if close]
 
 
 def _face_joints(quad, w: int, h: int, hidden: np.ndarray, others: list) -> np.ndarray:

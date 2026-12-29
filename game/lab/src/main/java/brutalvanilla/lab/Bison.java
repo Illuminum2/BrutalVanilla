@@ -16,7 +16,7 @@ public final class Bison extends LabAnimal {
 	public static final BodyShape SHAPE = BodyShape.of(BisonPlay.SIZE, BisonPlay.HIT, BisonPlay.CLIPS);
 
 	public Bison(EntityType<? extends Bison> type, Level level) {
-		super(type, level, BisonPlay.RIG, SHAPE, BisonPlan.PLAN);
+		super(type, level, BisonPlay.RIG, SHAPE, LabRoutines.ground(BisonPlan.PLAN));
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {

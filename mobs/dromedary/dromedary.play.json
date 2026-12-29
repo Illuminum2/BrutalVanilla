@@ -192,6 +192,43 @@
         }
       }
     },
+    "graze": {
+      "play": "action",
+      "length": 6.0,
+      "loops": false,
+      "parts": [
+        "head",
+        "jaw",
+        "neck",
+        "neck_upper"
+      ],
+      "claims": [
+        "neck",
+        "neck_upper",
+        "head",
+        "jaw"
+      ],
+      "loop": [
+        1.6,
+        4.4
+      ],
+      "with": [
+        "walk",
+        "run"
+      ],
+      "marks": {
+        "sound": 2.4
+      },
+      "hit": {
+        "head": {
+          "along": 1,
+          "bottom": 0,
+          "top": 1.0,
+          "width": 0.5,
+          "length": 1.25
+        }
+      }
+    },
     "kneel": {
       "play": "action",
       "length": 10.4,

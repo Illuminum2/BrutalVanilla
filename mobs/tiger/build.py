@@ -43,7 +43,7 @@ C white cheek, M muzzle front, N nose pad, J jaw; R the ruffs beside the skull):
 
 import numpy as np
 
-from brutalvanilla import gait
+from brutalvanilla import climb, gait
 from brutalvanilla.animate import REST, Move, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
@@ -261,6 +261,7 @@ def build(form=None):
     for animate in (walk, run, stalk, swim, breathe, sway, gestures, pounce, attack, eat_ground, sleep, rub, roar, scratch):
         animate(mob)
     FIT["k"], FIT["about"], FIT["head_lift"] = 1.0, {}, 0.0
+    climb.write_clips(mob, ease=0.8, haste=1.4)     # the plan's speeds
 
     geo = dict(back=back, half=half, belly=back - chest_h, rump_belly=back - rump_h, skull_front=skull.from_[2],
                skull_bottom=skull.from_[1], tail_pivot=(tail.pivot[1], tail.pivot[2]),

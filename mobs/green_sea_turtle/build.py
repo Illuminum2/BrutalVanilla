@@ -56,7 +56,7 @@ LIFT_FRONT = 25       # degrees the front flippers roll up while reaching forwar
 LIFT_HIND = 20
 DROOP = 1.5           # degrees the tips press down while planted, so the tip is what stands
 
-SWIM = 2.0            # one stroke of the front flippers
+SWIM = 0.61           # one stroke of the front flippers: 0.7 of the 1.47-block body at the plan's 1.7 blocks/s (#253)
 NECK = (0, 3, -8)
 
 

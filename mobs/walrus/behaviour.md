@@ -44,6 +44,7 @@ Parts beyond the rig: `body_rear` (the hindquarters, pivot at the waist), `hind_
 ## Gait
 
 - Walking: a lateral-sequence walk, with each hind flipper followed by the fore flipper of the same side. Hurrying: a lurching half-bound (note 10): the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together, the body arching and heaving unevenly. Walk about 0.5 blocks/s; the lurch starts at about 1 and tops out near 1.5. In the game the lurch swings the flippers 10 degrees each way, a 0.56 block stride in 0.44 s, the plan's 1.3 blocks/s (#253). These speeds are estimates: Wikipedia gives no land speed.
+- Swimming: the sweep makes thrust like a fin, so no flipper pushes back past the body. As a first estimate (#253), one full sweep carries the walrus 0.7 of its 2.94-block length: 0.33 s a sweep at the plan's 6.2 blocks/s, 3 sweeps a second.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

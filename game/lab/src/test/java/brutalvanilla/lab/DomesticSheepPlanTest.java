@@ -23,7 +23,7 @@ class DomesticSheepPlanTest {
 		assertEquals("sleep", PLAN.rest().action().clip());
 		assertEquals(GroundPlan.Time.NIGHT, PLAN.rest().time());
 		assertNull(PLAN.pastime());
-		assertNull(PLAN.threats());
+		assertEquals("flee", PLAN.threats().flee().run().name());
 	}
 
 	/** The animation player picks the walk at the plan's wander and grazing step speeds. */

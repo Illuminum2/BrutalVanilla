@@ -38,7 +38,7 @@
     }
   ],
   "mob": "green_sea_turtle",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -129,6 +129,50 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-21T11:07:50Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-21T10:52:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim is now timed by body length (a first estimate, #253): one stroke carries the turtle 0.7 of its 1.47-block length at the game's 1.7 blocks/s, so a stroke takes 0.61 s (was 2.0 s), about 1.6 strokes a second. The flipper beat itself is unchanged: same angles, same twist. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-21T11:08:08Z",
+        "change": null,
+        "text": "Kept: the swim at 0.61 s a stroke, 0.7 body lengths a stroke at 1.7 blocks/s (#253, PR #486)."
+      },
+      "stage": "animated",
+      "status": "resolved",
       "text": ""
     }
   ]

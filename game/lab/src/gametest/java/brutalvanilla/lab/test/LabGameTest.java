@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
@@ -300,6 +301,36 @@ public final class LabGameTest {
 	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 60, padding = 32)
 	public void runsAtItsNaturalSpeed(GameTestHelper helper) {
 		measureGait(helper, "run");
+	}
+
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 200, padding = 32)
+	public void aStalkCoversItsSpeed(GameTestHelper helper) {
+		measureSlow(helper, 0.1F, 0);
+	}
+
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 200, padding = 32)
+	public void aSlowGaitCoversItsSpeedDiagonally(GameTestHelper helper) {
+		measureSlow(helper, 0.2F, 30);
+	}
+
+	/** Gaits so slow that the game drops what is left of their movement each tick; it stands still once it stops. */
+	private static void measureSlow(GameTestHelper helper, float expected, float turn) {
+		Bison bison = spawnForMove(helper, GAIT_FLOOR_SIZE);
+		Vec3[] at = new Vec3[1];
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE_TICKS, () -> bison.move(bison.position().add(bison.heading()
+						.yRot(turn * Mth.DEG_TO_RAD).scale(GAIT_BLOCKS)), expected))
+				.thenExecuteAfter(MEASURE_FROM, () -> at[0] = bison.position())
+				.thenExecuteAfter(100, () -> {
+					double measured = horizontal(bison.position().subtract(at[0])) / 5;
+					helper.assertTrue(Math.abs(measured - expected) <= SPEED_TOLERANCE * expected,
+							"measured " + measured + " blocks/s, not " + expected);
+					bison.stopMove();
+				})
+				.thenExecuteAfter(10, () -> at[0] = bison.position())
+				.thenExecuteAfter(20, () -> helper.assertTrue(horizontal(bison.position().subtract(at[0])) < 1e-6,
+						"still drifts after its move"))
+				.thenSucceed();
 	}
 
 	/** A straight move at the gait's natural speed covers it within {@value #SPEED_TOLERANCE} of that speed. */

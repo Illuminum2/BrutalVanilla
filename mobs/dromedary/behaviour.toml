@@ -35,10 +35,16 @@ source = "grass"
 source = "browse"
 feed = { action = "browse", gait = "walk" }   # browses as it walks on
 
+[behaviours.browse_low]
+template = "feed"               # shrubs at its feet, the neck hanging down
+source = "browse"
+feed = { action = "graze", gait = "walk" }
+starts = { hunger_above = 0.3 } # as its browse, which comes first where both are near
+
 [behaviours.graze_low]
 template = "feed"
 source = "grass"
-feed = { action = "browse" }    # no ground-feeding clip; the browse stands in
+feed = { action = "graze" }
 starts = { hunger_above = 0.5 }
 
 [behaviours.alert]

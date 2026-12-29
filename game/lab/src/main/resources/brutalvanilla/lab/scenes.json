@@ -171,7 +171,7 @@
     "id": "threat-wakes",
     "title": "A wolf at a sleeper",
     "what": "The animal sleeps. A wolf walks up from twelve blocks to four.",
-    "setup": ["auto night", "expect sleep", "threat 12", "approach 4", "behaves alert"],
+    "setup": ["auto night", "expect sleep", "threat 12", "approach 4", "expect awake"],
     "questions": [
       {"id": "wakes", "text": "Did it sleep on while the wolf was far, and get up quickly when it came near?"}
     ]
@@ -202,7 +202,7 @@
     "title": "A wolf beside a sleeper",
     "mob": "donkey",
     "what": "The animal sleeps. A wolf appears two blocks away.",
-    "setup": ["auto night", "expect sleep", "threat 2", "behaves flee", "expect awake", "behaves alert", "remove", "expect calm"],
+    "setup": ["auto night", "expect sleep", "threat 2", "behaves flee", "expect awake", "remove", "expect calm"],
     "questions": [
       {"id": "up", "text": "Did it get up on its feet first and only then run?"}
     ]

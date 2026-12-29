@@ -12,15 +12,18 @@ social = { form = "alone" }
 active = "dusk"                 # estimate
 bold = 0.7                      # estimate: avoids people, but holds and roars when pressed
 defence = ["size", "claws"]
+escape = ["climb"]              # into low wood; too heavy to follow prey up a tree
 senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.5, stalk = 0.2, run = 8.5 }   # run from profile.top; stalk has no stride: estimate
+climb = { climb = 0.8, scramble = 1.4 }   # estimates: heavier and slower than the bear, a born climber
 swim = { swim = 1.7 }           # swim from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 15                     # behaviour.md: rushes up to about 15 m/s
 swim = 2                        # estimate: a strong swimmer
+climb = 1.6                     # estimate: goes up at a run, for a few blocks
 
 [profile.forms.old]
 mass = 190                      # estimate: bonier
@@ -37,6 +40,7 @@ mass = [20, 900]                # estimate: deer and boar to gaur and young buff
 where = ["ground", "shallows"]
 how = "ambush"
 prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
 
 [behaviours.hunt]
 approach = { gait = "stalk" }
@@ -78,6 +82,17 @@ sends = "courting"              # the vocabulary's call for a mate or a rival
 template = "warn"
 display = { action = "roar" }   # the roar as a warning
 starts = { threat_within = 8 }
+
+[behaviours.flee]               # to a trunk it can climb; away as any other without one
+starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
+to = "tree"
+stay = [1, 2]
+
+[behaviours.climb]              # grown, only from danger; its cubs climb gladly (behaviour.md)
+template = "climb"
+move = { gait = "climb" }
+height = 4                      # estimate: a low fork or branch; its cubs go on to the crown
+starts = { any = [{ after = "flee" }, { all = [{ form_is = "young" }, { threat_within = 10 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }, { all = [{ form_is = "young" }, { now_and_then = 10 }, { not = { in_zone = "tree" } }] }] }
 
 [behaviours.defend]
 template = "defend"

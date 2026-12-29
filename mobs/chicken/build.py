@@ -44,8 +44,9 @@ of the face below the beak; the eyes sit on the side faces at y 9, 1 texel behin
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.wingbeat import Beat, still, strokes, wing_trims
 
 import texture
 
@@ -124,6 +125,11 @@ def build(form=None):
     breathe(mob)
     eat_ground(mob)
     fly(mob)
+    glide(mob)
+    brake(mob)
+    wing_trims(mob, both(legs(rot(30))), hand=False)
+    take_off(mob)
+    land(mob)
     sleep(mob)
     lay_egg(mob)
 
@@ -162,6 +168,11 @@ def legs(move):
 
 def wings(roll):
     return {"wing_right": rot(0, 0, roll)}
+
+
+def flying_wings(roll, sweep=0, twist=0):
+    """The wings spread: roll 0 hangs down the flank, 90 is straight out."""
+    return {"wing_right": rot(sweep, twist, roll) + scale(1, SPAN, 1)}
 
 
 def head_bob(period, reach):
@@ -295,24 +306,58 @@ def eat_ground(mob):
     t.write()
 
 
-FLAP = 0.16   # one wing beat in fly, seconds: fast and wide, as a chicken flaps
+FLAP = 0.16    # one wing beat in fly, seconds: fast and wide, as a chicken flaps
+SPAN = 1.3     # the wing is this much longer spread than folded
+STROKE = 82    # the roll of the wings in the middle of a beat
+DEPTH = 46     # and how far they go up and down from there
+# In the air: the body tipped up, the head level, the legs hanging back, the tail spread down.
+LEVEL = both(legs(rot(-50) + pos(0, 0.6, 0)), body=rot(14), head=rot(-12), tail=rot(12))
+FLYING = LEVEL | both(flying_wings(STROKE))    # fly's first frame: take_off ends in it, land starts from it
+BRAKING = both(legs(rot(20)), body=rot(32), head=rot(-28), tail=rot(22))   # body up, feet forward
 
 
-def fly_wing(t):
-    return 50 + 38 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
+def beating(t, size):
+    """Lays fly's beat on a Timeline, `size(s)` degrees deep at time s."""
+    t.add("wing_right", "rotation", z=lambda s: -size(s) * np.sin(2 * np.pi * np.asarray(s, dtype=float) / FLAP))
+    t.add("wing_left", "rotation", z=lambda s: size(s) * np.sin(2 * np.pi * np.asarray(s, dtype=float) / FLAP))
 
 
 def fly(mob):
-    """Flapping to slow a fall or a short hop up: the wings beat fast and wide, the body tipped up,
-    the legs hanging forward, the tail spread down."""
-    anim = mob.animation("fly", 2 * FLAP, "loop")
-    curve(anim, "wing_right", "rotation", z=fly_wing)
-    curve(anim, "wing_left", "rotation", z=lambda t: -fly_wing(t))
-    curve(anim, "body", "rotation", x=18 + wave(3, FLAP, 0.1))
-    curve(anim, "head", "rotation", x=-14 + wave(2, FLAP, 0.2))
-    curve(anim, "leg_right", "rotation", x=-8)
-    curve(anim, "leg_left", "rotation", x=-8)
-    curve(anim, "tail", "rotation", x=12 + wave(4, FLAP, 0.15))
+    """Fast, wide flaps that slow a fall or carry a short hop up. The body is still: the way it flies is the game's."""
+    strokes(mob, "fly", Beat(FLAP), LEVEL | both(flying_wings(STROKE + DEPTH, 0, 9)),
+            LEVEL | both(flying_wings(STROKE - DEPTH, 0, -9)))
+
+
+def glide(mob):
+    still(mob, "glide", LEVEL | both(flying_wings(92)))
+
+
+def brake(mob):
+    strokes(mob, "brake", Beat(FLAP), BRAKING | both(flying_wings(STROKE + 48, -10, 14)),
+            BRAKING | both(flying_wings(STROKE - 40, -18, -4)))
+
+
+def take_off(mob):
+    """A crouch and a jump with hard beats; the feet leave the ground at 0.28 s."""
+    length = 5 * FLAP
+    t = Timeline(mob.animation("take_off", length, "once"))
+    t.at(0, REST).at(0.18, both(legs(rot(8) + pos(0, 0.8, 0)), body=rot(-8) + pos(0, -0.8, 0), head=rot(10)))
+    t.at(0.3, both(legs(rot(-10)) | flying_wings(STROKE), body=rot(20) + pos(0, 0.5, 0), head=rot(-14), tail=rot(6)),
+         ease="out")
+    t.at(length, FLYING)
+    beating(t, lambda s: DEPTH * smooth(s, 0.18, 0.34))
+    t.write()
+
+
+def land(mob):
+    """From fly's first frame: the body rears, the wings brake, the feet touch at 0.4 s, a dip, the wings fold."""
+    t = Timeline(mob.animation("land", 0.95, "once"))
+    t.at(0, FLYING).at(0.2, BRAKING | both(flying_wings(STROKE, -14, 4)))
+    t.at(0.4, both(legs(rot(-8)) | flying_wings(65, -6), body=rot(10), head=rot(-8), tail=rot(10)))
+    t.at(0.55, both(legs(rot(4) + pos(0, 0.8, 0)) | wings(10), body=rot(-4) + pos(0, -0.8, 0), head=rot(4)), ease="out")
+    t.at(0.9, REST)
+    beating(t, lambda s: DEPTH * (1 - smooth(s, 0.3, 0.48)))
+    t.write()
 
 
 def body_drop(mob):

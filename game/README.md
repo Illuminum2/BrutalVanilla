@@ -41,6 +41,21 @@ registration and extracts base and blink textures. Generated files stay
 under `lab/build/generated/species`. What the generated classes need at run time: `anim`
 (`AnimRig`, `PlayData`) and Minecraft's own animation and model classes.
 
+A mod of its own gets the same species with
+`python3 tools/lab_species.py --mod <java package> <namespace> <out dir>`:
+`main/` with the plans, play data and `Animals.all(world)`, a list of
+`AnimalSpecies` to register; `client/` with the models and
+`AnimalModels.all()` for an `AnimatedMobRenderer` each; and `resources/` with
+the textures. `world` (`AnimalRoutines.World`) says what the mod's blocks and
+entities are to the animals: its `GroundSite`, what each entity is as prey, the
+season at a place, and how fast they get hungry and tired (`NeedRates`, the
+lab's by default). The mod's entity extends `AnimatedMob`, makes its
+`AnimalRoutine` on its first server tick and passes ticks, marks and signals to
+it, as the lab's `LabAnimal` does. As it makes the entity, on both sides, it
+gives it the species' `ride` (`AnimatedMob.rides`). It also counts and saves the age of its
+young and calls `growUp()` once that reaches the species' `childhood`. With many animals loaded, a `searchPause` in
+the site keeps those that found no food or place from looking again each walk.
+
 ## Gait previews and selection
 
 From the repository root, run `python tools/gait_preview.py heron .scratch/heron`.
@@ -52,8 +67,12 @@ against the base revision. It does not simulate hysteresis or pathfinding.
 A generated class exposes a rig per planned mode, e.g. `HeronPlay.FLY_RIG`.
 `RIG` defaults to ground or the first available mode. Mode rigs keep the
 same clip indices. Strided gaits advance by distance. Other gaits use
-elapsed seconds and their plan speeds for selection. Mode changes and
-navigation in air and water remain the controller's responsibility.
+elapsed seconds and their plan speeds for selection. Given the other rigs
+(`AnimatedMob.movesBy`), a mob moves in its swim gaits in water and in its
+fly or climb gaits without gravity. They fade in like any other gait.
+On a trunk the climb gait is flat too, and `BodyTurn` turns the animal to it
+([climbers](../docs/behaviour/working/climbers.md#on-the-bark)).
+Navigation in air and water remains the controller's responsibility.
 
 ## Body shape
 
@@ -169,7 +188,7 @@ the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
 `wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
-use `auto day|night|tired|morning|idle|live` and `expect <action>|awake|calm`
+use `auto day|evening|night|tired|morning|idle|live`, `season spring|summer|autumn|winter` and `expect <action>|awake|calm`
 (`calm`: no threat response runs), or
 `behaves <behaviour>` for the routine's choice whether or not a clip plays. Stand-ins for threat scenes:
 `threat <blocks>` puts a wolf, `neighbour <blocks>` a sheep, that far ahead
@@ -184,6 +203,7 @@ flat grass, each with its parameters (blocks; left out, the default):
 | `roof` | `height` 2 (1 to 8, in half blocks): the slabs' underside above the grass; `size` 5 (1 to 21) |
 | `wall` | `distance` 4 (2 to 11) ahead, `length` 7 (1 to 21), `height` 2 (1 to 6) |
 | `trees` | `count` 4 (1 to 4) placeholder oaks at the pad's corners |
+| `oak` | One of these oaks, its trunk `distance` 1 (1 to 8) ahead: at 1 beside an animal that climbs |
 | `slope` | `rise` 2 (1 to 6) over `length` 6 (2 to 9), from two blocks ahead |
 | `browse`, `fruit`, `roots`, `insects`, `seeds`, `ledge`, `cover`, `burrow`, `den`, `roost` | `size` 5 (1 to 9), `distance` 0 (0 to 8) ahead: carpets on the grass that [stand for](../docs/behaviour/working.md#what-runs-today) this food or place; a `roost` lies on logs, one block up |
 
@@ -198,8 +218,8 @@ directory than `game/lab/run`):
 | Command | Does |
 |---|---|
 | `python3 tools/lab.py scenes <file>` | Checks a scene file with the lab's rules and installs it; the running lab picks it up within a second and starts a new round (the tester is told). A refused file is not installed |
-| `python3 tools/lab.py scenes --kind art\|behaviour --mob <id>` | Installs the lab's own scenes of that kind on that mob, saying which its clips leave out. A scene is about behaviour if its setup has an `auto` step |
-| `python3 tools/lab.py run [<file>] [--kind ...] [--mob <id>] [--verbose]` | Runs scenes in the test server without the game's window (about 15 s; the whole GameTest suite runs along). Prints each scene's outcome and the decisions behind a failure; exit code 1 if one failed. Needs Java 25 |
+| `python3 tools/lab.py scenes --kind art\|behaviour --mob <id>` | Installs the lab's own scenes of that kind on that mob, saying which it leaves out. A swimmer or a flier gets routine scenes built from its plan instead of the ground routine's. A scene is about behaviour if its setup has an `auto` step |
+| `python3 tools/lab.py run [<file>] [--kind ...] [--mob <id>] [--verbose]` | Runs scenes in the test server without the game's window (only the scenes, not the GameTest suite). Prints each scene's outcome and the decisions behind a failure; exit code 1 if one failed. Needs Java 25 |
 | `python3 tools/lab.py scenes --default` | Removes it: the lab's own scenes again |
 | `python3 tools/lab.py state` | What the review shows now, and a broken scene file's error |
 | `python3 tools/lab.py notes` | The answers, notes and ships not seen yet (remembered in `lab-review/notes.seen`) |
