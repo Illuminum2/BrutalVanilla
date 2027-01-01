@@ -196,11 +196,15 @@ final class GroundActions {
 		return true;
 	}
 
-	/** A stroll may start behind the animal. Face the next node before walking
-	 * so the move control cannot swing the body 90 degrees on each of two ticks. */
+	/** On a calm path the body follows the chosen heading, even when the feet wait for the turn. */
+	boolean strolling() {
+		return intent == Intent.WANDER && owner == Owner.PATH && mob.onGround();
+	}
+
+	/** A stroll may start behind the animal. Face the next node before walking. */
 	boolean turningToStroll() {
 		var move = mob.getMoveControl();
-		if (intent != Intent.WANDER || owner != Owner.PATH || !mob.onGround() || !move.hasWanted()) {
+		if (!strolling() || !move.hasWanted()) {
 			return false;
 		}
 		double dx = move.getWantedX() - mob.getX();
@@ -209,11 +213,13 @@ final class GroundActions {
 			return false;
 		}
 		float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90;
-		float off = Mth.wrapDegrees(yaw - mob.getYRot());
+		float off = Mth.wrapDegrees(yaw - mob.yBodyRot);
 		if (Math.abs(off) <= GroundRoutine.TURN) {
+			mob.setYRot(yaw);
 			return false;
 		}
-		mob.setYRot(mob.getYRot() + Math.copySign(GroundRoutine.TURN, off));
+		mob.setYRot(mob.yBodyRot + Math.copySign(GroundRoutine.TURN, off));
+		mob.setYBodyRot(mob.getYRot());
 		move.setWait();
 		return true;
 	}

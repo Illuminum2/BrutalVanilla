@@ -152,7 +152,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** Beside the {@link Surface} in its byte: it climbs at its fastest. */
 	private static final byte IN_HASTE = 64;
-	/** The bit of it for one that keeps its body {@link #setAlong along} a branch. */
+	/** The body follows the yaw along a branch or while turning to stroll. */
 	private static final byte ALONG = (byte) 128;
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
@@ -460,7 +460,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_SURFACE, (byte) (Surface.pack(surface) | haste));
 	}
 
-	/** Whether it stands along a narrow branch: its body keeps to its yaw, and only its head turns, as far as it can. */
+	/** Keep the body at its yaw on both sides. The head can still look about within its reach. */
 	final void setAlong(boolean along) {
 		byte packed = entityData.get(DATA_SURFACE);
 		entityData.set(DATA_SURFACE, (byte) (along ? packed | ALONG : packed & ~ALONG));

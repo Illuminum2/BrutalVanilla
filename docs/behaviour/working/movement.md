@@ -6,7 +6,10 @@ clip and timing. `GroundRoutine` still owns that choice.
 
 When a calm animal starts a stroll, it turns towards the next path
 node by at most 15 degrees per server tick. It waits to step until
-it can face the node. Escape and defence keep their own steering.
+it can face the node. The same signal that holds the body along a
+branch lets the client follow this turn before the feet move.
+Compare body rotation and travel direction separately. Escape and
+defence keep their own steering.
 When a resting animal is free to look down, it lowers and raises
 its head by at most two degrees per tick. The usual routine still
 sets the time it spends looking down. A threat or a clip that

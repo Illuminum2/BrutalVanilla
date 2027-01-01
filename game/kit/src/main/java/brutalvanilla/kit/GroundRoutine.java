@@ -817,6 +817,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			checkedThreats = false;
 			actions.finish(Outcome.INTERRUPTED);
 			mob.groundActions = null;
+			mob.setAlong(false);
 			searches.forget();
 			current = null;
 			threat = null;
@@ -1270,6 +1271,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.groundActions = actions;
 		run(dayTime);
 		track();
+		// At rest vanilla follows the head, then snaps the body to the path on the first step.
+		// Both server and client need to follow the turn before the animal moves.
+		mob.setAlong(footed() || actions.strolling());
 	}
 
 	/** The same planner chooses the goal. The executor owns a route only for as long as it remains useful. */

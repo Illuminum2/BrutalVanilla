@@ -47,20 +47,26 @@ public final class AfricanBushElephantGameTest {
 		}
 		var bull = elephant(helper, START, "main");
 		bull.setYRot(0);
+		bull.setYBodyRot(0);
+		bull.setYHeadRot(0);
 		bull.automatic("morning", 1);
 		Vec3 start = bull.position();
 		helper.onEachTick(new Runnable() {
 			private float last = bull.getYRot();
+			private float body = bull.yBodyRot;
 			private float turned;
 
 			@Override
 			public void run() {
 				float angle = Math.abs(Mth.wrapDegrees(bull.getYRot() - last));
+				float swing = Math.abs(Mth.wrapDegrees(bull.yBodyRot - body));
 				if (bull.progress() != null) {
 					helper.assertTrue(angle <= 15.01, "calm turn of " + angle + " degrees, " + bull.progress());
+					helper.assertTrue(swing <= 15.01, "body caught up by " + swing + " degrees, " + bull.progress());
 				}
 				turned += angle;
 				last = bull.getYRot();
+				body = bull.yBodyRot;
 				if (turned >= 90 && bull.getZ() < start.z - 1) {
 					helper.succeed();
 				}
