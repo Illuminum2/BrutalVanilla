@@ -68,6 +68,32 @@ public final class AfricanBushElephantGameTest {
 		});
 	}
 
+	/** With no grass for strolling or feeding, a glance down and back up is the only head movement. */
+	@GameTest(structure = PAD, maxTicks = 650, padding = 18)
+	public void aRestingBullLowersAndRaisesItsHeadGradually(GameTestHelper helper) {
+		stone(helper);
+		var bull = elephant(helper, START, "main");
+		bull.automatic("morning", 1);
+		helper.onEachTick(new Runnable() {
+			private float previous;
+			private boolean lowered;
+
+			@Override
+			public void run() {
+				float pitch = bull.getXRot();
+				if (bull.progress() != null) {
+					helper.assertTrue(Math.abs(pitch - previous) <= 2.01,
+							"jump in quiet head pitch from " + previous + " to " + pitch + ", " + bull.reason());
+				}
+				previous = pitch;
+				lowered |= pitch >= 10;
+				if (lowered && Math.abs(pitch) < 0.01) {
+					helper.succeed();
+				}
+			}
+		});
+	}
+
 	/** The sole tuft starts under the body. The ground trial must first make room for the trunk. */
 	@GameTest(structure = PAD, maxTicks = 1100, padding = 18)
 	public void aBullCanTakeOneTuftOnlyFromTheProperStand(GameTestHelper helper) {

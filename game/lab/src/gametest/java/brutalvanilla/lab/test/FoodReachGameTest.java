@@ -131,13 +131,26 @@ public final class FoodReachGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 1100, padding = 32)
 	public void theElephantLosesItsBiteWhenTheBankFloods(GameTestHelper helper) {
+		interruptBite(helper, true);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1100, padding = 32)
+	public void theElephantLosesItsBiteWhenTheBankCollapses(GameTestHelper helper) {
+		interruptBite(helper, false);
+	}
+
+	private static void interruptBite(GameTestHelper helper, boolean flooded) {
 		var elephant = atCrown(helper);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(elephant.mob.phase() == Phase.HOLD
 						&& elephant.routine.behaviour().equals("browse"), elephant.state()))
 				.thenExecute(() -> {
-					flood(helper, -1);
-					helper.assertFalse(onDryBank(elephant.mob), "flood missed the flank");
+					if (flooded) {
+						flood(helper, -1);
+					} else {
+						helper.setBlock(START.offset(-1, -1, -4), Blocks.AIR);
+					}
+					helper.assertFalse(onDryBank(elephant.mob), "missing bank did not intersect the flank");
 				})
 				.thenExecuteAfter(2, () -> {
 					if (elephant.routine.progress() != null) {

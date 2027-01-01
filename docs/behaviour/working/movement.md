@@ -7,6 +7,10 @@ clip and timing. `GroundRoutine` still owns that choice.
 When a calm animal starts a stroll, it turns towards the next path
 node by at most 15 degrees per server tick. It waits to step until
 it can face the node. Escape and defence keep their own steering.
+When a resting animal is free to look down, it lowers and raises
+its head by at most two degrees per tick. The usual routine still
+sets the time it spends looking down. A threat or a clip that
+controls the head takes over the look.
 
 ## Select a trial
 
@@ -99,13 +103,15 @@ Arriving at the stand mid-stride cannot start a side or overhead bite
 until the mouth faces and reaches the source. When choosing between
 a last step to ground food and a turn to another feed, the reserved
 stand needs dry support, room and a clear line to the ground food.
-For a land bite beside or above it, check the body over water while
-facing the food. Try a short step around the same block before going
-farther. A flood can invalidate a reservation. Allow a fresh approach
-if another stand still works within the usual attempt limit. Recheck
-the actual stance and mouth contact during the hold and before credit.
-A near-place
-condition shares the tick budget of the existing `PlaceSearch` mechanism.
+For a land bite beside or above it, check both flanks while facing
+the food. Both routines avoid a wet stand. The trial also requires
+ground within one block under each flank. Try a short step around
+the same food before going farther. Recheck the stance and mouth
+contact during the hold and before credit. If the bank floods or
+gives way, abandon the bite. Allow a fresh approach if another stand
+still works within the usual attempt limit.
+
+A near-place condition shares the tick budget of the existing `PlaceSearch` mechanism.
 It may take several ticks before a distant place is known. A remembered
 place must still match when used. Verify the source again during a
 hold and on the final bite. A missing source leaves hunger unsatisfied.
