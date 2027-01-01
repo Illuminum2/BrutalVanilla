@@ -522,7 +522,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/**
-	 * Whether this player may provoke a forward defence. A host that discounts a player in
+	 * Whether a ground movement or defence trial may treat this player as a threat. A host that discounts a player in
 	 * {@link #hasLineOfSight} can give the same answer here without tracing a second ray.
 	 * The defence itself excludes creative and spectator players.
 	 */

@@ -3108,9 +3108,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (!needsSight()) {
 			return mob.hasLineOfSight(other);
 		}
-		boolean eligible = !(other instanceof Player player) || plan.threats() == null
-				|| !trial(plan.threats().defend()) || mob.mayDefendAgainst(player);
-		return eligible && DefenceWay.sees(mob, other);
+		// Both trials replace the host's line-of-sight method with a loaded-chunk ray.
+		if (other instanceof Player player && (player.isCreative() || player.isSpectator() || !mob.mayDefendAgainst(player))) {
+			return false;
+		}
+		return DefenceWay.sees(mob, other);
 	}
 
 	private boolean bluffs(GroundPlan.Defend plan, LivingEntity target, double shortOf) {

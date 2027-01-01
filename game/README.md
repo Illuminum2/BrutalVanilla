@@ -82,7 +82,8 @@ one-based clip index by absolute value and drives its phase by distance.
 A timed gait then uses its planned speed times the length of one cycle
 as its stride. Keep both sides on the same kit and animation library.
 
-The trial casts the usual eye ray in loaded, ticking chunks. If your game
+Both the ground movement and defence trials cast the usual eye ray in
+loaded, ticking chunks. Even with defence off, if your game
 overrides `hasLineOfSight` to ignore particular players, return the same
 eligibility in `AnimatedMob.mayDefendAgainst(Player)`. This method
 defaults to true and can veto a player even after commitment. It should
