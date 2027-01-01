@@ -5,7 +5,7 @@
 - A heavy, slow brown bear that ambles head-low, stops to sniff, and warns before it attacks.
 - Standing is its rest pose with the ambients `breathe` and `sway`; the ear flick is a gesture.
 - Reads from far by the shoulder hump above the rump, the low head with a short snout and thick straight legs.
-- Ears, tail and the neck ruff only follow the body, late and small.
+- Ears and tail only follow the body, late and small.
 - Walk: a slow lateral four-beat walk, about 15 degrees of leg swing; run: a heavy gallop, head low.
 
 ## Behaviour
@@ -31,8 +31,7 @@ What the idea leaves open:
   shores (the Kodiak and the coastal brown bears; formerly the mob
   `coastal_bear`, folded into the bear by the owner, update 2). The same
   body, a step lighter and warmer on `bear_fur`, short sleek fur (fainter
-  clumps, a sheen along the back, the ruff and fringes cut back to one
-  row) and claws painted on the front paws. The real coastal bears are
+  clumps, a sheen along the back) and claws painted on the front paws. The real coastal bears are
   bigger; the game may scale the mob up a little for this coat.
   `dark`: chocolate brown, the legs near black (brown bears range from
   blond to near black), the same rule squeezed into `bear_fur`'s darker
@@ -54,9 +53,9 @@ What the idea leaves open:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob; `head` nod and slow swing; `ear_left`, `ear_right`, `tail`, `ruff`, fringes follow |
-| `run` | chasing or fleeing | four legs; `body` heave; `head` low, rocking; ears back; `tail`, `ruff`, fringes stream |
-| `breathe` | always (ambient) | `body` widens; `ruff` and fringes rock with it |
+| `walk` | moving | four legs; `body` bob; `head` nod and slow swing; `ear_left`, `ear_right`, `tail` follow |
+| `run` | chasing or fleeing | four legs; `body` heave; `head` low, held steady; ears back; `tail` streams |
+| `breathe` | always (ambient) | `body` widens |
 | `sway` | standing (ambient) | `head` drifts to each side and nods |
 | `ear_flick` | at random (gesture) | one ear |
 | `rear` | player close (warning) | `body` pitches up about the hind hips; hind legs stay planted; front legs hang; `head` sniffs at the top |
@@ -65,7 +64,7 @@ What the idea leaves open:
 | `rub` | at a tree trunk | up on the hind legs; `body` rubs side to side and up and down; forelegs and head follow |
 | `climb` | on a tree trunk | `body` flat and low, turned to the bark by the game; legs splayed round the trunk reach and push in turn; `head` looks ahead |
 | `scramble` | on a tree trunk, from danger | as `climb`, the forelegs together and then the hind legs |
-| `swim` | in deep water (a gait played by time, about 1 m/s) | four legs paddle in walk order; `body` front a little up, a small roll; `head` up; `ruff` streams forward clear of the forelegs; fringes waver |
+| `swim` | in deep water (a gait played by time, about 1 m/s) | four legs paddle in walk order; `body` front a little up, a small roll; `head` up |
 | `pounce` | standing in a stream with fish | `body` front a little low, `head` held high, watching with small turns (the loop); a leap forward, forelegs reaching; paws pin, `head` plunges and tugs; hind legs planted |
 | `sleep` | resting | lies on the belly (all legs, `body`, `head`, planes); breathes slowly; gets up front first, stretches and yawns, shakes |
 
@@ -76,8 +75,8 @@ What the idea leaves open:
   tenth of a cycle apart, then the fore feet (from memory; bears also
   amble or pace in between, not made).
 - Speeds: a real brown bear walks about 1 to 1.5 m/s (general knowledge,
-  not measured). The game sets its own speeds. The gallop is a 0.305 s
-  stride of 2.4 blocks (swing 30), so it matches the plan's 7.9 blocks per
+  not measured). The game sets its own speeds. The gallop is a 0.365 s
+  stride of 2.9 blocks (swing 36), so it matches the plan's 7.9 blocks per
   second at about 3.3 strides a second (#253).
 - Climbing is played by time: `climb` in 0.56 s cycles, the walk's footfall
   order at a duty of 0.6, and `scramble` in 0.4 s bounds at a duty of 0.55.

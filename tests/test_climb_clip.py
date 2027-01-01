@@ -10,7 +10,7 @@ MOBS = ["bear", "brown_throated_sloth", "domestic_cat", "eurasian_lynx", "lion",
 GROUND = 0.05                                  # texels a paw may miss the bark by
 CLAW = 0.15                                    # the same for each claw in a hang, between its keys
 LIMBS = {"arm right": {"front_leg_right", "claws_right"}, "arm left": {"front_leg_left", "claws_left"},
-         "leg right": {"hind_leg_right"}, "leg left": {"hind_leg_left"}}
+         "leg right": {"hind_leg_right", "hind_claws_right"}, "leg left": {"hind_leg_left", "hind_claws_left"}}
 PITCH = 5.0                                    # degrees the body may sway
 
 

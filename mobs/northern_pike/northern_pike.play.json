@@ -26,6 +26,7 @@
         "fin_left",
         "fin_right",
         "fin_top",
+        "head",
         "pelvic_fin_left",
         "pelvic_fin_right",
         "tail",
@@ -41,7 +42,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 4.0,
+      "length": 2.0,
       "loops": true,
       "parts": [
         "head",
@@ -51,7 +52,7 @@
     },
     "sway": {
       "play": "ambient",
-      "length": 4.0,
+      "length": 3.0,
       "loops": true,
       "parts": [
         "fin_bottom",

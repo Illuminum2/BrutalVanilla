@@ -128,13 +128,25 @@ def rotations(angles) -> np.ndarray:
     angles = np.asarray(angles, dtype=float)
     if angles.ndim == 1:
         return rotation(*angles)
+    shape = angles.shape[:-1]
     axes = []
     for axis, (i, j) in enumerate(_PLANES):
-        turns = np.array([(c, -s, s, c) for c, s in map(_cos_sin, angles[..., axis].ravel().tolist())],
-                         dtype=float).reshape(*angles.shape[:-1], 4)
-        m = np.empty(angles.shape[:-1] + (4, 4))
-        m[...] = _EYE
-        m[..., i, i], m[..., i, j], m[..., j, i], m[..., j, j] = (turns[..., k] for k in range(4))
+        deg = angles[..., axis]
+        rad = np.radians(deg)
+        c = np.cos(rad)
+        s = np.sin(rad)
+        q = deg / 90.0
+        exact = q == np.floor(q)
+        if exact.any():
+            qi = q[exact].astype(np.int64) % 4
+            c[exact] = np.take((1.0, 0.0, -1.0, 0.0), qi)
+            s[exact] = np.take((0.0, 1.0, 0.0, -1.0), qi)
+        m = np.zeros(shape + (4, 4))
+        m[..., 0, 0] = m[..., 1, 1] = m[..., 2, 2] = m[..., 3, 3] = 1.0
+        m[..., i, i] = c
+        m[..., i, j] = -s
+        m[..., j, i] = s
+        m[..., j, j] = c
         axes.append(m)
     return axes[2] @ axes[1] @ axes[0]
 

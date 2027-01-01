@@ -21,14 +21,14 @@ trot = "Hurrying away on diagonal pairs, head steady"
 run = "Fleeing at a gallop, neck stretched, ears back; rarely"
 breathe = "The barrel widens and narrows slowly"
 sway = "The head drifts a little to each side and nods, the ears after it"
-graze = "Head down to the grass; tugs, then chewing with the head low (the loop); up again"
-sleep = "Front knees first, then the rump; legs folded under, chin low; slow breathing and an ear twitch (the loop); rump up, front legs up, a stretch, a head shake"
+graze = "Head down to the grass; tugs at it once (the loop); up again"
+sleep = "Front knees first, then the rump; legs folded under, chin on the ground; one slow breath (the loop); the head comes up and looks round; rump up, then the front"
 ear_flick = "An ear flicks back"
 tail_swish = "The thin tufted tail swishes to the side"
 
 [play]
-graze = { loop = [1.3, 4.5], hit = { head = { bottom = 0, top = 0.65 } }, claims = ["head"], marks = { sound = 1.75 } }
-sleep = { loop = [3.6, 9.6], height = 0.65, hurry = { from = 12.4, to = 14.1, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+graze = { loop = [1.3, 2.9], hit = { head = { bottom = 0, top = 0.65 } }, claims = ["head"], marks = { sound = 1.75 } }
+sleep = { loop = [3.6, 6.6], height = 0.65, hurry = { from = 8.9, to = 10.8, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "front_shin_right", "front_shin_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
@@ -36,4 +36,4 @@ tail_swish = { every = [4, 12] }
 young = "Calf: sandy, a larger head and longer legs for its size, no horns"
 
 [coats]
-winter = "Grey-brown with long brown hair on head, neck and shoulders; legs and rump stay white; the cool season"
+winter = "Grey-brown with long brown hair on head, neck and shoulders; legs and rump stay white; the calf's covers all of it down to the knees; the cool season"

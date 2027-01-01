@@ -184,6 +184,14 @@ class Measured(unittest.TestCase):
                            body=gait.body_motion(roll=2, pitch=1, heave=0.3, surge=0.3))
         self.assertAlmostEqual(gait.read_stride(mob, "walk", list(gait.roles(mob).values())), result.stride, delta=0.005)
 
+    def test_stride_of_a_fast_run_with_a_short_duty(self):
+        """The foot's slow way back while it is up is not taken for the stride."""
+        gallop = {role: (touchdown, 0.2) for role, (touchdown, _) in gait.WALK.items()}
+        mob = quadruped()
+        result = gait.walk(mob, mob.animation("walk", 1.0), gallop, swing=42)
+        read = gait.read_stride(mob, "walk", list(gait.roles(mob).values()))
+        self.assertAlmostEqual(read, result.stride, delta=0.05 * result.stride)
+
 
 class CustomGait(unittest.TestCase):
     def test_six_legs_in_two_tripods(self):

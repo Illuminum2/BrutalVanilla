@@ -22,22 +22,22 @@ trot = "Diagonal trot, for hurrying; the head nods less than in the walk"
 run = "Transverse gallop for chasing, fleeing and the charge's rush: head low, tail up, hair streaming back"
 breathe = "The barrel widens and narrows, one breath in 2 s; the mane sways with it"
 sway = "The head turns slowly a little to each side and nods, the beard after it"
-graze = "Head down to the grass, chewing nods (the loop), up again; it may walk on meanwhile"
+graze = "Head down to the grass, one slow tug at it (the loop), up again; it may walk on meanwhile"
 alert = "Head up, ears forward, still (the loop), then relaxing"
-warn = "Head low, tail up, the right forefoot paws the ground (the loop)"
+warn = "Head low, tail up, the right forefoot paws the ground once (the loop)"
 attack = "The horn hook: the head dips, then drives forward on the neck and the horns hook up; over standing or any gait"
-wallow = "Lies down, rolls onto its left side and rubs shoulder and hump in the dust (the loop), gets up"
-sleep = "Lies down as cattle do, sleeps on its folded legs breathing slowly (the loop), gets up hind end first"
+wallow = "Lies down, rolls onto its left side and rubs shoulder and hump in the dust, one rock (the loop), gets up"
+sleep = "Lies down as cattle do, sleeps on its belly, the chin on the ground, one slow breath (the loop), gets up hind end first"
 ear_flick = "An ear flicks back"
 tail_swish = "The tail swishes to one side and back, against flies"
 
 [play]
-graze = { loop = [1.35, 3.75], claims = ["head"], hit = { head = { bottom = 0.05, top = 1.0 } }, marks = { sound = 1.7 } }   # the head at the grass
+graze = { loop = [1.35, 2.75], claims = ["head"], hit = { head = { bottom = 0.05, top = 1.0 } }, marks = { sound = 1.7 } }   # the head at the grass
 alert = { loop = [0.45, 1.5], claims = ["tail", "ear_right", "ear_left"], marks = { sound = 0.3 } }
-warn = { loop = [0.75, 2.75], claims = ["tail", "ear_right", "ear_left"], hit = { head = { bottom = 0.55, top = 1.35 } }, marks = { sound = 1.05 } }   # the head low
+warn = { loop = [0.7, 2.1], claims = ["tail", "ear_right", "ear_left"], hit = { head = { bottom = 0.55, top = 1.35 } }, marks = { sound = 1.1 } }   # the head low
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, travel = { forward = 1.0, from = 0.2, to = 0.5 } }
-wallow = { loop = [4.2, 6.75], height = 1.2, hurry = { from = 6.95, to = 11.95, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "tail", "ear_right", "ear_left"] }
-sleep = { loop = [4.0, 10.0], height = 1.4, hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "shag", "shag_right", "shag_left", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [4.2, 6.1], height = 1.2, hurry = { from = 6.3, to = 11.3, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [4.0, 8.0], height = 1.4, hurry = { from = 10.8, to = 14.6, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
@@ -47,4 +47,4 @@ old = "The old bull: blunt worn horn tips, a worn coat in lighter and darker pat
 young = "The calf: reddish, small and leggy, a large head, no hump, no mane or beard, horn buds; brown like the adults by its first winter"
 
 [coats]
-winter = "Thicker, longer mane, beard and shag with frost-pale tips; winter"
+winter = "Thicker, longer mane and beard with frost-pale tips; winter"

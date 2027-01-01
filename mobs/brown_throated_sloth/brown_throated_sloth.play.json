@@ -30,7 +30,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 6.0,
+      "length": 3.0,
       "loops": true,
       "parts": [
         "body",
@@ -98,7 +98,7 @@
     },
     "browse": {
       "play": "action",
-      "length": 9.0,
+      "length": 6.0,
       "loops": false,
       "parts": [
         "front_leg_right",
@@ -110,7 +110,7 @@
       ],
       "loop": [
         1.6,
-        7.6
+        4.6
       ],
       "with": [],
       "marks": {
@@ -139,7 +139,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 14.0,
+      "length": 9.0,
       "loops": false,
       "parts": [
         "body",
@@ -158,13 +158,13 @@
         "hind_leg_left"
       ],
       "loop": [
-        3.0,
-        9.0
+        2.0,
+        5.0
       ],
       "with": [],
       "hurry": {
-        "from": 9.3,
-        "to": 14.0,
+        "from": 5.3,
+        "to": 9.0,
         "least": 1.5
       }
     },

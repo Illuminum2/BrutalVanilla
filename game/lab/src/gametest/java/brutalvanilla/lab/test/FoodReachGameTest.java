@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundProgress;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSeason;
@@ -77,6 +78,93 @@ public final class FoodReachGameTest {
 		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
 		elephant.crown(START.south(8).above(3));
 		elephant.eats("browse");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 850, padding = 32)
+	public void theElephantStepsRoundTheOnlyCrownToEatOnDryGround(GameTestHelper helper) {
+		eatOnBank(helper, -1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 850, padding = 32)
+	public void theElephantStepsRoundAMirroredBank(GameTestHelper helper) {
+		eatOnBank(helper, 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 850, padding = 32)
+	public void theElephantEatsFromTheSameCrownOnDryLand(GameTestHelper helper) {
+		eatOnBank(helper, 0);
+	}
+
+	private static void eatOnBank(GameTestHelper helper, int wetSide) {
+		var elephant = atCrown(helper);
+		Vec3 start = elephant.mob.position();
+		if (wetSide != 0) {
+			flood(helper, wetSide);
+		}
+		helper.assertTrue(onDryBank(elephant.mob) == (wetSide == 0), "wrong starting bank");
+		boolean[] held = {false};
+		helper.onEachTick(() -> {
+			if (elephant.routine.behaviour().equals("browse") && elephant.mob.phase() == Phase.HOLD) {
+				if (wetSide != 0) {
+					helper.assertTrue(elephant.mob.position().distanceTo(start) > 0.12, "still on the wet bank");
+				}
+				helper.assertTrue(onDryBank(elephant.mob), "unsupported bite " + elephant.state());
+				helper.assertTrue(elephant.gap(elephant.mob.shape().mouth("browse")) <= GAP, elephant.state());
+				held[0] = true;
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(held[0] && elephant.routine.needs().hunger() < 0.1, elephant.state()));
+	}
+
+	private static Animal atCrown(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.mob.snapTo(helper.absoluteVec(Vec3.atBottomCenterOf(START).add(0, 0, -1.427)));
+		elephant.stand(Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), START.south(3).above(3), 2);
+		return elephant;
+	}
+
+	private static void flood(GameTestHelper helper, int side) {
+		BlockPos pool = START.offset(side, -1, -4);
+		helper.setBlock(pool.below(), Blocks.STONE);
+		helper.setBlock(pool, Blocks.WATER);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1100, padding = 32)
+	public void theElephantLosesItsBiteWhenTheBankFloods(GameTestHelper helper) {
+		var elephant = atCrown(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(elephant.mob.phase() == Phase.HOLD
+						&& elephant.routine.behaviour().equals("browse"), elephant.state()))
+				.thenExecute(() -> {
+					flood(helper, -1);
+					helper.assertFalse(onDryBank(elephant.mob), "flood missed the flank");
+				})
+				.thenExecuteAfter(2, () -> {
+					if (elephant.routine.progress() != null) {
+						helper.assertTrue(elephant.routine.progress().outcome() == GroundProgress.Outcome.LOST_SUPPORT,
+								"kept an unsupported bite, " + elephant.routine.progress());
+						helper.assertTrue(elephant.routine.needs().hunger() > 0.8, "credited a lost bite");
+					}
+					helper.setBlock(START.offset(-1, -1, -4), Blocks.COARSE_DIRT);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(elephant.routine.needs().hunger() < 0.1, elephant.state()))
+				.thenSucceed();
+	}
+
+	/** Check both flanks on this flat dirt pad at the actual heading, allowing 0.3 blocks of overhang at each end. */
+	private static boolean onDryBank(Grazer elephant) {
+		Vec3 forward = elephant.heading();
+		Vec3 side = new Vec3(-forward.z, 0, forward.x).scale(elephant.getBbWidth() / 2);
+		double half = elephant.bodyLength() / 2 - 0.3;
+		int steps = (int) Math.ceil(2 * half);
+		for (int i = 0; i <= steps; i++) {
+			Vec3 centre = elephant.position().add(forward.scale(half * (2.0 * i / steps - 1)));
+			if (!elephant.level().getBlockState(BlockPos.containing(centre.add(side)).below()).is(Blocks.COARSE_DIRT)
+					|| !elephant.level().getBlockState(BlockPos.containing(centre.subtract(side)).below()).is(Blocks.COARSE_DIRT)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)

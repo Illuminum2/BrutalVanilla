@@ -243,6 +243,36 @@ def strike(mob):
                 for clip, cubes in hit_cubes(mob, behind=False)), default=None)
 
 
+def strike_sweep(folder: Path, action: str, hit: float) -> dict[str, list[tuple[float, ...]]]:
+    """The paired tusks or horn in the last server interval before the mark, in blocks from the feet.
+
+    A pair is one striking front. Forms without the striking bones have no sweep. The animal's turn
+    and travel are applied by the server, once. Clips with travel are not supported here.
+    """
+    result = {}
+    for path in sorted(folder.glob(f"{folder.name}*.bbmodel")):
+        form = path.stem[len(folder.name):].removeprefix("_") or "main"
+        if form == "young":
+            continue
+        model = java.load_bbmodel(path, java.Log(quiet=True))
+        clip = next((c for c in model.animations if c.name.split(".")[-1] == action), None)
+        if clip is None:
+            continue
+        poses = []
+        for time in (max(0, hit - STEP), hit):
+            front = [c for c in boxes(model, pose_at(clip, time))
+                     if "head" in c.bones and any(name.startswith(("tusk", "horn")) for name in c.bones)]
+            if not front:
+                break
+            dimensions = (min(-c.high[2] for c in front), max(-c.low[2] for c in front),
+                          max(max(-c.low[0], c.high[0]) for c in front),
+                          min(c.low[1] for c in front), max(c.high[1] for c in front))
+            poses.append(tuple(v / PIXELS for v in dimensions))
+        if len(poses) == 2:
+            result[form] = poses
+    return result
+
+
 class Leg(NamedTuple):
     """A leg on the bark, in blocks: its joint ahead of the middle of the body and above the paws, and its length."""
     ahead: float

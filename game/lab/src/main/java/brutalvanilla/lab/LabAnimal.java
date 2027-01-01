@@ -6,6 +6,8 @@ import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.Bite;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.GroundProgress;
+import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.HuntRoutine;
@@ -184,6 +186,11 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
+	/** The ground trial's most recent server tick. Null for manual or comparison animals. */
+	public @Nullable GroundProgress progress() {
+		return routine instanceof GroundRoutine ground ? ground.progress() : null;
+	}
+
 	public String behaviour() {
 		return routine == null ? "manual" : routine.behaviour();
 	}
@@ -212,6 +219,11 @@ public abstract class LabAnimal extends AnimatedMob {
 		if (isYoung()) {
 			output.putInt(TAG_AGE, age);
 		}
+	}
+
+	@Override
+	protected AnimalRoutine.@Nullable Factory savedPoseFactory() {
+		return factory instanceof LabRoutines.Ground ground ? ground.lab() : null;
 	}
 
 	@Override

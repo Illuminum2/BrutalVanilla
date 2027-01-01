@@ -5,22 +5,22 @@ Real: shoulder 70-80 cm, head and body 110-130 cm; the head and horns stand abov
 
 Part list (texels, w x h x l):
   body              chest 6x6x7, rump 6x5x6
-    neck            4x6x4, slender and carried up
+    neck            4x4x9, slender: one sloped box rising forward at 55 degrees; it turns well inside the chest, so its
+                    hidden end never comes up through the back when the head goes down
       head          skull 4x5x5, muzzle 2x3x3
-        horn_right/left  3 boxes each: upright 1x4x1, hook back 1x1x2, tip down 1x1x1
-        ear_right/left   1x3x1, pointed, leaning out
-    front_leg_right/left  2x9x2 each
+        horn_right/left  3 boxes each, 1 thick: the upright 1x4x1, then the hook 1x2x1 and 1x2x1
+        ear_right/left   1x3x1, leaning out
+    front_leg_right/left  2x9x2 each, one straight box (a mob this small has no knees)
     hind_leg_right/left   2x9x2 each
     tail            2x2x1
-    coat_winter_mane  plane 0x2x11 along the back, shown with the winter coat only
-  18 boxes, 6 of them the horns, and the mane. The kid (form "young") is built from KID below:
-  14 boxes, horn buds 1x1x1.
+    coat_winter_mane  a low ridge 2x1x11 along the back, shown with the winter coat only
+  17 boxes, 6 of them the horns, and the mane. The kid (form "young") is built from KID below, its horns straight stubs.
 
 Proportion sheet (against the body length 13 = chest 7 + rump 6):
   head 8 long (skull + muzzle) = 0.62; vanilla heads are large against the body
   leg 7 visible under the chest = 0.54, against a body only 6 deep: leggier than the ibex
   (leg 9 / body 10 deep), the thin legs (2x2 against the ibex's 3x3) are a signature
-  back top y 13 (card 0.8 block); skull y 16..21, horn tips y 25
+  back top y 13 (card 0.8 block); skull y 15..20, the horns' top y 26
 
 Closest mobs: alpine_ibex (25 boxes, legs 3x3x9, head/body length 0.57, back 17),
 red_deer. The chamois stays as blocky with fewer, slimmer boxes.
@@ -29,40 +29,48 @@ Signature features: the short upright horns hooked back at the tip, the slender 
 held high, the thin long legs. The white face with a black stripe through each eye is painted.
 
 Face (front of the skull, 4 wide x 5 high, top row first; H horn base, E eye, M muzzle):
-  H . . H   y 20   horn bases at x 1 and -2 (columns 3 and 0)
-  . . . .   y 19
-  E . . E   y 18   eyes on the skull's sides at y 18..19, the stripe runs from them to the muzzle
-  . M M .   y 17   muzzle 2 wide (x -1..1), y 16..19, 3 long
-  . M M .   y 16
+  H . . H   y 19   horn bases at x 1 and -2 (columns 3 and 0)
+  . . . .   y 18
+  E M M E   y 17   eyes on the skull's corners, in the stripe from the horn to the mouth
+  . M M .   y 16   muzzle 2 wide (x -1..1), y 15..18, 3 long
+  . M M .   y 15
 """
 
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Curve, Pose, Timeline, curve, own_scale, pos, rot, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
 # The body per form (texels, w x h x l). leg: the legs' length; belly: the chest's underside; front:
-# the chest's front face; horns: the horn's steps (size, corner relative to the skull's top front
-# corner on the right) or a single bud. The kid of a few months stands 9 high at the back against 13
+# the chest's front face; horns: HORN's segments or a single stub. The kid of a few months stands 9 high at the back against 13
 # (0.69; real kids about 50 cm against 75), on legs 7 long against 9 (leggier for its body), with a
-# larger head for its body (6 of 9 long against 8 of 13), a short muzzle and horn buds.
-ADULT = dict(leg=9, belly=7, front=-6, chest=(6, 6, 7), rump=(6, 5, 6), neck=(4, 6, 4), skull=(4, 5, 5), muzzle=(2, 3, 3),
-             horns=(((1, 4, 1), (1, 0, 1)), ((1, 1, 2), (1, 3, 2)), ((1, 1, 1), (1, 2, 3))))
-KID = dict(leg=7, belly=5, front=-4, chest=(6, 4, 5), rump=(6, 4, 4), neck=(4, 4, 3), skull=(4, 4, 4), muzzle=(2, 2, 2),
-           horns=(((1, 1, 1), (1, 0, 1)),))
+# larger head for its body (6 of 9 long against 8 of 13), a short muzzle and stubs of horns. The neck is set out
+# level: reach is its length in front of its pivot, the rest is hidden in the chest; skull_at: the skull's bottom and
+# front from the neck's bottom and front. graze: the body's dip, the neck's and the head's angle from level at the grass;
+# sleeping: the neck's and the head's with the chin on the ground.
+# The horn from the foot up: (length, turn against the segment below), each 1 texel thick. It stands almost
+# upright, then hooks back and down.
+HORN = ((5, (3, 0, -8)), (2, (62, 0, 0)), (2, (62, 0, 0)))
+STUB = ((3, (12, 0, -10)),)
+ADULT = dict(leg=9, belly=7, front=-6, chest=(6, 6, 7), rump=(6, 5, 6), neck=(4, 4, 9), reach=7,
+             skull=(4, 5, 5), skull_at=(0, -3), muzzle=(2, 3, 3), graze=(-6, -29, -62), sleeping=(-8, -6), horns=HORN)
+KID = dict(leg=7, belly=5, front=-4, chest=(6, 4, 5), rump=(6, 4, 4), neck=(4, 3, 7), reach=6,
+           skull=(4, 4, 4), skull_at=(-1, -2), muzzle=(2, 2, 2), graze=(-6, -20, -60), sleeping=(-4, -4), horns=STUB)
 BODY = {None: ADULT, "young": KID}
 COATS = (None, "winter")
+NECK_LIFT = 55   # pitch: the neck's front up at rest; the head turns back by as much, so it is level
 
 # Lateral-sequence walk and a rotary gallop (behaviour.md, Gait): touchdown and duty factor per leg.
 GAIT = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
-GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.08, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
-RUN = 0.225   # seconds a gallop stride: with swing 30 a 1.85 block stride, the plan's 8.2 blocks/s (#253)
+RUN_DUTY, RUN_SWING = 0.24, 42   # a short duty and a long reach: the long bounds of a chamois
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.08, RUN_DUTY), "fore_left": (0.45, RUN_DUTY), "fore_right": (0.55, RUN_DUTY)}
+RUN = 0.36   # seconds a gallop stride: near the plan's 8.2 blocks/s (#253) at 2.8 strides a second
 
 FEET = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
-EAR_BACK = 18
+EAR_BACK = 28   # pitch: the ear's tip back
 LATE = {"ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
 POSES = {}
 FIT = {"scale": 1.0}
@@ -84,16 +92,28 @@ def folded(front, hind):
     return right | right.mirrored()
 
 
-def make_poses(hind_hips, front_hips, centre, f):
-    """The poses for a body (offsets from rest), its positions scaled by f, the form's leg length
-    against the adult's. On head, neck and body +x lifts the nose; on a leg +x swings the foot
-    forward; on an ear +x tips its top back; on the tail -x lifts it."""
+def make_poses(size):
+    """The poses from a form's own measures (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x
+    swings the foot forward; on an ear +x tips its top back; on the tail -x lifts it."""
+    hip, front, back = size["leg"] - 1, size["front"], size["front"] + size["chest"][2] + size["rump"][2]
+    hind_hips, front_hips = (0, hip, back - 2), (0, hip, front + 2)
+    centre = (0, size["belly"] + 3, front + size["chest"][2])
+    f = size["leg"] / ADULT["leg"]   # the form's size against the adult's
     P = lambda x, y, z: pos(x * f, y * f, z * f)
-    ears_forward = Pose(ear_right=rot(-EAR_BACK), ear_left=rot(-EAR_BACK))
+    dip, graze_neck, graze_head = size["graze"]
+    ears_forward = Pose(ear_right=rot(-18), ear_left=rot(-18))
     alert = Pose(neck=rot(14), head=rot(-8), tail=rot(-20)) | ears_forward
     crouch = Pose(body=P(0, -1.5, 0), neck=rot(-8), head=rot(6)) | legs(P(0, 1.5, 0), P(0, 1.5, 0))
-    lying = Pose(body=P(0, -6, 0), neck=rot(-10), head=rot(4), tail=rot(10),
-                 ear_right=rot(EAR_BACK / 2), ear_left=rot(EAR_BACK / 2)) | folded(rot(-90) + P(0.5, -1, -4), rot(90) + P(-0.5, -1, 3))
+    # On the belly, all four legs straight forward along the ground: the forelegs under the chest with only the hooves
+    # looking out, the hind legs along the flanks.
+    down = size["belly"] - 0.3
+    lift = 1.2 - hip + down
+    neck, head = size["sleeping"]
+    lying = Pose(body=pos(0, -down, 0), neck=rot(neck - NECK_LIFT), head=rot(head - neck + NECK_LIFT), tail=rot(6),
+                 ear_right=rot(EAR_BACK / 2), ear_left=rot(EAR_BACK / 2)) | folded(
+        rot(90) + pos(-0.3, lift, hip - 4), rot(90) + pos(0.6, lift, 2))
+    # Front first, as all of them: the forelegs reach forward and the chest sinks, the rump still high.
+    lean = np.degrees(np.arcsin(0.45 * hip / (back - front - 4)))
     POSES.update({
         "alert": alert,
         "stamp_up": alert | Pose(front_leg_right=rot(22) + P(0, 1.5, 0)),
@@ -102,21 +122,21 @@ def make_poses(hind_hips, front_hips, centre, f):
         "air": Pose(body=rot(3, about=centre), neck=rot(-2), tail=rot(-30)) | legs(rot(-28), rot(22)),
         "reach": Pose(body=rot(-14, about=centre), neck=rot(8), head=rot(6), tail=rot(-25)) | legs(rot(30), rot(-25)),
         "land": Pose(body=rot(-12, about=front_hips), neck=rot(8), head=rot(4), tail=rot(-10)) | legs(rot(12), rot(-20)),
-        "grazing": Pose(body=rot(-8, about=hind_hips), neck=rot(-115) + P(0, 0, -2), head=rot(35), tail=rot(-5))
-                   | legs(rot(8) + P(0, 1.25, 0), rot(8)),
+        # The body leans forward about the hind hips and the neck turns down at the chest.
+        "grazing": Pose(body=rot(dip, about=hind_hips), neck=rot(graze_neck - dip - NECK_LIFT),
+                        head=rot(graze_head - graze_neck + NECK_LIFT), tail=rot(-dip)),
         "lying": lying,
-        "kneel": Pose(body=rot(-28, about=hind_hips), neck=rot(22), head=rot(6), tail=rot(-10)) | folded(rot(-60) + P(0, -1.25, -3), rot(28)),
-        "lying_awake": lying | Pose(neck=rot(4), head=rot(0)),
-        "stretch": Pose(body=rot(-10, about=hind_hips), neck=rot(14), head=rot(8), tail=rot(-35)) | folded(rot(28) + P(0, 1.5, 0), rot(10)),
+        "kneel": Pose(body=rot(-lean, about=hind_hips), neck=rot(6), head=rot(lean - 6), tail=rot(-lean / 2)) | folded(rot(55 + lean), rot(lean)),
+        "lying_awake": lying | Pose(neck=rot(4), head=rot(4)),
     })
 
 
-make_poses((0, 8, 5), (0, 8, -4), (0, 10, 1), 1.0)   # the adult's, for `measure --pose`; build() remakes them per form
+make_poses(ADULT)   # the adult's, for `measure --pose`; build() remakes them per form
 
 
 def build(form=None):
     """The main model (an adult in the summer coat), or the form "young" (the kid: small, leggy, a
-    large head, a short muzzle, horn buds, a paler fuzzy coat). Every model has the winter coat as
+    large head, a short muzzle, stubs of horns, a paler fuzzy coat). Every model has the winter coat as
     textures, with its mane along the back in the group coat_winter_mane."""
     mob = Model("alpine_chamois")
     size = BODY[form]
@@ -130,23 +150,20 @@ def build(form=None):
     body.add(Box("chest", size["chest"])).at((-chest_w // 2, belly, front))
     body.add(Box("rump", size["rump"])).at((-rump_w // 2, top - rump_h, front + chest_l))
     mane = body.add(Part("coat_winter_mane", pivot=(0, top, front + 1)))
-    mane.add(Box("coat_winter_mane", (0, 2, chest_l + rump_l - 2))).at((0, top, front + 1))
+    mane.add(Box("coat_winter_mane", (2, 2, chest_l + rump_l - 2))).at((-1, top - 1, front + 1))   # stands a texel out
 
-    neck_y = top - 2
-    neck = body.add(Part("neck", pivot=(0, top - 1, front + 1)))
-    neck.add(Box("neck", size["neck"])).at((-neck_w // 2, neck_y, front - 2))
+    # The neck and what it carries are set out level here; NECK_LIFT raises them, and the head turns back.
+    neck_y, neck_z = belly + (chest_h - neck_h + 1) // 2, front + 2 - size["reach"]
+    neck = body.add(Part("neck", pivot=(0, neck_y + neck_h // 2, front + 2), rotation=(NECK_LIFT, 0, 0)))
+    neck.add(Box("neck", size["neck"])).at((-neck_w // 2, neck_y, neck_z))
 
-    neck_top = neck_y + neck_h
-    head = neck.add(Part("head", pivot=(0, neck_top, front - 1)))
-    skull_y, skull_z = neck_top - 1, front - 4
+    head = neck.add(Part("head", pivot=(0, neck_y + 2, neck_z), rotation=(-NECK_LIFT, 0, 0)))
+    skull_y, skull_z = neck_y + size["skull_at"][0], neck_z + size["skull_at"][1]
     head.add(Box("skull", size["skull"])).at((-skull_w // 2, skull_y, skull_z))
     head.add(Box("muzzle", size["muzzle"])).at((-muzzle_w // 2, skull_y, skull_z - muzzle_l))
     skull_top = skull_y + skull_h
 
-    horn = head.add(Part("horn_right", pivot=(1, skull_top, skull_z + 1), rotation=(0, 0, -8)))
-    for i, (box_size, (x, y, z)) in enumerate(size["horns"], 1):
-        horn.add(Box(f"horn_{i}_right", box_size)).at((x, skull_top + y, skull_z + z))
-    head.add(mirror(horn))
+    head.add(mirror(head.add(horn(size["horns"], skull_top, skull_z + 1))))
 
     ear = head.add(Part("ear_right", rotation=(0, 0, -50)))
     ear_box = ear.add(Box("ear_right", (1, 3, 1))).at((1, skull_top - 1, skull_z + 3))
@@ -154,17 +171,16 @@ def build(form=None):
     head.add(mirror(ear))
 
     # Flush with the body's sides; the legs reach a texel into the chest and rump.
-    for name, z in (("front_leg", front + 1), ("hind_leg", back - 3)):
-        leg = Part(f"{name}_right", pivot=(2, leg_len - 1, z + 1))
-        leg.add(Box(f"{name}_right", (2, leg_len, 2))).at((1, 0, z))
-        body.add(leg)
+    for name, z in (("front", front + 1), ("hind", back - 3)):
+        leg = body.add(Part(f"{name}_leg_right", pivot=(2, leg_len - 1, z + 1)))
+        leg.add(Box(f"{name}_leg_right", (2, leg_len, 2))).at((1, 0, z))
         body.add(mirror(leg))
 
     tail = body.add(Part("tail", pivot=(0, top - 1, back)))
     tail.add(Box("tail", (2, 2, 1))).at((-1, top - 3, back))
 
     FIT["scale"] = leg_len / ADULT["leg"]
-    make_poses((0, leg_len - 1, back - 2), (0, leg_len - 1, front + 2), (0, belly + 3, front + chest_l), FIT["scale"])
+    make_poses(size)
     for animate in (walk, run, breathe, sway, gestures, alert, graze, sleep, leap):
         animate(mob)
 
@@ -176,51 +192,102 @@ def build(form=None):
     return mob
 
 
+def horn(segments, top, z):
+    """The right horn, its foot a texel inside the skull's top: a chain of parts, each turned back on the
+    upper front edge of the one below, so the outer curve runs on without a gap or a step."""
+    length, turn = segments[0]
+    root = Part("horn_right", pivot=(2, top, z), rotation=turn)
+    root.add(Box("horn_1_right", (1, length, 1))).at((1, top - 1, z))
+    parent, y = root, top - 1 + length
+    for i, (length, turn) in enumerate(segments[1:], 2):
+        part = parent.add(Part(f"horn_{i}_right", pivot=(2, y, z), rotation=turn))
+        part.add(Box(f"horn_{i}_right", (1, length, 1))).at((1, y, z))
+        parent, y = part, y + length
+    return root
+
+
+def take(anim, part, channel):
+    """A part's keyed curves x, y and z, taken out of the clip so that they can be keyed again."""
+    keys = sorted((float(t), tuple(v)) for (p, c, t), (v, _) in anim.keys.items() if (p, c) == (part, channel))
+    anim.keys = {k: v for k, v in anim.keys.items() if k[:2] != (part, channel)}
+    times, values = [t for t, _ in keys], np.array([v for _, v in keys], dtype=float)
+    return [Curve(lambda t, a=a: np.interp(t, times, values[:, a])) for a in range(3)]
+
+
+def calm_body(anim, rounds):
+    """gait.walk carries the body on the mean height of the legs, which jerks at every footfall. The body keeps only the
+    slow part, `rounds` swings a cycle; the legs take over the rest, so the feet stay where they were."""
+    x, y, z = take(anim, "body", "position")
+    t = np.linspace(0, anim.length, 241)
+    spectrum = np.fft.rfft(y(t)[:-1])
+    spectrum[rounds + 1:] = 0
+    slow = np.fft.irfft(spectrum, 240)
+    level = Curve(lambda s: np.interp(s, t, np.append(slow, slow[0])))
+    curve(anim, "body", "position", x=x, y=level, z=z)
+    for leg in FEET:
+        leg_x, leg_y, leg_z = take(anim, leg, "position")
+        curve(anim, leg, "position", x=leg_x, y=leg_y + y - level, z=leg_z)
+
+
 def walk(mob):
-    """A light four-beat walk; the head nods after each front footfall, ears and tail late."""
+    """A light four-beat walk; the head nods once a stride, ears and tail late."""
     anim = mob.animation("walk", 0.9, "loop")
     result = gait.walk(mob, anim, GAIT, swing=24, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
-    curve(anim, "neck", "rotation", x=wave(2, 0.45, -0.1))
-    curve(anim, "head", "rotation", x=wave(1.5, 0.45, -0.2), y=wave(2, 0.9, -0.05))
+    calm_body(anim, 2)
+    curve(anim, "neck", "rotation", x=-3 + wave(1.5, 0.9, -0.1))
+    curve(anim, "head", "rotation", x=3 + wave(-1, 0.9, -0.1))
     curve(anim, "tail", "rotation", z=wave(6, 0.9, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=wave(4, 0.45, -0.3))
+        curve(anim, ear, "rotation", x=wave(3, 0.9, -0.3))
     return result
 
 
 def run(mob):
-    """Fleeing uphill at a gallop in long bounds: head level, ears back, tail up."""
+    """Fleeing uphill at a gallop in long bounds: the body rocks once a stride and the neck turns against
+    it, so the head stays level; ears back, tail up."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.25, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / RUN + 0.1))))
-    curve(anim, "neck", "rotation", x=-10 + wave(3, RUN, -0.3))
-    curve(anim, "head", "rotation", x=6 + wave(3, RUN, -0.45))
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, lift=2 * FIT["scale"],
+                       body=gait.body_motion(pitch=wave(2.5, RUN, 0.1), heave=wave(0.35 * FIT["scale"], RUN, 0.35)))
+    calm_body(anim, 1)
+    curve(anim, "neck", "rotation", x=-16 + wave(-3.5, RUN, 0.1))
+    curve(anim, "head", "rotation", x=16 + wave(0.8, RUN, 0.1))
     curve(anim, "tail", "rotation", x=-40 + wave(8, RUN, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=EAR_BACK + wave(5, RUN, -0.2))
+        curve(anim, ear, "rotation", x=EAR_BACK + wave(4, RUN, -0.2))
     return result
 
 
 def breathe(mob):
     """The barrel widens and narrows, one breath in 1.5 s (smaller than the ibex's 1.75 s)."""
-    anim = mob.animation("breathe", 3.0, "loop")
+    anim = mob.animation("breathe", 1.5, "loop")
     own_scale(anim, "body", x=1.0125 + wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))
 
 
 def sway(mob):
     """Standing at ease: the head drifts a little to each side and nods, the ears a little late."""
     anim = mob.animation("sway", 6.0, "loop")
-    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(5, 6.0) + wave(1.25, 1.5, 0.3))
+    curve(anim, "head", "rotation", x=wave(1.5, 6.0, 0.1), y=wave(5, 6.0))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=wave(3, 3.0, 0.0))
+        curve(anim, ear, "rotation", x=wave(2, 6.0, 0.02))
+
+
+def flick(at, amount, length):
+    """One movement out and back: out in the first third, no rebound."""
+    return Curve(lambda t: amount * np.sin(np.pi * np.clip((np.asarray(t) - at) / length, 0, 1) ** 0.65) ** 2)
+
+
+def once(span, amount):
+    """One slow rise and fall over a loop section, still at both of its ends."""
+    return Curve(lambda t: amount * np.sin(np.pi * np.clip((np.asarray(t) - span[0]) / (span[1] - span[0]), 0, 1)) ** 2)
 
 
 def gestures(mob):
     """An ear flicks back; the short tail flicks to the side; the alarm whistle jerks the head up."""
     for side, sign in (("right", -1), ("left", 1)):
         anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
-        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, EAR_BACK), z=twitch(0.05, 10 * sign))
+        curve(anim, f"ear_{side}", "rotation", x=flick(0.03, EAR_BACK, 0.35), z=flick(0.03, 8 * sign, 0.35))
     anim = mob.animation("tail_swish", 0.6, "once")
-    curve(anim, "tail", "rotation", z=twitch(0.05, 22, length=0.5))
+    curve(anim, "tail", "rotation", z=flick(0.03, 22, 0.55))
     anim = mob.animation("whistle", 0.5, "once")
     t = Timeline(anim)
     t.at(0, REST).at(0.05, REST)
@@ -231,56 +298,52 @@ def gestures(mob):
 
 
 def alert(mob):
-    """Freezes: neck up, ears forward, tail up; two stamps of the right forefoot, still and listening
+    """Freezes: neck up, ears forward, tail up; one stamp of the right forefoot, still and listening
     (the loop section), relaxes."""
-    anim = mob.animation("alert", 3.6, "once")
+    anim = mob.animation("alert", 3.2, "once")
     t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"))
     t.at(0, REST).at(0.4, POSES["alert"], ease="out", lag=LATE)
     t.at(0.6, POSES["stamp_up"], ease="out").at(0.72, POSES["alert"], ease="in")
-    t.at(0.9, POSES["stamp_up"], ease="out").at(1.02, POSES["alert"], ease="in")
-    t.hold(until=2.8, lag={})
-    t.at(3.5, REST, ease="in_out", lag=LATE)
-    t.hold(until=3.6, lag={})
+    t.hold(until=2.4, lag={})
+    t.at(3.1, REST, ease="in_out", lag=LATE)
+    t.hold(until=3.2, lag={})
     t.write()
+
+
+GRAZE = (1.2, 2.6)    # the loop section: one tug at the grass
 
 
 def graze(mob):
-    """Head down to the grass; the loop section: tearing tugs, the neck sweeping slowly; up again."""
-    anim = mob.animation("graze", 6.0, "once")
-    t = Timeline(anim, planted=FEET, tolerance={"rotation": 0.1, "position": 0.01})
+    """Head down to the grass; the loop section: the head tugs once at the tuft; up again."""
+    anim = mob.animation("graze", 3.8, "once")
+    t = Timeline(anim, planted=FEET, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     t.at(0, REST).at(1.0, POSES["grazing"], lag=LATE)
-    t.hold(until=5.0, lag={})
-    t.at(5.9, REST, lag=LATE)
-    t.add("head", "rotation", x=between(wave(5, 0.6), 1.2, 4.8))
-    t.add("neck", "rotation", y=between(wave(5, 3.6, -1.2 / 3.6), 0.8, 5.2, fade=0.4))
+    t.hold(until=GRAZE[1] + 0.05, lag={})
+    t.at(3.7, REST, lag=LATE)
+    t.add("head", "rotation", x=once(GRAZE, 5))
     t.write()
 
 
-ASLEEP = (3.4, 9.4)   # the sleep's loop section: two slow breaths
+ASLEEP = (3.4, 6.4)   # the sleep's loop section: one slow breath
 
 
 def sleep(mob):
-    """Kneels on the forelegs, then lowers the rump; asleep with legs folded, slow breathing and an ear
-    twitch (the loop section); the head comes up, rump first, a stretch."""
-    anim = mob.animation("sleep", 15.0, "once")
+    """The chest goes down first with the forelegs reaching forward, then the rump, the head last. Asleep on the belly,
+    the chin on the ground: one slow breath (the loop section). The head comes up and looks to one side; up again rump
+    first, then the front (the card's hurry stretch)."""
+    anim = mob.animation("sleep", 10.2, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.9, POSES["kneel"], lag=LATE)
-    t.at(1.9, POSES["lying_awake"], lag=LATE)
-    t.hold(until=2.2, lag={})
+    t.at(1.8, POSES["lying_awake"], lag=LATE)
+    t.hold(until=2.1, lag={})
     t.at(3.1, POSES["lying"], lag=LATE)
-    t.hold(until=9.7, lag={})
-    t.at(10.6, POSES["lying_awake"], lag=LATE)
-    t.hold(until=11.2, lag={})
-    t.at(12.0, POSES["kneel"], lag=LATE)
-    t.at(12.8, REST, lag=LATE)
-    t.at(13.5, POSES["stretch"], lag=LATE)
-    t.hold(until=14.0, lag={})
-    t.at(14.6, REST, lag=LATE)
-    t.hold(until=15.0, lag={})
-    start = ASLEEP[0] - 0.3
-    breath = lambda s: 0.12 * (1 - np.cos(2 * np.pi * (s - start) / 3))
-    t.add("body", "position", y=between(breath, start, ASLEEP[1] + 0.3, fade=0.3))
-    t.add("ear_left", "rotation", x=twitch(ASLEEP[0] + 4.2, -14))
+    t.hold(until=ASLEEP[1] + 0.1, lag={})
+    t.at(7.5, POSES["lying_awake"], lag=LATE)
+    t.hold(until=8.4, lag={})
+    t.at(9.3, POSES["kneel"], lag=LATE)
+    t.at(10.1, REST, lag=LATE)
+    t.add("body", "position", y=once(ASLEEP, 0.2))
+    t.add("neck", "rotation", y=flick(7.2, 18, 1.4))
     t.write()
 
 

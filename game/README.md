@@ -8,7 +8,7 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
 | `objects/` | The procedural object library: trees, fallen trees and boulders as blocks with abstract roles, from a species definition, a seed and an age, and the review process that serves them as JSON. Plain Java, package `brutalvanilla.objects`; see [its README](objects/README.md) |
-| `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking (eyes shut while sleep holds), and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
+| `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking (eyes shut while sleep holds), a [drawing order](../docs/reference/java/kit.md#drawing-order) for faces in one plane, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
 | `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
 
 ## Build and test
@@ -25,7 +25,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew test
 | `./gradlew test` | JUnit: the player's timing (`anim`), the object library (`objects`), the bison's play data and the scene files (`lab`) |
 | `./gradlew :objects:reviewJar` | The object review process, `objects/build/libs/objects-0.1.0-review.jar` ([objects](objects/README.md)) |
 | `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison, and the review's (scenes, stage, records) |
-| `./gradlew :lab:runClientGameTest` | Renders the bison grazing, checks every mob's blink pair and the eyes awake, asleep and waking (also on the orca and the pipistrelle, which only the tests build), and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
+| `./gradlew :lab:runClientGameTest` | Renders the bison grazing, checks every form's drawing order and every mob's blink pair and the eyes awake, asleep and waking (also on the orca and the pipistrelle, which only the tests build), and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
 | `./gradlew :lab:runClient` | The game, straight into the lab's world with its review ([Review](#review)) |
 
 Build output stays in the ignored `build/` folders.
@@ -73,6 +73,20 @@ fly or climb gaits without gravity. They fade in like any other gait.
 On a trunk the climb gait is flat too, and `BodyTurn` turns the animal to it
 ([climbers](../docs/behaviour/working/climbers.md#on-the-bark)).
 Navigation in air and water remains the controller's responsibility.
+
+For the [forward strike trial](../docs/behaviour/working/threats.md#forward-strike-trial)
+the server selects the planned gait directly, including when another
+gait has the same speed. In the held gait byte a positive value keeps the
+usual hold, zero releases it and a negative value selects the same
+one-based clip index by absolute value and drives its phase by distance.
+A timed gait then uses its planned speed times the length of one cycle
+as its stride. Keep both sides on the same kit and animation library.
+
+The trial casts the usual eye ray in loaded, ticking chunks. If your game
+overrides `hasLineOfSight` to ignore particular players, return the same
+eligibility in `AnimatedMob.mayDefendAgainst(Player)`. This method
+defaults to true and can veto a player even after commitment. It should
+only check eligibility. The kit checks cover, creative and spectator mode.
 
 ## Body shape
 

@@ -1,14 +1,14 @@
 """The griffon vulture's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps (all existing, none new):
-  marmot_fur (8, 0 dark .. 7 sandy)      the plumage: sandy-buff body and coverts, dark flight feathers and tail
-  badger_white (5, cool grey .. cream)   the white down of the head and neck, the neck greyer (bare skin)
+  marmot_fur (8, 0 dark .. 7 sandy)      the plumage: sandy-buff body and coverts, dark flight feathers and tail; the iris
+  badger_white (5, cool grey .. cream)   the white down of the head and neck, the neck greyer (bare skin); the eyelids
   lynx_cream (5)                         the pale ruff round the neck's base
   boar_tusk (4)                          the pale horn bill
   badger_grey (7)                        the grey legs and feet, the cere, the eye and the claws
   red_deer_coat (7)                      the juvenile coat's darker rufous-brown plumage
 Light from the top left; tops lighter, bottoms and backs darker; one step darker where boxes meet;
-break_up everywhere, sides differ.
+the coat in calm clumps, the wings' feathers from hand-drawn maps.
 
 Positions: the body is tipped up and the wings folded at rest, so regions on the wings and tail are
 placed by the texel's place on its own face (p.fx, p.fy), which stays with the box when it moves.
@@ -16,19 +16,18 @@ placed by the texel's place on its own face (p.fx, p.fy), which stays with the b
 
 import numpy as np
 
-from brutalvanilla.texture import Sheet, break_up, ramp
+from brutalvanilla.texture import Sheet, ramp
 
 # Only the steps used, so the sheet keeps to 16 colours (check): step 0 of each list is the first named.
 FUR = ramp("marmot_fur")[1:7]          # marmot_fur 1..6
-WHITE = ramp("badger_white")[2:5]      # badger_white 2..4
+WHITE = ramp("badger_white")[1:5]      # badger_white 1..4
 RUFF = ramp("lynx_cream")[3:5]         # lynx_cream 3..4
 HORN = ramp("boar_tusk")[1:3]          # boar_tusk 1..2
-GREY = [ramp("badger_grey")[i] for i in (0, 3, 4)]   # dark claws and eye; mid grey; light grey
+GREY = [ramp("badger_grey")[i] for i in (0, 3)]      # dark claws and eye; mid grey
 RUFOUS = ramp("red_deer_coat")
 
 WINGS = ["wing_right", "wing_left"]
 HANDS = ["wing_tip_right", "wing_tip_left"]
-FINGERS = ["fingers_right", "fingers_left"]
 LEGS = ["leg_right", "leg_left"]
 FEET = ["foot_right", "foot_left"]
 
@@ -36,26 +35,80 @@ FEET = ["foot_right", "foot_left"]
 # about the hips (0, 6, 1).
 _a = np.radians(30)
 NECK_BASE = np.array([0.0, 6 + 4 * np.cos(_a) + 8 * np.sin(_a), 1 + 4 * np.sin(_a) - 8 * np.cos(_a)])
-RUFF_RADIUS = 3.6     # the ruff: torso texels this close to the neck's base
+RUFF_RADIUS = 3.0     # the ruff's down on the torso: texels this close to the neck's base
 
-# The skull's side (east/west face, 4 long x 4 high, the front column last): brow in row 0, the eye in row 1, front
-# column, continuing round the corner onto the front face (face grid in build.py); a grey brow above it.
+# The skull's side (east/west face, 5 long x 3 high, the front column last): the pupil in row 1, front column, going
+# round the corner onto the front face (face grid in build.py), the brown iris behind it, a grey brow above.
 EYE_SIDE = """
-    .. .. a0 a0
-    .. .. .. e0
+    .. .. .. a1 a1
+    .. .. a2 f5 e0
 """
 EYE_FRONT = """
-    a0
+    a1
     e0
 """
 SHUT_SIDE = """
-    .. .. a0 a0
-    .. .. .. a0
+    .. .. .. a1 a1
+    .. .. a2 a0 a0
 """
 SHUT_FRONT = """
-    a0
+    a1
     a0
 """
+
+# The wings' large faces, steps of FUR: a row per texel of the chord from the leading edge, a column per texel of the
+# span from the shoulder out. ABOVE is seen in flight, BELOW lies outside on the folded wing, its leading edge on top:
+# sandy coverts with paler tips, then the dark flight feathers.
+ARM_ABOVE = """
+    334433
+    444543
+    545444
+    454554
+    344543
+    324332
+    222312
+    121211
+"""
+HAND_ABOVE = """
+    332211
+    432110
+    322101
+    211010
+    110100
+    101010
+    010000
+"""
+ARM_BELOW = """
+    444334
+    455443
+    445454
+    344543
+    453434
+    233342
+    112221
+    101110
+"""
+HAND_BELOW = """
+    332211
+    432110
+    321101
+    211010
+    110100
+    101010
+    010000
+"""
+
+
+def drawn(p, rows):
+    """A map's step at each texel of a wing's large face, both wings alike (a face's row 0 is the trailing edge)."""
+    grid = np.array([[int(step) for step in row] for row in rows.split()])
+    right = np.char.endswith(p.cube.astype(str), "right")
+    return grid[(p.fh - 1 - p.fy).astype(int), np.where(right, p.fw - 1 - p.fx, p.fx).astype(int)]
+
+
+def calm(rule, shift=1.4, scale=2.5, seed=0):
+    """A rule in quiet clumps: the noise moves the borders between steps, no texel is scattered."""
+    return lambda p: np.floor(rule(p) + shift * (p.noise(scale, seed) - 0.5) + 0.5)
 
 
 def lit(p):
@@ -70,69 +123,63 @@ def ruff(p):
 
 
 def plumage(p, base=4.0):
-    """The sandy body: shaded by orientation and height, darker towards the belly, darker at joints."""
-    return base + lit(p) * 0.8 + (p.y - 12) / 6 - (p.joint < 1) * 1.0
+    """The sandy body: shaded by orientation and height; the breast, the box's underside tipped to the front, keeps its colour."""
+    return base + np.maximum(lit(p), -0.3) * 0.4 + np.minimum((p.y - 12) / 8, 0) + (p.noise(2.0, 5) - 0.5) * (2.2 + (p.ny < -0.5) * 1.8)
 
 
-def wing(p, light=4.4, dark=0.6):
-    """The wings by the texel's place on the spread wing: the large faces (up and down) run along the
-    span in fx and the chord in fy, row 0 the leading edge. Sandy coverts on the front half of the
-    inner wing, the dark flight feathers behind them, the hand dark."""
-    big = np.isin(p.face, ["up", "down"])
-    inner = np.isin(p.cube, WINGS)
-    coverts = inner & (~big | (p.fy < p.fh * 0.5 + 1.5 * p.noise(2, 3) - 0.7))
-    value = np.where(coverts, light, dark + 0.6 * inner)
-    return value + (p.ny > 0.5) * 0.6 - (p.joint < 1) * 1.0
+def wing(p):
+    """The wings: the maps on the two large faces, the thin edges in the step of the feathers beside them."""
+    shoulder = np.isin(p.cube, WINGS) & np.isin(p.face, ["east", "west"])
+    value = np.where(shoulder | (p.face == "north"), 3.0, 1.0)
+    for cubes, above, below in ((WINGS, ARM_ABOVE, ARM_BELOW), (HANDS, HAND_ABOVE, HAND_BELOW)):
+        for face, rows in (("up", above), ("down", below)):
+            here = np.isin(p.cube, cubes) & (p.face == face)
+            value[here] = drawn(p[here], rows)
+    return value
 
 
-def finger_gap(p):
-    """The finger plane: five separate primaries, 1 wide with 1-texel gaps across the chord, the
-    outer ones shorter, the middle ones longest; transparent elsewhere."""
-    row = p.fy                                   # across the chord, row 0 the leading edge
-    length = np.select([row == 0, row == 2, row == 4, row == 6], [3, 4, 4, 3], 0)   # symmetric across the chord, so both faces of the plane clear the same texels
-    out = np.where(p.face == "down", p.fw - 1 - p.fx, p.fx)   # along the span from the hand: the underside runs the other way (note 4)
-    return (row % 2 == 1) | (out >= length)
+def head(p, base):
+    """White down, greyer under the chin and on the nape."""
+    return base + lit(p) * 0.6 - (p.nz > 0.5) * 0.3
 
 
-def head(p, base=1.3):
-    """White down, a little greyer under the chin and where it meets the neck."""
-    return base + lit(p) * 0.6 - (p.joint < 1) * 0.7
-
-
-def neck(p, base=0.4):
+def neck(p, base):
     """The long neck: sparse white down over grey skin, greyer than the head."""
-    return base + (p.ny > 0.5) * 0.6 - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.8
+    return base + (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.8
+
+
+def cere(p):
+    """The beak's hind texel, on its top and sides."""
+    hind = {"up": p.fy == 0, "east": p.fx == 0, "west": p.fx == p.fw - 1}
+    return np.any([(p.face == face) & row for face, row in hind.items()], axis=0)
 
 
 def paint(model, blink=False, coat=None):
     sheet = Sheet(model.read())
     young = coat == "juvenile"
-    body_ramp = RUFOUS if young else FUR
-    sheet.shade(body_ramp, break_up(lambda p: plumage(p, 3.2 if young else 4.0)), cubes="torso")
-    # The ruff round the neck's base: pale cream (the young bird's brown, of long pointed feathers)
-    if young:
-        sheet.shade(FUR, break_up(lambda p: 2.6 + lit(p) * 0.6, shift=1.2), cubes="torso", where=ruff)
-    else:
-        sheet.shade(RUFF, break_up(lambda p: 0.6 + lit(p) * 0.6, shift=1.0), cubes="torso", where=ruff)
-    sheet.shade(body_ramp, break_up(lambda p: wing(p, 3.6 if young else 4.4, 1.2 if young else 0.6)), cubes=WINGS + HANDS)
-    sheet.shade(FUR, break_up(lambda p: 0.2 + (p.ny > 0.5) * 0.5 - (p.fx >= 2) * 0.4, shift=0.8), cubes=FINGERS)
-    sheet.clear(cubes=FINGERS, where=finger_gap)
+    fur = [RUFOUS[i] for i in (0, 1, 2, 2, 3, 4)] if young else FUR      # the young bird's plumage: rufous, a step darker
+    ruff_ramp = FUR if young else RUFF
+    sheet.shade(fur, calm(plumage), cubes="torso")
+    # The ruff: pale cream (the young bird's brown, of long pointed feathers), its down spread onto the chest round it
+    ruff_base = 3.0 if young else 0.6
+    sheet.shade(ruff_ramp, calm(lambda p: ruff_base + lit(p) * 0.5, shift=1.4, scale=1.5), cubes="ruff")
+    sheet.shade(ruff_ramp, calm(lambda p: ruff_base - 0.4 + lit(p) * 0.5), cubes="torso", where=ruff)
+    sheet.shade(fur, wing, cubes=WINGS + HANDS)
     # The tail: short and dark, a little lighter on top
-    sheet.shade(FUR, break_up(lambda p: 0.5 + (p.ny > 0.5) * 0.7 - (p.joint < 1) * 0.6, shift=0.8), cubes="tail")
-    sheet.shade(WHITE, break_up(lambda p: head(p, 0.6 if young else 1.3), shift=0.7), cubes="skull")
-    sheet.shade(WHITE, break_up(lambda p: neck(p, 0.2 if young else 0.4), shift=0.7), cubes="neck")
-    # Legs: grey, the thigh feathers sandy on the top rows; feet grey, claws dark on the front
-    sheet.shade(GREY, break_up(lambda p: 1.6 + lit(p) * 0.5, shift=0.6, speckle=0.03), cubes=LEGS)
-    sheet.shade(body_ramp, break_up(lambda p: plumage(p, 3.0)), cubes=LEGS, where=lambda p: (p.fy < 2) & (np.abs(p.ny) < 0.5))
-    sheet.shade(GREY, break_up(lambda p: 1.3 - (p.ny < -0.5) * 0.5, shift=0.6, speckle=0.03), cubes=FEET)
-    sheet.shade(GREY, 0, cubes=FEET, faces="north")       # the claws: uniform dark horn
-    # The bill: smooth pale horn, uniform as the animal's (the young bird's dark grey); underside darker;
-    # the grey cere where it meets the skull
-    bill = GREY if young else HORN
-    sheet.shade(bill, lambda p: (0 if young else 1) - (p.ny < -0.5), cubes="beak")
-    sheet.shade(bill, 0 if young else 1, cubes="hook")
-    sheet.shade(GREY, 1, cubes="beak", where=lambda p: (p.joint < 1) & (p.ny > -0.5))
-    eye = {"a": WHITE, "e": GREY}
+    sheet.shade(fur, calm(lambda p: 0.7 + (p.ny > 0.5) * 0.7, shift=1.0), cubes="tail")
+    sheet.shade(WHITE, calm(lambda p: head(p, 2.0 if young else 2.6), shift=0.8), cubes="skull")
+    sheet.shade(WHITE, calm(lambda p: neck(p, 0.9 if young else 1.4), shift=0.9, scale=2.0), cubes="neck")
+    # Legs: the thighs feathered, grey below; feet grey, claws dark on the front
+    sheet.shade(GREY, 1, cubes=LEGS + FEET)
+    sheet.shade(fur, calm(lambda p: 3.0 - (p.fy == 2) * 0.6), cubes=LEGS, where=lambda p: (p.fy < 3) & (np.abs(p.ny) < 0.5))
+    sheet.shade(GREY, 0, cubes=FEET, faces="north")
+    # The bill: smooth pale horn (the young bird's dark grey), its underside and the hook's tip darker; the grey cere
+    # where it meets the skull
+    bill, pale = (GREY, 0) if young else (HORN, 1)
+    sheet.shade(bill, lambda p: pale - (p.ny < -0.5), cubes="beak")
+    sheet.shade(bill, lambda p: pale - (p.ny < -0.5) - ((np.abs(p.ny) < 0.5) & (p.fy == 1)), cubes="hook")
+    sheet.shade(GREY, 1, cubes="beak", where=cere)
+    eye = {"a": WHITE, "e": GREY, "f": FUR}
     sheet.feature("skull", "east", SHUT_SIDE if blink else EYE_SIDE, eye, at=(0, 0), mirror=True)
     sheet.feature("skull", "north", SHUT_FRONT if blink else EYE_FRONT, eye, at=(0, 0), mirror=True)
     sheet.match_flush()

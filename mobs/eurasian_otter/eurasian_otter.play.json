@@ -2,7 +2,7 @@
   "format": 3,
   "id": "eurasian_otter",
   "size": {
-    "length": 1.45,
+    "length": 1.6,
     "height": 0.44,
     "width": 0.38
   },
@@ -18,7 +18,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -40,7 +41,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -62,7 +64,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -74,7 +77,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 3.0,
+      "length": 1.5,
       "loops": true,
       "parts": [
         "body",
@@ -98,7 +101,7 @@
     },
     "sniff": {
       "play": "gesture",
-      "length": 1.2,
+      "length": 1.0,
       "loops": false,
       "parts": [
         "head"
@@ -114,7 +117,7 @@
     },
     "lookout": {
       "play": "action",
-      "length": 4.9,
+      "length": 4.2,
       "loops": false,
       "parts": [
         "body",
@@ -123,7 +126,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -131,17 +135,18 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "loop": [
         0.8,
-        4.3
+        3.8
       ],
       "with": []
     },
     "eat_ground": {
       "play": "action",
-      "length": 3.6,
+      "length": 2.1,
       "loops": false,
       "parts": [
         "head",
@@ -151,8 +156,8 @@
         "head"
       ],
       "loop": [
-        0.7,
-        2.9
+        0.6,
+        1.6
       ],
       "with": [
         "walk",
@@ -160,13 +165,13 @@
         "swim"
       ],
       "marks": {
-        "sound": 1.75,
+        "sound": 0.85,
         "hit": 0.5
       }
     },
     "sleep": {
       "play": "action",
-      "length": 10.6,
+      "length": 8.4,
       "loops": false,
       "parts": [
         "body",
@@ -175,7 +180,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -184,16 +190,17 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
-        "tail"
+        "tail",
+        "tail_tip"
       ],
       "loop": [
         2.2,
-        6.2
+        4.2
       ],
       "with": [],
       "hurry": {
-        "from": 7.6,
-        "to": 8.5,
+        "from": 5.5,
+        "to": 6.5,
         "least": 0.5
       }
     }

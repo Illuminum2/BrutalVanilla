@@ -17,20 +17,20 @@ head = { along = 1.1, bottom = 2.4, top = 4.8, width = 0.5, length = 1.45 }   # 
 rump = { along = -0.65, bottom = 1.8, top = 2.55, width = 0.5, length = 0.5 }
 
 [animations]
-walk = "Slow lateral walk, the legs of one side swinging almost together, the neck pumping with each step"
-run = "Long-striding gallop, the neck pumping strongly, tail curled up"
+walk = "Slow lateral walk, the legs of one side swinging almost together, the neck going forward and back once a stride"
+run = "Long-striding gallop, the neck rocking once a stride, tail curled up"
 breathe = "The barrel widens and narrows slowly"
-sway = "The upper neck and head drift a little to each side and nod, the ears after them"
-browse = "Neck stretched up into a tree; tugs at the leaves, then chews (the loop); back down"
-drink = "Forelegs splay wide, the neck lowers in a long arc to sip (the loop); swings up fast"
-sleep = "Folds forelegs then hind legs, neck upright; curls the neck back and rests the head on the rump (the loop); rump up first, a stretch"
+sway = "The upper neck and head drift a little to each side, the ears after them"
+browse = "Neck stretched up into a tree; one tug at the leaves (the loop); back down"
+drink = "Forelegs splay wide, the neck lowers in one long line, one sip (the loop); swings up fast"
+sleep = "Folds forelegs then hind legs, neck upright; curls the neck back along the flank and rests the head beside the rump, one slow breath (the loop); rump up first, then the front"
 ear_flick = "An ear flicks"
-tail_swish = "The long tufted tail swings at flies"
+tail_swish = "The long tufted tail swings once at a fly"
 
 [play]
-browse = { loop = [1.4, 4.2], hit = { head = { top = 5.1 } }, claims = ["neck", "neck_upper", "head", "jaw"], marks = { sound = 2.2 } }
-drink = { loop = [3.0, 5.4], hit = { head = { bottom = 0, top = 2.7 } }, claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
-sleep = { loop = [6.0, 12.0], height = 1.25, hit = { rump = { bottom = 0.15, top = 0.95 } }, hurry = { from = 14.4, to = 17.6, least = 1.6 }, claims = ["body", "neck", "neck_upper", "head", "ear_right", "ear_left", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+browse = { loop = [1.4, 3.0], hit = { head = { top = 5.1 } }, claims = ["neck", "neck_upper", "head"], marks = { sound = 2.2 } }
+drink = { loop = [3.0, 4.6], hit = { head = { bottom = 0, top = 2.7 } }, claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
+sleep = { loop = [5.6, 8.6], height = 1.25, hit = { rump = { bottom = 0.15, top = 0.95 } }, hurry = { from = 11.0, to = 14.0, least = 1.6 }, claims = ["body", "neck", "neck_upper", "head", "ear_right", "ear_left", "tail", "tail_tuft", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [3, 8] }
 

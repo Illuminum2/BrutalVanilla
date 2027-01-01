@@ -17,6 +17,20 @@ SKIN = ramp("skunk_black")
 LEGS = [f"{end}_leg_{side}" for end in ("front", "hind") for side in ("right", "left")]
 
 
+def clumped(rule, scale=1.6, seed=3, share=0.32):
+    """The rule in calm clumps of fur two to six texels across: on every face a shade lighter on `share` of its
+    texels, a shade darker on as many, no dither; the rule's own steps get a wavy border."""
+    def painted(p):
+        value, clump = rule(p) + np.zeros(len(p.x)), p.noise(scale, seed)
+        value = np.floor(value + 0.5 + 0.8 * (p.noise(2.5, seed + 9) - 0.5))
+        for cube, face in set(zip(p.cube, p.face)):
+            on = (p.cube == cube) & (p.face == face)
+            low, high = np.quantile(clump[on], [share, 1 - share])
+            value[on] += (clump[on] > high) * 1.0 - (clump[on] < low)
+        return value
+    return painted
+
+
 def coat(p):
     base = 2.4 + (p.y - 3) / 5                  # darker towards the belly
     base += (p.ny > 0.5) * 0.8                  # tops
@@ -28,7 +42,7 @@ def coat(p):
 def belly(p):
     """The underside and the lowest row of the flanks: pale golden fur, fading up the sides."""
     under = p.ny < -0.5
-    low_flank = (abs(p.ny) < 0.5) & (p.y < 2) & np.isin(p.cube, ["torso", "skull"])
+    low_flank = (abs(p.ny) < 0.5) & (p.y < 2) & (p.cube == "torso")
     return np.where(under, 1.2 - (p.joint < 1) * 0.6, np.where(low_flank, 2.2, np.nan))
 
 
@@ -60,7 +74,8 @@ def nostrils(p):
 
 def eye_spot(p, blink):
     """The eye sits in a groove on the skull's side just above the bill, at its front texel; a
-    small pale spot just behind it. Shut, the eye is fur."""
+    small pale spot just behind it. Shut, the
+    eye is a lid: the coat, two steps darker than round it."""
     side = (abs(p.nx) > 0.5) & (p.y > 2) & (p.y < 3)
     eye = side & (p.z < -4)
     spot = side & (p.z > -4) & (p.z < -3)
@@ -76,16 +91,15 @@ def paint(model, blink=False, form=None):
     """Paint the texture; with blink=True the same with the eyes shut. form "young" softens the fur."""
     sheet = Sheet(model.read())
     young = form == "young"
-    sheet.shade(FUR, break_up(soft(coat) if young else coat, shift=1.0 if young else 1.5))
-    sheet.shade(BELLY, break_up(belly, shift=0.8))
-    sheet.shade(SKIN, break_up(bill, shift=0.8, speckle=0.04), cubes="bill")
+    sheet.shade(FUR, clumped(soft(coat) if young else coat))
+    sheet.shade(BELLY, clumped(belly))
+    sheet.shade(SKIN, clumped(bill, share=0.25), cubes="bill")
     sheet.shade(SKIN, nostrils, cubes="bill")
     sheet.shade(SKIN, break_up(feet, shift=0.8), cubes=LEGS)
-    sheet.shade(FUR, break_up(tail, shift=1.0), cubes="tail")
+    sheet.shade(FUR, clumped(tail), cubes="tail")
     eye, spot = (lambda p: eye_spot(p, blink)[0]), (lambda p: eye_spot(p, blink)[1])
-    if not blink:
-        sheet.shade(SKIN, 0, cubes="skull", where=eye)
-    sheet.shade(BELLY, 3, cubes="skull", where=spot)
+    sheet.shade(FUR if blink else SKIN, 0, cubes="skull", where=eye)
+    sheet.shade(BELLY, 1.6, cubes="skull", where=spot)
     sheet.match_flush()                         # all four feet share planes with the torso's sides and ends
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

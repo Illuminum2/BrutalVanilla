@@ -1,11 +1,12 @@
 """The addax's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: lynx_cream (5 shades, 0 dark .. 4 light) for the sandy-white summer coat; bear_fur
-(7 shades) for the brown forehead tuft, the X on the nose and the inner ears; panda_brown
+(7 shades) for the brown forehead tuft, the nose and the inner ears; panda_brown
 (4 shades) for horns, hooves, nose, eyes and the tail's tuft; squirrel_grey (7 shades) for the
 winter coat's grey-brown. The calf (form "young") is sand all over, without the face's markings.
-Light from the top left; tops lighter, bottoms and backs darker; a little darker towards the belly
-and down the legs; a shade darker where boxes meet. The horns carry a ridge on every second texel.
+Tops lighter, bottoms and backs darker; a little darker towards the belly and down the legs. The coat lies in calm clumps
+of three neighbouring tones that run on across the seams, so a leg and the flank it lies in are painted alike.
+The horns carry a ridge on every second texel.
 """
 
 import numpy as np
@@ -19,9 +20,10 @@ DARK = ramp("panda_brown")
 GREY = ramp("squirrel_grey")    # the winter coat: grey-brown, darker brown on head, neck and shoulders
 
 HORNS = [f"{piece}_{side}" for piece in ("horn", "horn_mid", "horn_tip") for side in ("right", "left")]
-LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+SHINS = ("front_shin_right", "front_shin_left", "hind_shin_right", "hind_shin_left")
+THIGHS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+LEGS = THIGHS + SHINS
 HOOF_TOP = 2      # the lowest 2 rows of each leg are hoof
-TUFT_ROWS = 2     # the tail's lowest rows are its black tuft
 
 # Skull front (6 x 6, row 0 at the top, under the horns): the muzzle covers rows 2..5 of the middle
 # four columns, so only the forehead and the cheeks show. The brown tuft on the forehead, the white
@@ -32,32 +34,27 @@ FACE = """
     c4 .. .. .. .. c4
     c4 .. .. .. .. c4
 """
-# Muzzle front (4 x 4): the end of the X, the dark nose pad and nostrils below it.
-NOSE = """
+# Muzzle top (4 x 4), from the skull to the nose: the white band crosses under the eyes and runs down
+# the edges, the brown nose between.
+BRIDGE = """
+    c4 c4 c4 c4
     c4 b3 b3 c4
-    b3 c4 c4 b3
-    d2 d1 d1 d2
-    d1 d0 d0 d1
+    b4 b3 b3 b4
+    b3 b3 b3 b3
 """
-
-
-def bridge(p):
-    """The muzzle's top, from the skull forward: the white band, then the brown X over the nose."""
-    front = (p.z - p.z.min()) / max(p.z.max() - p.z.min(), 1e-6)   # 0 at the nose end, 1 at the skull
-    row = np.minimum((front * 4).astype(int), 3)
-    outer = np.abs(p.x) > 1
-    brown = ((row == 0) & ~outer) | ((row == 1) & outer) | ((row == 2) & ~outer)
-    return np.where(p.ny > 0.3, np.where(brown, 2.6, np.nan), np.nan)
+# Muzzle front (4 x 4): the brown nose, the dark nose pad and nostrils, the white lips.
+NOSE = """
+    b3 b2 b2 b3
+    d2 d1 d1 d2
+    c4 d0 d0 c4
+    c3 c4 c4 c3
+"""
 
 
 def crown(p):
     """The tuft carries on over the skull's top between the horns: its front half, the middle four columns."""
     front = (p.z - p.z.min()) / max(p.z.max() - p.z.min(), 1e-6)
     return np.where((p.ny > 0.3) & (front < 0.5) & (np.abs(p.x) < 2), 3.4 - front * 1.6 + (p.ny > 0.8) * 0.3, np.nan)
-
-
-def bridge_white(p):
-    return np.where(p.ny > 0.3, 4.0, np.nan)
 
 
 # The calf's muzzle front (4 x 3): no X yet, the nose pad and nostrils.
@@ -72,35 +69,37 @@ EYE_RIGHT = """
     d0 d2 ..
     c4 c4 ..
 """
+# Shut: the lid in the coat's own colour, a step darker, over the lash line.
 SHUT_RIGHT = """
-    b3 b3 ..
+    {lid} {lid} ..
     b2 b2 ..
     c4 c4 ..
 """
+LID = {(None, None): "s1", ("young", None): "s1", (None, "winter"): "g1", ("young", "winter"): "g3"}
+
+
+def clumps(rule, spread=0.65, scale=1.7, seed=0):
+    """A rule for Sheet.shade that paints `rule` in calm clumps: about half of the texels at its own step, the rest a
+    step lighter or darker in patches some texels across, uneven and without single dots."""
+    def clumped(p):
+        value = np.asarray(rule(p), dtype=np.float64)
+        return np.floor(value + 0.5 + np.clip((p.noise(scale, seed) - 0.5) / 0.17 * spread, -1, 1))
+    return clumped
 
 
 def coat(p):
-    base = 3.1
-    base += (p.ny > 0.5) * 0.3                       # tops
-    base -= (p.ny < -0.5) * 1.3                      # bottoms
-    base -= (np.abs(p.nx) > 0.5) * 0.2               # sides
-    base -= (p.nz > 0.5) * 0.5                       # backs
-    base += np.clip((p.y - 13) / 10, -0.6, 0.4)      # a little lighter up the back, darker to the belly
-    legs = np.isin(p.cube, LEGS)
-    base -= legs * np.clip((8 - p.y) / 8, 0, 1) * 0.6   # legs a little darker towards the hooves
-    base -= ((p.joint < 1) & ~(legs & (p.y > 7))) * 0.7
-    base -= np.char.startswith(p.cube.astype(str), "ear") * 0.4
-    return np.clip(base, 0.8, 3.5)                   # inside the ramp, so break_up still varies
+    base = 3.2
+    base += (p.ny > 0.5) * 0.5                       # tops
+    base -= (p.ny < -0.5) * 0.7                      # bottoms
+    base -= (p.nz > 0.5) * 0.3                       # backs
+    base += np.clip((p.y - 13) / 12, -0.5, 0.3)      # a little lighter up the back, darker to the belly
+    base -= np.isin(p.cube, LEGS) * np.clip((8 - p.y) / 10, 0, 1) * 0.5   # legs a little darker towards the hooves
+    return np.clip(base, 1.6, 3.7)
 
 
 def ear_inside(p):
     """The ear's front face is its inside: brown in the middle, pale at the rim."""
     return np.where((p.nz < -0.5) & (p.fx > 0) & (p.fx < p.fw - 1), 3.0, np.nan)
-
-
-def neck_shade(p):
-    """Under the head, the top of the neck a step darker (the head shades it)."""
-    return np.where(p.y > 19, -0.5, 0.0)
 
 
 def horn(p):
@@ -115,7 +114,7 @@ def hoof(p):
 
 
 def tail_tuft(p):
-    return np.where(p.fy >= p.fh - TUFT_ROWS, 0.6 + (p.nz > 0.5) * 0.4, np.nan)
+    return 0.7 + (p.ny > 0.5) * 0.6
 
 
 def side_template(sheet, cube, grid, at_row):
@@ -130,30 +129,38 @@ def side_template(sheet, cube, grid, at_row):
     return grid, (0 if first else width - cols, at_row)
 
 
-FRONT_CUBES = ("neck", "neck_upper", "skull", "muzzle", "ear_right", "ear_left")
-SANDY_TO = -3.5   # z: the chest is sandy in front of this at mid height, further back over the shoulders, with a ragged border
+FRONT_CUBES = ("neck", "skull", "muzzle", "ear_right", "ear_left")
+SHOULDER = -1.5   # z: the sandy or, in winter, brown front reaches back to here at mid height, further over the withers
+
+
+def in_front(p):
+    """Head, neck and shoulders, with a ragged border across the chest that runs back over the withers; the forelegs
+    carry it on only where they lie in the chest."""
+    border = SHOULDER + 5 * (p.noise(2.2, 21) - 0.5) + (p.y - 13) * 0.35
+    return np.isin(p.cube, FRONT_CUBES) | ((p.cube != "tail") & (p.z < border) & (p.y > 8 + 2.5 * (p.noise(2, 5) - 0.5)))
 
 
 def sandy(p):
-    """Head, neck and the front of the chest a warmer sand, still light; the same shading as the coat,
-    moved onto the sand ramp (4 shades), its border with the white body broken by clumped noise."""
-    front = np.isin(p.cube, FRONT_CUBES) | ((p.cube == "chest") & (p.z + 4 * p.noise(2, 21) < SANDY_TO + 2 + (p.y - 13) * 0.4))
-    return np.where(front, np.clip(coat(p) * 0.85 - 0.4, 0.4, 2.7), np.nan)
+    """Head, neck and shoulders a warmer sand, still light: the coat's shading on the sand ramp (4 shades)."""
+    return np.where(in_front(p), np.clip(coat(p) * 0.8 - 0.6, 1.0, 2.4), np.nan)
 
 
-WHITE_FROM = 2.5   # z: in winter the hindquarters behind this stay white, with a ragged border
+WHITE_FROM = 4.0   # z: in winter the hindquarters behind this stay white, with a ragged border
+BESIDE_LEGS = 0.0  # z: in winter the chest's sides are brown down to the belly in front of this
+KNEES = 5.3        # y: the calf's winter coat runs down its legs to here
 
 
 def winter(p, young=False):
-    """Grey-brown over the body, darker brown on head, neck and shoulders; legs and the hindquarters
-    stay white (nan: left as painted). The calf's is a lighter grey-sand all over but the legs."""
-    legs = np.isin(p.cube, LEGS)
-    base = coat(p) * 1.1 + 0.4
+    """Grey-brown over the body, darker brown on head, neck and shoulders; legs, belly line and hindquarters stay white
+    (nan: left as painted), but for the top of the forelegs and the chest beside
+    them, brown as far down as they swing past each other. The calf's is a lighter grey-brown all over, down its legs to the knees and hocks."""
+    base, ragged = coat(p) * 1.1 + 0.2, 2.5 * (p.noise(2, 5) - 0.5)
     if young:
-        return np.where(legs, np.nan, np.clip(base + 1.2, 2.2, 5.6))
-    front = np.isin(p.cube, FRONT_CUBES) | ((p.cube == "chest") & (p.z + 4 * p.noise(2, 21) < SANDY_TO + 2 + (p.y - 13) * 0.4))
-    rump = p.z + 3 * p.noise(2.5, 33) > WHITE_FROM + 1.5
-    return np.where(legs | rump | (p.cube == "tail"), np.nan, np.clip(base - front * 1.3, 0.6, 4.6))
+        return np.where(p.y > KNEES + ragged, np.clip(base + 0.8, 2.2, 4.8), np.nan)
+    foreleg = np.char.startswith(p.cube.astype(str), "front_leg")
+    beside = (p.cube == "chest") & (p.z < BESIDE_LEGS) & (p.ny > -0.5)
+    white = (p.y < np.where(foreleg, 5.5 + 0.5 * ragged, np.where(beside, 0, 8.5 + ragged))) | (p.z > WHITE_FROM + 4 * (p.noise(2.5, 33) - 0.5)) | (p.cube == "tail")
+    return np.where(white & ~np.isin(p.cube, FRONT_CUBES), np.nan, np.clip(base - in_front(p) * 1.3, 0.8, 4.0))
 
 
 def paint(model, blink=False, form=None, coat=None):
@@ -162,31 +169,28 @@ def paint(model, blink=False, form=None, coat=None):
     sheet = Sheet(model.read())
     have = set(sheet.texels.cube.tolist())       # the calf has no horns
     young = form == "young"
-    neck = lambda p: neck_shade(p) * np.char.startswith(p.cube.astype(str), "neck")
     if young:
-        sheet.shade(SAND, break_up(lambda p: np.clip(globals()["coat"](p) * 0.85 - 0.4, 0.3, 2.6) + neck(p),
-                                   shift=0.9, scale=3, speckle=0.04))
+        sheet.shade(SAND, clumps(lambda p: np.clip(globals()["coat"](p) * 0.8 - 0.6, 1.0, 2.4)))
     else:
-        sheet.shade(COAT, break_up(lambda p: globals()["coat"](p) + neck(p), shift=1.0, scale=4, speckle=0.04))
-        sheet.shade(SAND, break_up(lambda p: sandy(p) + neck(p), shift=0.9, scale=3, speckle=0.04))
+        sheet.shade(COAT, clumps(lambda p: globals()["coat"](p)))
+        sheet.shade(SAND, clumps(sandy))
     if coat == "winter":
-        sheet.shade(GREY, break_up(lambda p: winter(p, young) + neck(p), shift=1.0, scale=3, speckle=0.04))
-    sheet.shade(BROWN, break_up(ear_inside, shift=0.5, speckle=0.0), cubes=["ear_right", "ear_left"])
+        sheet.shade(GREY, clumps(lambda p: winter(p, young), spread=0.9))
+    sheet.shade(BROWN, ear_inside, cubes=["ear_right", "ear_left"])
     horns = [c for c in HORNS if c in have]
     if horns:
         sheet.shade(DARK, break_up(horn, shift=0.2, speckle=0.02), cubes=horns)
-    sheet.shade(DARK, break_up(hoof, shift=0.5, speckle=0.02), cubes=list(LEGS))
-    sheet.shade(DARK, break_up(tail_tuft, shift=0.4, speckle=0.0), cubes="tail")
-    ramps = {"b": BROWN, "c": COAT, "d": DARK, "s": SAND}
+    sheet.shade(DARK, break_up(hoof, shift=0.5, speckle=0.02), cubes=list(SHINS))
+    sheet.shade(DARK, clumps(tail_tuft, scale=1.8), cubes="tuft")
+    ramps = {"b": BROWN, "c": COAT, "d": DARK, "g": GREY, "s": SAND}
     if young:
         sheet.feature("muzzle", "north", NOSE_YOUNG, ramps)
     else:
-        sheet.shade(COAT, bridge_white, cubes="muzzle", faces="up")
-        sheet.shade(BROWN, break_up(bridge, shift=0.3, speckle=0.0), cubes="muzzle", faces="up")
         sheet.shade(BROWN, break_up(crown, shift=0.5, speckle=0.0), cubes="skull", faces="up")
         sheet.feature("skull", "north", FACE, ramps)
+        sheet.feature("muzzle", "up", BRIDGE, ramps)
         sheet.feature("muzzle", "north", NOSE, ramps)
-    grid, at = side_template(sheet, "skull", SHUT_RIGHT if blink else EYE_RIGHT, 1)
+    grid, at = side_template(sheet, "skull", SHUT_RIGHT.format(lid=LID[form, coat]) if blink else EYE_RIGHT, 1)
     sheet.feature("skull", "east", grid, ramps, at=at, mirror=True)
     sheet.match_flush()
     if sheet.warnings:

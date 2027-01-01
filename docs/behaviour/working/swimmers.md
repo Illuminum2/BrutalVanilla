@@ -67,7 +67,10 @@ height of its own. `tools/body_heights.py` measures how low the head comes
 over the loop of the clip its `feed` plays, `tools/lab_species.py` writes it
 into the species (`BodyShape.grubbing`), and `SwimDriver` holds the feet
 where that mouth, scaled to a young one, is a pixel inside the bed. An
-animal whose head comes no lower than its feet lies on the bed. In open
+animal whose head comes no lower than its feet lies on the bed. As it
+settles to feed, the last steps down stay at the game's minimum movement
+of 0.003 blocks per tick until less than that remains. Otherwise the game
+can stop a hatchling while its beak is still above the food. In open
 water with no bed within a block (an otter among fish) it eats where it
 came to its food; one that snaps in a clip with no loop has no such height
 (`SwimFoodGameTest`).

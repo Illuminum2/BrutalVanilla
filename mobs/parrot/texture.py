@@ -11,8 +11,9 @@ Ramps:
 Light from the top left; tops lighter, bottoms and backs darker; one step darker where boxes meet;
 break_up everywhere, sides differ.
 
-Positions: the body is tipped up and the wings folded at rest, so the wing and tail are painted by
-the texel's place on its own box (p.fx, p.fy), which stays with the box when it moves.
+Positions: the body is tipped up and the wings folded at rest, so the wing is painted from the
+hand-drawn map WING, looked up along the tipped body's own line (on_wing): red shoulder, yellow band,
+blue flight feathers.
 """
 
 import numpy as np
@@ -28,32 +29,38 @@ GREEN = ramp("parrot_green")
 GREY = ramp("badger_grey")
 
 WINGS = ["wing_right", "wing_left"]
-LEGS = ["leg_right", "leg_left"]
+SHANKS = ["leg_right", "leg_left"]
+FEET = ["foot_right", "foot_left"]
 CREST = ["crest"]
 
 # The skull's side (east face, 4 long x 4 high, the front column last; feature(mirror=True) puts the
-# same on the west face): the bare white face over the front two columns, rows 1-3, the dark eye in
-# its front column at row 1 (face grid in build.py). Blinking: the white eyelid over the eye.
+# same on the west face): the bare white face from the bill to behind the dark eye, the red cheek
+# feathers closing under it. Blinking: the lid, two steps darker than the bare skin round it.
 FACE_SIDE = """
     .. .. .. ..
-    .. w2 w3 e0
+    .. w2 e0 w3
     .. w2 w3 w3
-    .. .. w2 w2
+    .. .. .. w2
 """
-SHUT_SIDE = """
-    .. .. .. ..
-    .. w2 w3 w2
-    .. w2 w3 w3
-    .. .. w2 w2
-"""
-# The skull's front (north face, 4 wide x 4 high): the bare face round the corners, the bill below
-# in the middle two columns, rows 2-3 (hidden behind it).
+SHUT_SIDE = FACE_SIDE.replace("e0", "w1")
+# The skull's front (north face): the bare face round the corners, either side of the bill.
 FACE_FRONT = """
     .. .. .. ..
     w3 .. .. w3
     w3 .. .. w3
     w2 .. .. w2
 """
+# The wing (span from the shoulder left to right, chord from the leading edge down): r the shoulder, y the
+# coverts, b the flight feathers, each a step of that region's ramp. Drawn as a macaw's: the bands run
+# slanting, so they show in order along the folded wing and as leading edge, bar and trailing edge spread.
+WING = """
+    r3 r4 r3 y1 b3 b2
+    r3 r3 y1 y2 b2 b2
+    r3 y1 y2 b3 b2 b1
+    b3 b3 b2 b3 b2 b1
+"""
+WING_BANDS = np.array([[cell[0] for cell in row.split()] for row in WING.strip().splitlines()])
+WING_STEPS = np.array([[int(cell[1]) for cell in row.split()] for row in WING.strip().splitlines()])
 
 
 def within(rule, lo, hi):
@@ -67,28 +74,34 @@ def lit(p):
     return (p.ny > 0.5) * 1.0 - (p.ny < -0.5) * 1.0 - (np.abs(p.nx) > 0.5) * 0.3 - (p.nz > 0.5) * 0.7
 
 
+def feathers(p):
+    """Clumps of a few texels, a tone up or down."""
+    return (p.noise(2.0, seed=7) - 0.5) * 3.0
+
+
 def plumage(p):
     """The scarlet body and head: the midtone, shaded by orientation, darker at the joints."""
-    return 3.3 + lit(p) - (p.joint < 1) * 1.0
+    return 3.3 + lit(p) - (p.joint < 1) * 1.0 + feathers(p)
 
 
-def rump(p):
-    """The pale blue rump: the torso's back end, where the tail starts."""
-    return (p.nz > 0.5) | (p.ny < -0.5) & (p.z > 2.5)
+def rump(p, perch):
+    """The blue rump: the torso's back end and the lower half of its back, the middle columns further up."""
+    along = down_body(p, perch)
+    along = along - along.min()
+    return (p.nz > 0.5) & (along > np.where(np.abs(p.x) < 1, 3, 4))
 
 
-def wing_band(p):
-    """Which band of the spread wing a texel is in, on its large faces (span along fx from the
-    shoulder, chord along fy, row 0 the leading edge): 0 red shoulder, 1 yellow coverts, 2 blue
-    flight feathers. The outer half of the span is all flight feathers."""
-    big = np.isin(p.face, ["up", "down"])
-    down = p.face == "down"                          # the outer face when folded: it runs tip to shoulder, trailing to leading edge
-    edge = np.where(down, p.fh - 1 - p.fy, p.fy)
-    span = np.where(down, p.fw - 1 - p.fx, p.fx)
-    band = np.where(edge < 1, 0, np.where(edge < 2, 1, 2))
-    band = np.where(span >= 4, 2, band)
-    band = np.where(span < 1, 0, band)               # the shoulder, 1 of it inside the body
-    return np.where(big, band, 2)                    # the edges: the flight feathers' blue
+def down_body(p, perch):
+    """How far along the tipped body's line a texel lies, from the shoulder towards the tail."""
+    return p.z * np.cos(np.radians(perch)) - p.y * np.sin(np.radians(perch))
+
+
+def on_wing(p, perch, grid):
+    """The cell of a WING grid each texel of the folded wings lies in: the span runs down the tipped
+    body's line from the shoulder, the chord across it."""
+    span, chord = down_body(p, perch), down_body(p, perch - 90) * -1
+    cell = lambda along, count: np.clip(np.floor(along - along.min() + 0.01), 0, count - 1).astype(int)
+    return grid[cell(chord, grid.shape[0]), cell(span, grid.shape[1])]
 
 
 # The coats (the card's [coats]): which ramp each region takes, with a step added to the main coat's
@@ -109,63 +122,46 @@ COATS = {
     "cyan": {**MAIN, "body": (BLUE, 0.3), "head": (BLUE, 0.3), "shoulder": (BLUE, 0.3), "coverts": (BLUE, 0.3),
              "tail": (BLUE, 0), "upper": (BLACK, -1.4), "hook": (BLACK, -1.4)},
     "grey": {**MAIN, "body": (GREY, 0), "rump": (GREY, -0.5), "head": (YELLOW, -1.6), "shoulder": (GREY, 0),
-             "coverts": (WHITE, -0.5), "flights": (GREY, -0.6), "tail": (GREY, -0.8), "tip": (GREY, -0.8),
+             "coverts": (WHITE, 1), "flights": (GREY, -0.6), "tail": (GREY, -0.8), "tip": (GREY, -0.8),
              "upper": (WHITE, -1.0), "lower": (WHITE, -2.0), "hook": (WHITE, -1.0), "hook_tip": (WHITE, -2.0), "face": None},
 }
-# The face of the coats without the bare white face: indigo a yellow eye ring; grey an orange cheek
-# under the eye on the yellow head (cockatiel).
+# The face of the coats without the bare white face: indigo a yellow eye ring and a yellow strip at the
+# lower bill; grey an orange cheek under the eye on the yellow head (cockatiel).
 RING_SIDE = """
     .. .. .. ..
-    .. .. y2 e0
-    .. .. .. y2
+    .. y1 e0 ..
     .. .. .. ..
+    .. .. .. y1
 """
-RING_SHUT = """
-    .. .. .. ..
-    .. .. y2 y2
-    .. .. .. y2
-    .. .. .. ..
-"""
+RING_SHUT = RING_SIDE.replace("e0", "b1")
 CHEEK_SIDE = """
     .. .. .. ..
-    .. .. .. e0
-    .. .. o5 o4
+    .. .. e0 ..
+    .. o5 o4 ..
     .. .. .. ..
 """
-CHEEK_SHUT = """
-    .. .. .. ..
-    .. .. .. y2
-    .. .. o5 o4
-    .. .. .. ..
-"""
+CHEEK_SHUT = CHEEK_SIDE.replace("e0", "y0")
 
 
 def chest(p):
     """The torso's underside and front: the blue-and-yellow macaw's yellow breast and belly."""
-    return ((p.ny < -0.5) | (p.nz < -0.5)) & (p.z < 2.5)
+    return ((p.ny < -0.5) | (p.nz < -0.5)) & (p.z < 2.5) & (p.y < 8)
 
 
-def paint(model, blink=False, coat=None):
+def paint(model, perch, blink=False, coat=None):
     c = COATS[coat]
     tone = lambda key, rule: (c[key][0], lambda p: rule(p) + c[key][1])
     sheet = Sheet(model.read())
     ramp_, rule = tone("body", plumage)
     sheet.shade(ramp_, within(break_up(rule), 1, 4), cubes="torso")
-    ramp_, rule = tone("head", plumage)
-    sheet.shade(ramp_, within(break_up(rule), 1, 4), cubes="skull")
+    ramp_, rule = tone("head", lambda p: 3.3 + lit(p))
+    sheet.shade(ramp_, within(break_up(lambda p: rule(p) + feathers(p), speckle=0), 1, 4), cubes="skull")
     ramp_, rule = tone("rump", lambda p: 3.0 + lit(p) - (p.joint < 1))
-    sheet.shade(ramp_, within(break_up(rule), 1, 4), cubes="torso", where=rump)
+    sheet.shade(ramp_, within(break_up(rule), 1, 4), cubes="torso", where=lambda p: rump(p, perch))
 
-    band = wing_band
-    ramp_, rule = tone("shoulder", lambda p: 3.0 + lit(p) * 0.5 - (p.joint < 1))
-    sheet.shade(ramp_, within(break_up(rule), 1, 4), cubes=WINGS, where=lambda p: band(p) == 0)
-    ramp_, rule = tone("coverts", lambda p: 1.5 + lit(p) * 0.5)
-    if c["coverts"][0] is YELLOW:
-        sheet.shade(ramp_, break_up(rule, shift=1.0), cubes=WINGS, where=lambda p: band(p) == 1)
-    else:
-        sheet.shade(ramp_, within(break_up(lambda p: rule(p) + 1.5, shift=1.0), 1, 4), cubes=WINGS, where=lambda p: band(p) == 1)
-    ramp_, rule = tone("flights", lambda p: 2.4 + lit(p) * 0.5 - (np.where(p.face == "down", p.fx == 0, p.fx >= p.fw - 1)) * 0.8)
-    sheet.shade(ramp_, within(break_up(rule), 1, 4), cubes=WINGS, where=lambda p: band(p) == 2)
+    for letter, key in (("r", "shoulder"), ("y", "coverts"), ("b", "flights")):
+        ramp_, rule = tone(key, lambda p: on_wing(p, perch, WING_STEPS))
+        sheet.shade(ramp_, rule, cubes=WINGS, where=lambda p: on_wing(p, perch, WING_BANDS) == letter)
 
     # The tail: scarlet, blue over its last three texels (the long feathers' blue tips)
     tip = lambda p: p.z > 8.5
@@ -174,20 +170,19 @@ def paint(model, blink=False, coat=None):
     ramp_, rule = tone("tip", lambda p: 2.8 + lit(p) * 0.5)
     sheet.shade(ramp_, within(break_up(rule, shift=1.0), 1, 4), cubes="tail", where=tip)
 
-    # The bill: pale horn above, the black lower mandible on its bottom row and underside; the
-    # hook's tip dark at the bottom front. Smooth horn: a small shift and no speckle.
+    # The bill: pale horn above, a step darker where it meets the face, the lower mandible's bottom row and
+    # underside black; the hook pale, its tip black. Smooth horn, no speckle.
     lower = lambda p: (p.face == "down") | ((p.face != "up") & (p.fy == p.fh - 1))
-    ramp_, rule = tone("upper", lambda p: 2.4 + (p.ny > 0.5) * 0.6 - (p.joint < 1) * 0.8)
-    sheet.shade(ramp_, within(break_up(rule, shift=0.6, speckle=0), 2, 3), cubes="bill")
+    ramp_, rule = tone("upper", lambda p: 2.0 + (p.ny > 0.5) * 1.0)
+    sheet.shade(ramp_, rule, cubes="bill")
     sheet.shade(c["lower"][0], 1 + c["lower"][1], cubes="bill", where=lower)
-    # The hook: pale horn, its tip (the bottom row) dark
-    ramp_, rule = tone("hook", lambda p: 2.5 + (p.ny > 0.5) * 0.6)
-    sheet.shade(ramp_, within(break_up(rule, shift=0.6, speckle=0), 2, 3), cubes="hook")
+    ramp_, rule = tone("hook", lambda p: 3.0 - (p.fy >= 1) * (p.ny < 0.5) * 1.0)
+    sheet.shade(ramp_, rule, cubes="hook")
     sheet.shade(c["hook_tip"][0], 1 + c["hook_tip"][1], cubes="hook", where=lower)
 
-    # Legs: dark grey scaled skin, the toes one step lighter at the bottom row
-    sheet.shade(BLACK, within(break_up(lambda p: 0.6 + (p.fy >= p.fh - 1) * 0.6 - (p.joint < 1), shift=0.6, speckle=0.03), 0, 1),
-                cubes=LEGS)
+    # Legs: dark grey scaled skin, the feet a step lighter
+    sheet.shade(BLACK, 0, cubes=SHANKS)
+    sheet.shade(BLACK, within(break_up(lambda p: 1.0 - (p.ny < 0) * 1.0, shift=0.6, speckle=0.03), 0, 1), cubes=FEET)
 
     # The cockatiel's crest (a part of the grey coat only; painted yellow in every texture)
     sheet.shade(YELLOW, break_up(lambda p: 1.3 + (p.fy < 1) * 0.6, shift=0.6), cubes=CREST)
@@ -196,15 +191,15 @@ def paint(model, blink=False, coat=None):
         sheet.shade(RED, within(break_up(lambda p: 3.0 + lit(p) * 0.5, shift=0.8), 2, 4), cubes="skull",
                     where=lambda p: ((p.face == "north") & (p.fy < 1)) | ((p.face == "up") & (p.z < p.z.min() + 1)))
     if coat == "cyan":        # yellow below, a green crown, a black throat
-        sheet.shade(YELLOW, within(break_up(lambda p: 1.4 + lit(p) * 0.5, shift=1.0), 1, 2), cubes="torso", where=chest)
-        sheet.shade(GREEN, within(break_up(lambda p: 3.0, shift=0.8), 2, 4), cubes="skull", where=lambda p: p.face == "up")
+        sheet.shade(YELLOW, within(break_up(lambda p: 1.5 + lit(p) * 0.4 + feathers(p) * 0.7, shift=1.0), 0, 2), cubes="torso", where=chest)
+        sheet.shade(GREEN, within(break_up(lambda p: 3.0 + feathers(p), shift=0.8), 2, 4), cubes="skull", where=lambda p: p.face == "up")
         sheet.shade(BLACK, 1, cubes="skull", where=lambda p: p.face == "down")
 
     if c["face"] is WHITE:
         sheet.feature("skull", "east", SHUT_SIDE if blink else FACE_SIDE, {"w": WHITE, "e": BLACK}, at=(0, 0), mirror=True)
         sheet.feature("skull", "north", FACE_FRONT, {"w": WHITE}, at=(0, 0), mirror=True)
     elif coat == "indigo":
-        sheet.feature("skull", "east", RING_SHUT if blink else RING_SIDE, {"y": YELLOW, "e": BLACK}, at=(0, 0), mirror=True)
+        sheet.feature("skull", "east", RING_SHUT if blink else RING_SIDE, {"y": YELLOW, "b": BLUE, "e": BLACK}, at=(0, 0), mirror=True)
     else:
         sheet.feature("skull", "east", CHEEK_SHUT if blink else CHEEK_SIDE, {"y": YELLOW, "o": RED, "e": BLACK},
                       at=(0, 0), mirror=True)

@@ -16,7 +16,7 @@ What the idea leaves open, or the real animal does differently:
 - Reindeer eat lichen, grass, sedges and in summer willow and birch leaves; they are not meat-eaters, so the idea's `eat_ground` is made as `graze`. Cratering, the hoof scrape through the snow, is `dig`: one front hoof paws the ground several times, nose down, then the muzzle goes into the hole.
 - The trot is their travelling gait on migrations, faster and steadier than the walk; it is made as `trot`.
 - Run is the flight of the herd: a gallop with the head forward, the tail up. The mod's AI decides when (a player near and not sneaking, a hit, a herd mate running).
-- Sleep: down front end first onto folded forelegs, then the hind end, legs tucked under; asleep with the head resting low or chin on the ground; gets up hind end first, then a shake.
+- Sleep: down front end first onto folded forelegs, then the hind end, legs tucked under; asleep with the chin on the ground; gets up hind end first, then the forelegs.
 - Antlers are bone and never move on their own. Blinking is a texture swap (`reindeer_blink`). The knee clicks of a walking reindeer are a sound, not an animation.
 
 ## Forms and coats
@@ -36,13 +36,13 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving slowly | four legs; `body` bob and slight roll; `neck` and `head` nod; `ear_left`, `ear_right`, `tail` follow |
 | `trot` | travelling, hurrying | four legs in diagonal pairs; `body` bobs twice a cycle; `neck` and `head` nod a little |
 | `run` | fleeing | four legs in a gallop; `body` stretches and gathers; `neck` and `head` low and forward; `tail` up; ears back |
-| `breathe` | always (ambient) | `body` widens and narrows, one breath in about 2 s |
-| `sway` | always (ambient) | `head` drifts a little to each side and nods |
-| `ear_flick` | at random, every 3 to 10 s | one ear flicks back and out |
-| `tail_swish` | at random, every 4 to 12 s | `tail` flicks up and to the side |
-| `graze` | standing or walking on grass or snow, at random | `neck` and `head` down; a pull every second with chewing (the loop); up again |
-| `dig` | on snow, before grazing | `neck` and `head` down; `front_leg_right` paws the ground back several times (the loop); muzzle into the hole; back to rest |
-| `sleep` | night, or resting | down onto the folded forelegs, then the hind end; `neck` and `head` low; slow breathing (the loop); hind end up first, forelegs, a shake |
+| `breathe` | always (ambient) | `body` widens and narrows, one breath in 1.75 s |
+| `sway` | always (ambient) | `head` drifts a little to each side |
+| `ear_flick` | at random, every 3 to 10 s | one ear flicks back |
+| `tail_swish` | at random, every 4 to 12 s | `tail` flicks to one side |
+| `graze` | standing or walking on grass or snow, at random | `neck` and `head` down; one pull of the head (the loop); up again |
+| `dig` | on snow, before grazing | `neck` and `head` down; `front_leg_right` paws the ground back once (the loop); muzzle into the hole; back to rest |
+| `sleep` | night, or resting | down onto the folded forelegs, then the hind end; the chin on the ground; one slow breath (the loop); head up, hind end up first, then the forelegs |
 
 ## Gait
 
@@ -61,13 +61,14 @@ With the step: the neck and head nod after each front footfall, the body rolls s
 
 Gallop (`run`), a transverse gallop as galloping reindeer use: the fore
 feet land in the same order as the hind ones, left then right. Each foot
-is down 28 % of the stride and the legs swing 30 degrees each way, so the
-stride is 3.25 blocks and the clip travels the plan's 9.1 blocks/s at 2.8
-strides a second (#253):
+is down 22 % of the stride and the legs swing 33 degrees each way, so the
+stride is 4.4 blocks and the clip travels the plan's 9.1 blocks/s at 2.05
+strides a second (#253). Knees and hocks bend while a foot is in the air, and
+the neck turns against the body, so the head stays level:
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.28 |
-| `hind_leg_right` | 0.10 | 0.28 |
-| `front_leg_left` | 0.35 | 0.28 |
-| `front_leg_right` | 0.45 | 0.28 |
+| `hind_leg_left` | 0.00 | 0.22 |
+| `hind_leg_right` | 0.10 | 0.22 |
+| `front_leg_left` | 0.40 | 0.22 |
+| `front_leg_right` | 0.50 | 0.22 |

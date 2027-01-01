@@ -35,7 +35,7 @@ What the idea leaves open, or what the real animal does differently:
 | `run` | fleeing, chasing, the charge's rush | four legs in a gallop; `body` heave; `head` low; `skirt_right`, `skirt_left` flare out and flap |
 | `breathe` | standing | `body` swells and settles; the skirts with it |
 | `sway` | standing | `head` drifts and nods; `beard` after it |
-| `graze` | standing on grass, at random | `head` down to the ground, `neck` (a filler hidden in the chest) after it, chewing nods, up again |
+| `graze` | standing on grass, at random | `head` down to the ground, `neck` (a filler hidden in the chest) after it, one slow tug, up again |
 | `sleep` | night, resting | legs fold, `body` down onto the chest, `head` low; slow breathing; up hind end first |
 | `warn` | player close to the herd | `head` rubs down a `front_leg_right`, lowers; `front_leg_left` paws |
 | `attack` | the hit, in reach | `head` dips, drives forward on the `neck` and hooks up; over standing or a gait |

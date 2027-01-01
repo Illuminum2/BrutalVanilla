@@ -58,7 +58,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 6.0,
+      "length": 3.0,
       "loops": true,
       "parts": [
         "body",
@@ -69,7 +69,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 6.8,
+      "length": 3.6,
       "loops": false,
       "parts": [
         "body",
@@ -86,7 +86,7 @@
       ],
       "loop": [
         1.1,
-        5.9
+        2.4
       ],
       "with": [
         "walk",
@@ -94,7 +94,7 @@
         "fly"
       ],
       "marks": {
-        "sound": 3.25
+        "sound": 1.7
       }
     },
     "attack": {
@@ -149,7 +149,7 @@
     },
     "fly": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.4,
       "loops": true,
       "parts": [
         "foot_left",
@@ -173,7 +173,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 15.0,
+      "length": 10.6,
       "loops": false,
       "parts": [
         "body",
@@ -202,16 +202,16 @@
         "foot_left"
       ],
       "loop": [
-        4.6,
-        10.6
+        3.2,
+        6.2
       ],
       "with": [],
       "hurry": {
-        "from": 12.4,
-        "to": 13.95,
+        "from": 8.0,
+        "to": 9.55,
         "least": 0.5
       },
-      "height": 0.9
+      "height": 1.5
     }
   }
 }

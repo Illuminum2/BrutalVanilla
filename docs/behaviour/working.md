@@ -37,6 +37,29 @@ files alone and follow the repository's review rules.
    Show them [the scenes](../../game/README.md#review) of that kind only:
    `python3 tools/lab.py scenes --kind behaviour --mob <id>`.
 
+### Try the reference animals
+
+After [setup](../setup.md), use Java 25 with the Python environment
+active. Start at the repository root. The first run uses the ordinary
+routine. The second runs the same animal with movement and defence
+trials enabled in a new server process.
+
+```sh
+python3 tools/behaviour_check.py check african_bush_elephant
+python3 tools/behaviour_check.py check red_squirrel
+(cd game && ./gradlew :lab:test :lab:runGameTest -PgtFilter='*african_bush_elephant_game_test*')
+(cd game && BV_MOVEMENT=trial BV_DEFENCE=trial ./gradlew :lab:runGameTest -PgtFilter='*african_bush_elephant_game_test*')
+(cd game && BV_MOVEMENT=trial BV_DEFENCE=trial ./gradlew :lab:runGameTest -PgtFilter='*red_squirrel_game_test*')
+```
+
+Look for a required test count and no failures. The
+[elephant plan](../../mobs/african_bush_elephant/behaviour.toml) binds
+the measured grazing reach. The [squirrel plan](../../mobs/red_squirrel/behaviour.toml)
+adds a short crossing between supports. Compare [movement and feeding](working/movement.md),
+[climbing](working/climbers.md) and [defence](working/threats.md#forward-strike-trial).
+The [migration guide](../../.agents/skills/mob-behaviour-migration/SKILL.md)
+covers ownership, the evidence for each action and independent review.
+
 ### Run chosen GameTests
 
 A class with a `@GameTest` runs by itself; no list needs an entry. A test's
@@ -88,6 +111,7 @@ leaving poses come from play data. Drive rates are provisional.
 | Page | Covers |
 |---|---|
 | [Owners and the player](working/owner-and-player.md) | tempt with an item, owner, shoulder, greet, ride, carry a chest, dye |
+| [Ground movement trial](working/movement.md) | opt-in fields, host settings, progress, contact, branch crossings and replay |
 | [Feeding](working/feeding.md) | food, places and the lab's marks, food in water and shallows, several feeds, rests and wanders |
 | [Home, rest and time of day](working/home-rest-and-time.md) | home and range, rest and waking, time of day |
 | [Ground, water and changing mode](working/ground-and-water.md) | walkable ground, running tires, cross water, change mode |

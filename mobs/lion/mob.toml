@@ -16,27 +16,27 @@ tools = "build.py with a coding agent"
 head = { along = 0.8, bottom = 0.5, top = 1.2, width = 0.5, length = 1.05 }
 
 [animations]
+climb = "Along a tree trunk, up or head first down, flat on the bark: one leg after the other reaches ahead and grips"
+scramble = "Up a tree trunk from danger in bounds: both forelegs, then both hind legs, the ears back"
 walk = "Slow four-beat cat walk, head low and level, the mane bouncing a little late"
 run = "A rotary gallop in short bursts for chasing and fleeing: head low, ears back, the tail streaming"
 breathe = "The body widens and settles slowly; the mane rocks with it"
 sway = "The heavy head drifts a little to each side and nods, the mane late"
 ear_flick = "A round ear flicks back"
 tail_swish = "The tufted tail tip swishes to one side and back"
-roar = "Head lowered and pushed forward, the belly heaving, the jaw opening wide in pulsing grunts"
+roar = "Head lowered and pushed forward, the belly heaving, the jaw opening wide in one long grunt (the loop)"
 attack = "A short rush, rising on the hind legs, both forepaws striking down, a bite with the jaw open"
-eat_ground = "Crouched over the kill, tearing with sideways tugs of the head and chewing (the loop)"
+eat_ground = "Crouched over the kill, one tearing tug of the head (the loop)"
 stalk = "Low and slow towards prey: bent legs, the head below the shoulders, placed steps with pauses"
-pounce = "The end of a stalk: a crouch with the hind end treading (the loop), a short rush and a leap with the front paws reaching, landing on them"
-sleep = "Lies down on the belly, rolls onto its side with the legs out; sleeps breathing slowly (the loop); rolls back, gets up, stretches the forelegs with a wide yawn"
-climb = "Along a tree trunk, up or head first down, flat on the bark: one leg after the other reaches ahead and grips"
-scramble = "Up a tree trunk from danger in bounds: both forelegs, then both hind legs, the ears back"
+pounce = "The end of a stalk: a crouch with a wiggle of the hind end (the loop), a short rush and a leap with the front paws reaching, landing on them"
+sleep = "Lies down on its belly, the chin on the forepaws; sleeps breathing slowly (the loop); wakes, yawns, gets up, stretches the forelegs"
 
 [play]
-roar = { loop = [0.5, 3.0], hit = { head = { bottom = 0.35, top = 1.1 } }, claims = ["head", "jaw"], marks = { sound = 0.55 } }
+roar = { loop = [0.5, 1.7], hit = { head = { bottom = 0.35, top = 1.1 } }, claims = ["head", "jaw"], marks = { sound = 0.55 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.52 } }
-pounce = { loop = [0.6, 1.8], hit = { head = { bottom = 0.3, top = 1 } }, claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
-eat_ground = { loop = [1.0, 3.8], hit = { head = { bottom = 0, top = 0.75 } }, claims = ["head"], marks = { sound = 1.25 } }
-sleep = { loop = [4.0, 10.0], height = 1, hit = { head = { bottom = 0.15, top = 0.85 } }, hurry = { from = 12.2, to = 13.8, least = 1.2 }, claims = ["body", "head", "jaw", "mane", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+pounce = { loop = [0.65, 1.25], hit = { head = { bottom = 0.3, top = 1 } }, claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
+eat_ground = { loop = [0.9, 1.9], hit = { head = { bottom = 0, top = 0.75 } }, claims = ["head"], marks = { sound = 1.25 } }
+sleep = { loop = [3.8, 6.8], height = 1, hit = { head = { bottom = 0.15, top = 0.85 } }, hurry = { from = 9.0, to = 11.1, least = 1.2 }, claims = ["body", "head", "jaw", "mane", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

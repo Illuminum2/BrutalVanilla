@@ -54,7 +54,7 @@ What the idea leaves open:
 | `pounce` | the end of a rush | crouch, the hind legs push, forelegs reach forward and down; `tail` swings for balance; ears back |
 | `attack` | the hit | a forepaw swipes down, then `head` bites forward with `jaw` open; ears flat |
 | `eat_ground` | eating a kill | lies down, forepaws forward; `head` tears and tilts, `jaw` works (the loop); gets up |
-| `sleep` | resting | lies down and rolls onto its side; slow breathing, an ear or tail twitch (the loop); wakes, yawns with the `jaw`, stretches, gets up |
+| `sleep` | resting | lies down on its belly, the chin on the forepaws; slow breathing (the loop); wakes, yawns with the `jaw`, gets up, stretches |
 | `rub` | marking its range | leans in; `body` and `head` slide along the trunk and back (the loop), `head` tilted, ears back |
 | `roar` | warning, calling | `head` forward and down, `jaw` wide; `body` heaves; ears back |
 | `scratch` | marking its range | rises on the hind legs, forelegs high on the trunk; forelegs rake down in turns (the loop); `tail` sways for balance; drops back |
@@ -70,10 +70,9 @@ What the idea leaves open:
   footfall order is from cats in general, not checked on a tiger). The
   game sets its own speeds. The phases and duty factor below are an
   estimate for a slow cat walk, not measured on a tiger.
-- The `run` gallop: hind feet down at 0.00 and 0.10, fore feet at 0.45
-  (right) and 0.57 (left), each down 25 % of the cycle, swing 30; 2.384
-  blocks per 0.28 s (8.5 blocks per second, the plan speed; re-timed in
-  #253).
+- The `run` gallop: hind feet down at 0.00 and 0.08, fore feet at 0.42
+  (right) and 0.52 (left), each down 22 % of the cycle, swing 38; 3.38
+  blocks per 0.4 s (8.5 blocks per second, the plan speed).
 - Swimming: the four legs paddle as before, 0.63 s a cycle, played by
   time. At the plan's 1.7 blocks/s the paddling feet push back past the
   body as fast as the game moves it (#253).

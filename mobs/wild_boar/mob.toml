@@ -18,25 +18,25 @@ run = "Flight: a gallop rocking from hind to front feet, head level, tail straig
 charge = "Head low, bristles up, tail up, a fast trot; the game moves it"
 breathe = "The barrel widens and settles, one breath in 2 s"
 sway = "The low head drifts a little to each side and nods"
-graze = "Snout in the ground, pushing forward in short shoves (the loop), front legs braced; up again"
+graze = "Snout in the ground, pushing forward in one shove (the loop), front legs braced; up again"
 attack = "The tusks dip under the target and rip up and to the side; over standing or any gait"
-sleep = "Down on its knees, then it flops over onto its side; asleep with slow breathing, an ear flick and legs twitching in a dream (the loop); lifts the head, sits up on the front legs, gets up and shakes itself"
-wallow = "Rolling in mud: on its side, over towards the back, rubbing shoulder and neck with the legs kicking (the loop); then up and a shake"
+sleep = "Down on its knees, then onto its belly, the chin on the ground; asleep with one slow breath (the loop); lifts the head, sits up on the front legs, gets up and shakes itself"
+wallow = "Rolling in mud: on its side, over towards the back, rubbing shoulder and neck in one rock with the legs kicking (the loop); then up and a shake"
 ear_flick = "An ear flicks back and out"
-tail_swish = "The thin tail flicks to one side and the other"
-sniff = "The snout lifts and works the air in quick small nods"
+tail_swish = "The thin tail flicks to one side"
+sniff = "The snout lifts, works the air and sinks again"
 
 [play]
-graze = { loop = [0.7, 2.7], claims = ["head"], marks = { sound = 0.85 } }
+graze = { loop = [0.7, 1.9], claims = ["head"], marks = { sound = 0.85 } }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.34 } }
-sleep = { loop = [2.8, 8.8], height = 0.7, hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
-wallow = { loop = [3.0, 5.4], height = 0.85, hurry = { from = 5.55, to = 7.65, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.8, 6.8], height = 0.65, hurry = { from = 8.4, to = 11.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [3.4, 4.8], height = 0.85, hurry = { from = 4.95, to = 7.05, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 sniff = { every = [6, 20] }
 
 [forms]
-female = "The sow: no tusks showing, a lighter head on a slimmer neck, no heavy shoulders or high withers, a low thin ridge; about nine tenths of the boar's length and height and four fifths of its width"
+female = "The sow: no tusks showing, a lighter head on a slimmer neck, no heavy shoulders or high withers, a low ridge; about nine tenths of the boar's length and height and four fifths of its width"
 old = "The old boar: long tusks curving up and back, a grizzled snout, heavy shoulders a texel higher"
 
 [coats]

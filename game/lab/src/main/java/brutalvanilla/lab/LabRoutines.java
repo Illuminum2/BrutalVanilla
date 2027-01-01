@@ -1,5 +1,6 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimalRoutines;
 import brutalvanilla.kit.ClimbRoutine;
 import brutalvanilla.kit.FlightDriver;
@@ -26,9 +27,14 @@ final class LabRoutines {
 	}
 
 	static LabRoutine.Factory ground(GroundPlan plan) {
-		var lab = AnimalRoutines.ground(WORLD, plan);
-		var game = AnimalRoutines.ground(GAME, plan);
-		return (animal, seed) -> (animal.isInGame() ? game : lab).create(animal, seed);
+		return new Ground(AnimalRoutines.ground(WORLD, plan), AnimalRoutines.ground(GAME, plan));
+	}
+
+	record Ground(AnimalRoutine.Factory lab, AnimalRoutine.Factory game) implements LabRoutine.Factory {
+		@Override
+		public AnimalRoutine create(LabAnimal animal, long seed) {
+			return (animal.isInGame() ? game : lab).create(animal, seed);
+		}
 	}
 
 	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed,

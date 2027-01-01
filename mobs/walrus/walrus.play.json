@@ -31,6 +31,8 @@
       "claims": [
         "body",
         "body_rear",
+        "front_flipper_left",
+        "front_flipper_right",
         "front_leg_left",
         "front_leg_right",
         "hind_flipper_left",
@@ -42,7 +44,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.44,
+      "length": 0.58,
       "loops": true,
       "parts": [
         "body",
@@ -50,11 +52,14 @@
         "front_leg_right",
         "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
         "body",
         "body_rear",
+        "front_flipper_left",
+        "front_flipper_right",
         "front_leg_left",
         "front_leg_right",
         "hind_flipper_left",
@@ -62,7 +67,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.565
+      "stride": 0.712
     },
     "swim": {
       "play": "gait",
@@ -71,6 +76,8 @@
       "parts": [
         "body",
         "body_rear",
+        "front_flipper_left",
+        "front_flipper_right",
         "front_leg_left",
         "front_leg_right",
         "head",
@@ -82,6 +89,8 @@
       "claims": [
         "body",
         "body_rear",
+        "front_flipper_left",
+        "front_flipper_right",
         "front_leg_left",
         "front_leg_right",
         "hind_flipper_left",
@@ -92,14 +101,14 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 6.0,
+      "length": 3.0,
       "loops": true,
       "parts": [
         "body",
         "body_rear",
         "front_leg_left",
         "front_leg_right",
-        "head"
+        "neck"
       ],
       "anchor": "body"
     },
@@ -114,7 +123,7 @@
     },
     "sniff": {
       "play": "gesture",
-      "length": 1.2,
+      "length": 1.0,
       "loops": false,
       "parts": [
         "head",
@@ -136,9 +145,11 @@
       "loops": false,
       "parts": [
         "head",
-        "jaw"
+        "jaw",
+        "neck"
       ],
       "claims": [
+        "neck",
         "head",
         "jaw"
       ],
@@ -150,11 +161,20 @@
         "walk",
         "run",
         "swim"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 1.15,
+          "bottom": 0,
+          "top": 1.0,
+          "width": 0.9,
+          "length": 1
+        }
+      }
     },
     "sleep": {
       "play": "action",
-      "length": 16.0,
+      "length": 11.0,
       "loops": false,
       "parts": [
         "body",
@@ -162,11 +182,13 @@
         "front_leg_right",
         "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
         "body",
         "body_rear",
+        "neck",
         "head",
         "jaw",
         "front_leg_right",
@@ -177,16 +199,16 @@
         "hind_flipper_left"
       ],
       "loop": [
-        3.5,
-        9.5
+        3.0,
+        7.0
       ],
       "with": [],
       "marks": {
-        "sound": 3.5
+        "sound": 3.0
       },
       "hurry": {
-        "from": 11.5,
-        "to": 14.0,
+        "from": 8.4,
+        "to": 10.8,
         "least": 1.0
       },
       "height": 0.95,
@@ -211,10 +233,12 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "jaw"
+        "jaw",
+        "neck"
       ],
       "claims": [
         "body",
+        "neck",
         "head",
         "jaw"
       ],
@@ -246,9 +270,11 @@
         "front_leg_right",
         "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
+        "neck",
         "head"
       ],
       "with": [],
@@ -267,11 +293,13 @@
         "front_leg_right",
         "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
         "body",
         "body_rear",
+        "neck",
         "head",
         "front_leg_right",
         "front_leg_left"
@@ -280,7 +308,7 @@
     },
     "scratch": {
       "play": "action",
-      "length": 3.4,
+      "length": 3.0,
       "loops": false,
       "parts": [
         "body",
@@ -288,17 +316,19 @@
         "front_leg_right",
         "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
         "body",
+        "neck",
         "head",
         "front_leg_right",
         "front_leg_left"
       ],
       "loop": [
         1.0,
-        2.4
+        2.0
       ],
       "with": [],
       "hit": {
@@ -322,9 +352,11 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "jaw"
+        "jaw",
+        "neck"
       ],
       "claims": [
+        "neck",
         "head",
         "jaw"
       ],

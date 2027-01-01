@@ -101,6 +101,92 @@ takes its last steps to prey or a kill. On land a swimmer goes straight to its w
 path round such ground; with no way round it stays ashore. The animal
 gives up beyond `beyond`.
 
+### Forward strike trial
+
+The server reads `brutalvanilla.defence` once at startup. Its default,
+`legacy`, keeps the behaviour above. With `observe` the same behaviour
+runs and a second calculation predicts a heading, speed and time to
+contact without steering or making choices. With `trial` an adult form
+with a measured [forward strike](../plan-format/behaviours.md#behavioursname)
+uses the following approach on land. The African bush elephant stops to
+strike and the woolly rhinoceros strikes on the run. The white rhinoceros
+keeps its usual charge in every mode.
+
+The same warning and response rules choose a defence. Against another
+mob the animal keeps its target and any bluff decision while finding
+a way. It can plan while getting up. Movement waits for the hurried
+action to end and the standing box to fit. Each leg and eye ray needs
+loaded terrain where entities are ticking. The animal checks each step
+and looks as far as the front edge of its intended stop. It checks again
+when the target moves or braking would leave little time. An obstacle
+can prompt a short detour. If the target has moved since the detour was
+chosen, the animal checks again at the first turn for a clear approach
+to the last sighting. The level admits up to eight detour searches per
+tick. The animal can keep going to its last sighting for up to five
+seconds.
+
+On those approaches the elephant slows and plants its feet before
+striking. The animal allows for extra sliding on ice and waits for a
+step up or down to finish before committing to a run. The woolly
+rhinoceros commits to a distance, can steer a little more and holds
+its bearing for the last two ticks before contact.
+
+A player can break off the trial approach by leaving sight, including
+between decisions. The charge checks the next command and the ground
+ahead of its head and feet, including room to coast. It rejects a turn
+over 15 degrees in a tick, counting movement and facing together. Five
+grounded ticks below 0.012 blocks per tick end an obstructed run. A
+one-block ledge has until the next ordinary path decision, at most ten
+ticks of stalling. An upward path still needs a safe heading before a
+jump. These conservative limits can cost the animal a strike, especially
+on a slope or just after knockback. A rejected approach spends the
+opportunity for this alert. A fresh player response needs the plan's
+quiet period with no threat or alarm. The [ground movement trial](movement.md)
+is independent.
+
+Against a player the ordinary response drives the charge, decides
+whether to bluff and sets the strike and recovery times. It checks
+that the corridor is ticking before using the usual direct route or
+trying a path around an obstacle. A player behind the animal when
+the strike would begin costs it that chance. It still brakes and
+recovers on schedule. A second threat can draw its attention, but the
+strike is lost for the remainder of that response. The original player
+must still be a valid threat, visible and within
+ordinary reach at the action's `hit` mark and again at the end of
+that tick. Missing at the mark spends the attempt, even if the player
+returns or the attacker lands a tick later. If the player's damage
+protection would expire between the two checks the blow is withheld.
+
+For both kinds of target the server waits for both bodies to finish
+the tick of the mark. It checks the floor again under the attacker,
+even if it just landed. A player teleport changes the connection's
+teleport counter. For a moving attacker, the tick must start where the
+previous sample ended. A server teleport resets that starting position.
+A push during the tick can still carry the animal across a target.
+A displacement over two blocks by either body cancels contact.
+
+The trial treats paired tusks as one front. At commitment the animal
+aims down by at most one block for a short target and allows up to one
+block of ground height difference. A last-moment change of height can
+leave that front. The server follows body yaw through the shortest turn
+and uses the measured front at each end of the tick. A hit needs actual
+overlap during that motion. A solid in the path from shoulder to tip
+before or at first touch blocks the strike, even if the animal then
+turns clear. An overlap at the start counts immediately. A wall behind
+that target or a later obstruction cannot undo it.
+
+The calculation assumes straight travel between the two recorded
+positions and a linear change in the front's dimensions. A turn is
+checked in smaller intervals. An unresolved graze can cost the animal
+a hit. A contact calls the usual attack once. An interruption
+loses the attempt. A save keeps the usual drives and held loops. Loading
+starts a fresh decision.
+
+Set `brutalvanilla.defence.trace=true` to log `DEFENCE|` events. Tracing
+defaults to off. The equivalent environment variables are `BV_DEFENCE`
+and `BV_DEFENCE_TRACE`. A Java property takes precedence over its
+environment variable. Match the kit and animation library on both sides.
+
 ## Fear and waking
 
 Fear rises with nearness (1 on a hit) and fades

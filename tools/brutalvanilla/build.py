@@ -18,6 +18,7 @@ forwards, +z lifts the right side.
 Nothing is global: a script is an ordinary function that may build several
 models (variants) and save each under its own name.
 """
+import base64
 import importlib.util
 import inspect
 import io
@@ -30,7 +31,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import bbmodel, bbwrite
+from . import bbmodel, bbwrite, planes
 
 WORDS = {   # side word -> (axis, direction along it)
     "left": (0, -1), "right": (0, 1),
@@ -205,6 +206,11 @@ class Part:
         _join(self, item)
         item.parent = self
         self.children.append(item)
+        top = self
+        while isinstance(top, Part) and top.parent is not None:
+            top = top.parent
+        if isinstance(top, Model):
+            top._names_cache = None
         return item
 
     def parts(self) -> list:
@@ -353,6 +359,7 @@ class Model:
         call = f"Model({name!r})"
         self.name = _name(name, call)
         self.parts = []
+        self._names_cache = None
         self.textures = []                        # (name, PNG bytes)
         self.animations = []
         self.texture_size = None if texture_size is None else _whole(
@@ -365,10 +372,14 @@ class Model:
         _join(self, part)
         part.parent = self
         self.parts.append(part)
+        self._names_cache = None
         return part
 
     def _names(self) -> dict:
-        return _names(self.parts)
+        if self._names_cache is None:
+            raw = _names(self.parts)
+            self._names_cache = {"part": frozenset(raw["part"]), "box": frozenset(raw["box"])}
+        return self._names_cache
 
     def part(self, name: str) -> Part:
         for top in self.parts:
@@ -441,7 +452,7 @@ class Model:
             raise BuildError(f"{call}: the model already has it. Give each texture its own name")
         self.textures.append((name, png))
 
-    def data(self) -> dict:
+    def data(self, include_animations: bool = True) -> dict:
         """The .bbmodel content as JSON-ready data."""
         if not self.parts:
             raise BuildError(f"model '{self.name}': it has no parts. Add one with model.add(Part(...))")
@@ -470,6 +481,10 @@ class Model:
             return bbwrite.outliner_node(group["uuid"], children)
 
         outliner = [node(p) for p in self.parts]
+        grown = planes.growth(self.read()) if include_animations else {}
+        for e in elements:
+            if e["name"] in grown:
+                e["inflate"] = grown[e["name"]]
         group_uuid = {g["name"]: g["uuid"] for g in groups}
         textures = []
         for i, (name, png) in enumerate(self.textures):
@@ -479,25 +494,102 @@ class Model:
                                  "Add textures after the last change to the boxes")
             textures.append(bbwrite.texture(self.name, i, name, png, w, h))
         animations = []
-        full_name = {a: f"animation.{self.name}.{a.name}" for a in self.animations}
-        for anim in self.animations:
-            animators = {}
+        if include_animations:
+            full_name = {a: f"animation.{self.name}.{a.name}" for a in self.animations}
             order = {c: i for i, c in enumerate(CHANNELS)}
-            # a channel that never leaves rest moves nothing: it is not written
-            moving = {(part, channel) for (part, channel, _), (value, _) in anim.keys.items()
-                      if any(v != REST_VALUE[channel] for v in value)}
-            for (part, channel, time), (value, interp) in sorted(
-                    ((k, v) for k, v in anim.keys.items() if k[:2] in moving),
-                    key=lambda kv: (order[kv[0][1]], kv[0][2])):
-                animators.setdefault(part, (group_uuid[part], []))[1].append(
-                    bbwrite.keyframe(self.name, anim.name, part, channel, time, value, interp))
-            ordered = {p: animators[p] for p in group_uuid if p in animators}   # outliner order
-            animations.append(bbwrite.animation(self.name, full_name[anim], anim.loop, anim.length, ordered))
+            for anim in self.animations:
+                animators = {}
+                # a channel that never leaves rest moves nothing: it is not written
+                moving = {(part, channel) for (part, channel, _), (value, _) in anim.keys.items()
+                          if any(v != REST_VALUE[channel] for v in value)}
+                for (part, channel, time), (value, interp) in sorted(
+                        ((k, v) for k, v in anim.keys.items() if k[:2] in moving),
+                        key=lambda kv: (order[kv[0][1]], kv[0][2])):
+                    animators.setdefault(part, (group_uuid[part], []))[1].append(
+                        bbwrite.keyframe(self.name, anim.name, part, channel, time, value, interp))
+                ordered = {p: animators[p] for p in group_uuid if p in animators}   # outliner order
+                animations.append(bbwrite.animation(self.name, full_name[anim], anim.loop, anim.length, ordered))
         return bbwrite.document(self.name, size, elements, groups, outliner, textures, animations)
 
-    def read(self) -> bbmodel.Model:
+    def read(self, include_animations: bool = True) -> bbmodel.Model:
         """The model as the reader sees it, without a file: for texture.Sheet, render and check."""
-        return bbmodel.parse(self.data(), Path(f"{self.name}.bbmodel"))
+        if not self.parts:
+            raise BuildError(f"model '{self.name}': it has no parts. Add one with model.add(Part(...))")
+        uv, size = self.layout()
+        for part in (p for top in self.parts for p in top.parts()):
+            if part.pivot is None:
+                raise BuildError(f"part '{part.name}' has no pivot. Give pivot=... or set part.pivot")
+        for box in self.boxes():
+            if box.from_ is None:
+                raise BuildError(f"box '{box.name}' is not placed. Use .at(...) or .attach(...)")
+        tex_idx = 0 if self.textures else None
+        cubes = []
+        group_uuid = {}
+        face_names = ("north", "east", "south", "west", "up", "down")
+
+        def build_group(part: Part, parent) -> bbmodel.Group:
+            uuid = bbwrite.stable_uuid(self.name, "group", part.name)
+            group_uuid[part.name] = uuid
+            group = bbmodel.Group(
+                name=part.name, uuid=uuid,
+                origin=(float(part.pivot[0]), float(part.pivot[1]), float(part.pivot[2])),
+                rotation=(float(part.rotation[0]), float(part.rotation[1]), float(part.rotation[2])),
+                parent=parent,
+            )
+            children = []
+            for child in _outliner_order(part):
+                if isinstance(child, Part):
+                    children.append(build_group(child, group))
+                else:
+                    origin = (float(child.from_[0]), float(child.from_[1]), float(child.from_[2]))
+                    to = (float(child.to[0]), float(child.to[1]), float(child.to[2]))
+                    off = uv[child.name]
+                    cube = bbmodel.Cube(
+                        name=child.name, uuid=bbwrite.stable_uuid(self.name, "cube", child.name), type="cube",
+                        from_=origin, to=to, inflate=0.0, origin=origin, rotation=(0.0, 0.0, 0.0),
+                        uv_offset=(float(off[0]), float(off[1])), mirror=False, box_uv=True,
+                        faces={f: tex_idx for f in face_names}, parent=group,
+                    )
+                    cubes.append(cube)
+                    children.append(cube)
+            group.children = children
+            return group
+
+        roots = [build_group(p, None) for p in self.parts]
+        textures = []
+        for name, png in self.textures:
+            w, h = Image.open(io.BytesIO(png)).size
+            if (w, h) != size:
+                raise BuildError(f"texture '{name}' is {w}x{h} but the layout is now {size[0]}x{size[1]}. "
+                                 "Add textures after the last change to the boxes")
+            source = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+            textures.append(bbmodel.Texture(name=name, source=source, width=w, height=h, uv_width=w, uv_height=h))
+        animations = []
+        if include_animations:
+            order = {c: i for i, c in enumerate(CHANNELS)}
+            for anim in self.animations:
+                moving = {(part, channel) for (part, channel, _), (value, _) in anim.keys.items()
+                          if any(v != REST_VALUE[channel] for v in value)}
+                by_part = {}
+                for (part, channel, time), (value, interp) in sorted(
+                        ((k, v) for k, v in anim.keys.items() if k[:2] in moving),
+                        key=lambda kv: (order[kv[0][1]], kv[0][2])):
+                    kf = bbmodel.Keyframe(
+                        channel=channel, time=float(time), interpolation=interp,
+                        points=[(float(value[0]), float(value[1]), float(value[2]))],
+                    )
+                    by_part.setdefault(part, []).append(kf)
+                animators = [bbmodel.Animator(name=p, uuid=group_uuid[p], type="bone", keyframes=by_part[p])
+                             for p in group_uuid if p in by_part]
+                animations.append(bbmodel.Animation(
+                    name=f"animation.{self.name}.{anim.name}", loop=anim.loop,
+                    length=float(anim.length), animators=animators,
+                ))
+        return bbmodel.Model(
+            path=Path(f"{self.name}.bbmodel"), format_version="5.0", model_format="modded_entity",
+            box_uv=True, resolution=(int(size[0]), int(size[1])), roots=roots, cubes=cubes,
+            textures=textures, animations=animations,
+        )
 
     def save(self, path) -> Path:
         """Write the .bbmodel; the same model always gives the same bytes."""

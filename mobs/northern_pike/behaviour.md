@@ -31,11 +31,11 @@ What the idea leaves open, or the real pike does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `swim` | moving | `body` slight yaw; `tail` and `tail_fin` wave, late; `fin_left`, `fin_right` fold back; `fin_top`, `fin_bottom` follow. Claims the tail fin and the paired fins |
+| `swim` | moving | `body` slight yaw, `head` turned against it; `tail` and `tail_fin` wave, late; `fin_left`, `fin_right` fold back; `fin_top`, `fin_bottom` follow. Claims the tail fin and the paired fins |
 | `breathe` | always (ambient) | `head` widens up to 3 %, one beat in 2 s; `jaw` opens up to 3 degrees with it |
-| `sway` | always (ambient), quiet while it swims | `fin_left`, `fin_right`, `pelvic_fin_left`, `pelvic_fin_right` scull out of phase; `fin_top`, `fin_bottom` tremble; `tail_fin` drifts 3 degrees |
+| `sway` | always (ambient), quiet while it swims | `fin_left`, `fin_right`, `pelvic_fin_left`, `pelvic_fin_right` scull out of phase; `fin_top`, `fin_bottom` and `tail_fin` drift 3 to 4 degrees; one cycle in 3 s |
 | `fin_flick` | now and then (gesture) | one pectoral fin flicks out 25 degrees and back |
-| `lurk` | prey in sight, before `attack` | paired fins drawn in and held, a tremble of the pectorals (the loop); `tail` cocked 5 degrees. Claims the paired fins and the tail |
+| `lurk` | prey in sight, before `attack` | paired fins drawn in and held, one slow drift of the pectorals (the loop); `tail` cocked 5 degrees. Claims the paired fins and the tail |
 | `attack` | attacking | `body`, `tail` S-bend (anticipation), then one hard beat while the game carries it forward half a block; `jaw` opens and snaps shut (the hit); `head` turns into the bend. Claims body, tail and head; the fins stay the swim's |
 
 ## Gait

@@ -67,9 +67,9 @@ class LabSpeciesTests(unittest.TestCase):
         _, _, textures = self.generate()
         self.assertLessEqual({f"bison_{form}{blink}.png" for form in ("female", "old", "young") for blink in ("", "_blink")},
                              textures)
-        self.assertIn('FormModel.of(id("bison"), "female", "bison_female", true, BisonFemaleModel::createBodyLayer, '
+        self.assertIn('FormModel.of(id("bison"), "female", "bison_female", true, BisonFemaleModel::createBodyLayer, BisonFemaleModel.DRAW_ORDER, '
                       'FormModel.clips(BisonAnimations.BY_NAME, BisonFemaleAnimations.BY_NAME), 1.0F, ', self.models)
-        self.assertIn("BisonOldModel::createBodyLayer, BisonAnimations.BY_NAME, 1.0F, ", self.models)
+        self.assertIn("BisonOldModel::createBodyLayer, BisonOldModel.DRAW_ORDER, BisonAnimations.BY_NAME, 1.0F, ", self.models)
         self.assertNotIn("BisonOldAnimations.java", self.classes)
         self.assertLess(self.classes["BisonFemaleAnimations.java"].count("withLength"),
                         self.classes["BisonAnimations.java"].count("withLength"))

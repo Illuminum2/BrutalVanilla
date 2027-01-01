@@ -19,7 +19,7 @@ What the idea leaves open, or the real animal does differently:
   (head down, tug, chew), not `eat_ground`, which is for meat-eaters.
 - Lying down: it drops onto its front knees, then lowers the rump; legs
   folded under, head up or the chin on the ground. Up again rump first,
-  then the front legs, a stretch and a shake of the head.
+  then the front legs.
 - Herds of 5-20 drift slowly in a loose line; walking in line is the
   mod's AI, not an animation.
 - Ears, the tufted tail and the neck mane follow the body late and small.
@@ -36,8 +36,8 @@ What the idea leaves open, or the real animal does differently:
 | `sway` | standing (ambient) | `head` drifts to each side and nods; ears late |
 | `ear_flick` | now and then (gesture) | one ear flicks back |
 | `tail_swish` | now and then (gesture) | `tail` swishes to one side |
-| `graze` | eating grass | `neck` and `head` down, feet planted; `head` tugs and chews (the loop); up again |
-| `sleep` | resting in the heat or at night | front legs fold, then hind legs; `body` down; `neck` and `head` lower; slow breathing and an ear twitch (the loop); rump up, front legs up, stretch, head shake |
+| `graze` | eating grass | `neck` and `head` down, feet planted; `head` tugs once (the loop); up again |
+| `sleep` | resting in the heat or at night | front legs fold, then hind legs; `body` down; `neck` and `head` lower; one slow breath (the loop); the head up and round; rump up, then the front |
 
 ## Gait
 
@@ -46,7 +46,7 @@ What the idea leaves open, or the real animal does differently:
 - Trot: diagonal pairs together, about 1.5-3 blocks per second; its
   usual way to get away.
 - Run: a gallop above about 3.5 blocks per second, used rarely. Each
-  foot down 25 % of the cycle, a stride of 2.3 blocks in 0.333 s, 3
+  foot down 25 % of the cycle, a stride of 2.8 blocks in 0.41 s, 2.4
   strides a second at the plan's 6.9 blocks/s (#253).
 - Speeds and duty factors are estimates: no measured speeds exist; the
   literature only calls its movements slow.

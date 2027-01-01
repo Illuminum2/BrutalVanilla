@@ -31,8 +31,8 @@ What the idea leaves open, and where the real animal differs:
 | `sniff` | at random, near prey (gesture) | `head` lifts, two or three small nods |
 | `warn` | a player near the pack or its kill | `head` lowered, ears back, `jaw` drops a little (bared teeth); `body` leans forward on braced front legs, `tail` level; loop: the held stare with a growl twitch of the head |
 | `attack` | the hit | `body` lunges, `head` forward, `jaw` wide then shut, then a pull back on braced legs |
-| `howl` | at night, the pack calling (new name) | `head` up to about 45°, `jaw` open, ears back; `body` sits back a little; loop: one long howl with a slow rise of the head |
-| `eat_ground` | eating a kill | `head` down, `jaw` opens and tears with a pull back (loop), braced front legs |
+| `howl` | at night, the pack calling (new name) | `neck` and `head` up to about 45°, `jaw` open, ears back; `body` sits back a little; loop: one long howl with a slow rise of the head |
+| `eat_ground` | eating a kill | `neck` slides out of the chest, `head` down in front of the forepaws, `jaw` opens and tears with a pull back (loop), braced front legs |
 | `sleep` | night, resting | lies down curled, `head` on the forepaws, `tail` round; loop: slow breathing, an ear twitch; gets up stretching |
 
 ## Gait

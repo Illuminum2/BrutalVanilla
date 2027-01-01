@@ -35,14 +35,16 @@ FACE_BLINK = """
 MOUTH = """
     s0 e2 s0 s0
 """
-# Ears' front faces: the inner ear a step darker.
+# The right ear from the front, its tip on the left: "." cut away, o skin, i the inner ear (front only), a step darker.
 EAR = """
-    .. .. .. .. ..
-    .. s2 s2 s2 ..
-    .. .. s2 s2 ..
-    .. .. .. .. ..
+    o o o o o o o
+    . o o i i i o
+    . . . o i i o
+    . . . . . o o
 """
+EAR_MAP = np.array([row.split() for row in EAR.split("\n") if row.strip()])
 
+EARS = ("ear_right", "ear_left")
 CLOTHED = ("loincloth",)
 WOODEN = ("club_shaft", "club_end")
 
@@ -64,6 +66,22 @@ def skin(p):
     return base
 
 
+def ear(p):
+    """The letter of EAR at each texel of an ear, its tip outwards on both sides and seen from behind."""
+    column = np.where((p.nz < 0) == (p.cube == "ear_right"), p.fx, p.fw - 1 - p.fx)
+    return EAR_MAP[p.fy.astype(int) % len(EAR_MAP), column.astype(int) % EAR_MAP.shape[1]]
+
+
+def ears(p):
+    """Plain skin, the inner ear and the back a step darker: noise would break up their small outline."""
+    return 3 - ((p.nz > 0) | (ear(p) == "i"))
+
+
+def belt(p):
+    """The lowest row round the torso and the belly, which the loincloth hangs from."""
+    return (np.abs(p.ny) < 0.5) & (p.fy == p.fh - 1)
+
+
 def cloth(p):
     return 2.5 - (p.nz > 0.5) * 1.0 - (p.joint < 1) * 1.0 + (p.fy == 0) * 0.5
 
@@ -83,11 +101,13 @@ def paint(model, blink=False, coat=None):
     face = sheet.shades("skull", "north", skin_ramp)
     sheet.paint("skull", "north", np.minimum(face, FACE_LIGHTEST), skin_ramp)
     sheet.shade(BROWN, break_up(cloth, shift=1.0, speckle=0.04), cubes=list(CLOTHED))
+    sheet.shade(BROWN, lambda p: cloth(p) - 0.5, cubes=["torso", "belly"], where=belt)
     sheet.shade(BROWN, break_up(wood, shift=1.0, speckle=0.06), cubes=list(WOODEN))
     ramps = {"s": skin_ramp, "e": EYE}
     sheet.feature("skull", "north", FACE_BLINK if blink else FACE, ramps, at=(0, 0), mirror=True)
     sheet.feature("skull", "north", MOUTH, ramps, at=(0, 5), mirror=True)
-    sheet.feature("ear_right", "north", EAR, ramps, mirror=True)
+    sheet.shade(skin_ramp, lambda p: ears(p) * fit - darker + 0.5, cubes=list(EARS))
+    sheet.clear(cubes=list(EARS), where=lambda p: ear(p) == ".")
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

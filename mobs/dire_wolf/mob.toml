@@ -13,28 +13,28 @@ authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "Lateral four-beat walk, the head nodding a little with each front step"
+walk = "Lateral four-beat walk, the heavy head level, the tail swinging"
 trot = "Diagonal trot, its travelling gait: head low and steady, back level, tail straight out"
 run = "A lope, a slow rotary gallop: back flexing, head low, ears back, tail out"
 breathe = "The deep chest swells and settles"
 sway = "The heavy head drifts a little to each side and nods"
 ear_flick = "An ear flicks back and up again"
-sniff = "The nose lifts and works the air in two or three small nods"
-warn = "Head low, ears back, teeth bared, braced on the front legs; holds the stare with growls (the loop)"
+sniff = "The nose lifts and works the air once"
+warn = "Head low, ears back, teeth bared, braced on the front legs; holds the stare with one growl (the loop)"
 attack = "A lunge and a wide bite, then a pull back on braced legs"
 howl = "Standing, the muzzle raised about 45 degrees, jaw open; one long howl (the loop)"
-eat_ground = "Braced over the kill: tearing bites with a pull back (the loop)"
-sleep = "Lies down curled, the head on the forepaws; slow breathing and an ear twitch (the loop); gets up with a stretch"
+eat_ground = "Braced over the kill: one tearing bite with a pull back (the loop)"
+sleep = "Lies down on its belly, the head on the forepaws; one slow breath (the loop); gets up with a stretch"
 
 [planned]
 shake = "Shakes the coat dry, from the head back to the tail"
 
 [play]
-warn = { loop = [0.8, 2.5], claims = ["jaw", "tail", "ear_right", "ear_left"] }
-attack = { claims = ["jaw", "tail", "ear_right", "ear_left"], marks = { hit = 0.38 } }
-howl = { loop = [1.0, 3.9], claims = ["head", "jaw", "tail", "ear_right", "ear_left"] }
-eat_ground = { loop = [0.7, 2.7], claims = ["head", "jaw"] }
-sleep = { loop = [3.0, 7.8], height = 0.55, hurry = { from = 9.9, to = 12.1, least = 1.0 }, claims = ["body", "head", "muzzle", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+warn = { loop = [0.8, 1.8], claims = ["neck", "jaw", "tail", "ear_right", "ear_left"] }
+attack = { claims = ["neck", "jaw", "tail", "ear_right", "ear_left"], marks = { hit = 0.38 } }
+howl = { loop = [1.0, 3.9], claims = ["neck", "head", "jaw", "tail", "ear_right", "ear_left"] }
+eat_ground = { loop = [0.7, 1.7], claims = ["neck", "head", "jaw"] }
+sleep = { loop = [3.0, 5.4], height = 0.55, hurry = { from = 7.5, to = 9.7, least = 1.0 }, claims = ["body", "head", "muzzle", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 sniff = { every = [6, 20] }
 

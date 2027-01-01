@@ -29,11 +29,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.309
+      "stride": 0.232
     },
     "run": {
       "play": "gait",
-      "length": 0.195,
+      "length": 0.34,
       "loops": true,
       "parts": [
         "body",
@@ -53,7 +53,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.426
+      "stride": 1.856
     },
     "breathe": {
       "play": "ambient",
@@ -72,7 +72,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 3.1,
+      "length": 2.0,
       "loops": false,
       "parts": [
         "ear_left",
@@ -83,20 +83,20 @@
         "head"
       ],
       "loop": [
-        0.6,
-        2.6
+        0.5,
+        1.5
       ],
       "with": [
         "walk",
         "run"
       ],
       "marks": {
-        "sound": 0.7
+        "sound": 0.6
       }
     },
     "sleep": {
       "play": "action",
-      "length": 11.8,
+      "length": 7.8,
       "loops": false,
       "parts": [
         "body",
@@ -120,19 +120,19 @@
         "tail"
       ],
       "loop": [
-        1.8,
-        7.8
+        1.6,
+        3.6
       ],
       "with": [],
       "hurry": {
-        "from": 8.8,
-        "to": 9.5,
+        "from": 4.8,
+        "to": 5.5,
         "least": 0.4
       }
     },
     "lookout": {
       "play": "action",
-      "length": 4.4,
+      "length": 3.6,
       "loops": false,
       "parts": [
         "body",
@@ -152,14 +152,14 @@
         "tail"
       ],
       "loop": [
-        0.55,
-        3.95
+        0.7,
+        3.0
       ],
       "with": []
     },
     "alert": {
       "play": "action",
-      "length": 2.5,
+      "length": 2.3,
       "loops": false,
       "parts": [
         "body",
@@ -178,18 +178,18 @@
         "tail"
       ],
       "loop": [
-        1.0,
-        2.0
+        0.7,
+        1.7
       ],
       "with": [],
       "marks": {
-        "sound": 0.5
+        "sound": 0.6
       }
     },
     "ear_flick_right": {
       "of": "ear_flick",
       "play": "gesture",
-      "length": 0.4,
+      "length": 0.5,
       "loops": false,
       "parts": [
         "ear_right"
@@ -206,7 +206,7 @@
     "ear_flick_left": {
       "of": "ear_flick",
       "play": "gesture",
-      "length": 0.4,
+      "length": 0.5,
       "loops": false,
       "parts": [
         "ear_left"

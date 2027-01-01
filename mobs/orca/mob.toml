@@ -8,7 +8,7 @@ size = { length = 6.5, height = 1.4, width = 1.25 }   # blocks, body without fin
 neighbours = ["dolphin", "squid"]
 stage = "animated"
 source = "script"
-palettes = ["capercaillie_dark", "badger_white", "heron_plumage", "squirrel_cream"]
+palettes = ["capercaillie_dark", "badger_white", "heron_plumage", "squirrel_cream", "crocodile_tongue"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 

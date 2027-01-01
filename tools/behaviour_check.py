@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
-             "interaction", "wish", "answer", "scenario", "owner"}
+             "interaction", "wish", "answer", "scenario", "owner", "movement"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
 PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "endurance", "dive", "cruise"}
 WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
@@ -209,6 +209,8 @@ class Checker:
             if value is False and name not in self.vocab.archetypes.get(plan.get("archetype"), {}).get("behaviours", {}):
                 self.error(f"behaviours.{name}", "dropped, but the archetype has no behaviour of that name")
         self.behaviours = merged_behaviours(plan, self.vocab)
+        if "movement" in plan:
+            self.check_movement(plan["movement"])
         self.interactions = {i.get("name"): i for i in plan.get("interaction", [])}
         for name, b in self.behaviours.items():
             self.check_behaviour(f"behaviours.{name}", b)
@@ -225,6 +227,48 @@ class Checker:
         if not ok:
             self.error(key, text)
         return ok
+
+    def check_movement(self, movement: object) -> None:
+        """Bounds limit the number of blocks and sweeps a committed crossing can need."""
+        if not self.expect(isinstance(movement, dict), "movement", "expected a table with ground = true"):
+            return
+        for key in sorted(set(movement) - {"ground", "leap", "ground_feeds"}):
+            self.error(f"movement.{key}", "only ground, leap and ground_feeds are supported")
+        self.expect(movement.get("ground") is True, "movement.ground", "set true or omit [movement]")
+        moves = self.plan["profile"]["moves"]
+        self.expect("ground" in moves, "movement.ground", "needs a ground gait")
+        if "ground_feeds" in movement:
+            feeds = movement["ground_feeds"]
+            key = "movement.ground_feeds"
+            choices = {b["feed"]["action"] for b in self.behaviours.values()
+                       if b.get("template") == "feed" and isinstance(b.get("feed"), dict)
+                       and isinstance(b["feed"].get("action"), str)}
+            if self.expect(isinstance(feeds, list) and bool(feeds), key, "expected a nonempty list of feed clip names"):
+                for clip in feeds:
+                    self.expect(isinstance(clip, str) and clip in choices, key, f"{clip!r} is not a feed clip")
+                    self.expect(feeds.count(clip) == 1, key, f"list {clip!r} only once")
+        if "leap" not in movement:
+            return
+        leap = movement["leap"]
+        if not self.expect(isinstance(leap, dict), "movement.leap", "expected span, rise and ticks"):
+            return
+        self.expect("climb" in moves and any(b.get("template") == "climb" for b in self.behaviours.values()),
+                    "movement.leap", "needs a climb gait and climb behaviour")
+        for key in sorted(set(leap) - {"span", "rise", "ticks"}):
+            self.error(f"movement.leap.{key}", "only span, rise and ticks are supported")
+        span, rise, ticks = leap.get("span"), leap.get("rise"), leap.get("ticks")
+        valid_span = self.expect(type(span) in (float, int) and span == 2,
+                                 "movement.leap.span", "only 2 blocks between foothold centres are supported")
+        valid_rise = self.expect(type(rise) in (float, int) and 0 < rise <= 1.5,
+                                 "movement.leap.rise", "expected a positive height up to 1.5 blocks")
+        valid_ticks = self.expect(type(ticks) is int and 8 <= ticks <= 12,
+                                  "movement.leap.ticks", "expected 8 to 12 whole server ticks")
+        if valid_ticks and valid_span and valid_rise:
+            # Equal-height flight on ordinary logs under normal gravity, rounded down to hundredths.
+            # Allow the final footfall to settle on the block. The executor checks real drag and gravity.
+            peak = (0.63, 0.79, 0.98, 1.19, 1.42)[ticks - 8]
+            self.expect(round(peak - 0.07, 2) <= rise <= peak, "movement.leap.rise",
+                        f"expected {peak - 0.07:.2f} to {peak:.2f} blocks to land at {ticks} ticks")
 
     # Profile and diet
 

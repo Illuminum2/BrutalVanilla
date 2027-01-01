@@ -1,8 +1,13 @@
-# African bush elephant: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# African bush elephant: behaviour plan (docs/behaviour/plan-format.md).
 # The animal is described in behaviour.md and the card (mob.toml); this file says what the game
 # does with it. Lines marked `# estimate` are general knowledge, not from the card.
 
 archetype = "bold_grazer"
+
+# Only the shared movement trial uses these. The trunk takes grass ahead of the feet.
+[movement]
+ground = true
+ground_feeds = ["graze"]
 
 [profile]
 mass = 6000                     # the bull; estimate (bulls 5000 to 7000 kg)
@@ -59,6 +64,7 @@ display = { action = "warn" }   # the mock charge: ears spread, head up, trunk r
 hold = [3, 8]
 
 [behaviours.defend]
+sweep = true
 strike = { action = "attack" }
 bluff = 0.6                     # behaviour.md: the mock charge mostly ends there
 

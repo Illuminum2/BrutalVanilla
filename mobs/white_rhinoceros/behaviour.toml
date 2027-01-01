@@ -42,10 +42,10 @@ starts = { group_beyond = 15 } # just inside its short sight
 hurry = { gait = "trot" }       # behaviour.md: it trots when hurrying
 
 [behaviours.alert]
-watch = { action = "alert" }    # head up, ears forward, tail curled, two snorts
+watch = { action = "alert" }    # head up, ears forward, tail curled, a snort
 
 [behaviours.warn]
-display = { action = "warn" }   # head low, snort, the forefoot stamps twice
+display = { action = "warn" }   # head low, snort, the forefoot stamps
 
 [behaviours.defend]
 strike = { action = "attack" }  # the horn toss
@@ -74,7 +74,7 @@ other = "alert"                 # short-sighted: any noise near it brings it to 
 [sounds]
 call    = { how = "A deep huffing grunt" }   # estimate
 contact = { how = "A squeaky panting between cow and calf" }   # estimate
-alarm   = { how = "Two sharp snorts", clip = "alert" }
+alarm   = { how = "A sharp snort", clip = "alert" }
 threat  = { how = "A snort with a stamp of the forefoot", clip = "warn" }
 hurt    = { how = "A shrill squeal" }
 death   = { how = "A long groan" }

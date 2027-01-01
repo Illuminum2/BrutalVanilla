@@ -3,7 +3,7 @@
 ## Summary
 
 - A calm, cautious grazer that stops and stands its ground instead of bolting, and brays loudly with the head stretched out.
-- It reads from far by the big head, very long ears, short upright mane, tufted tail and the dark mane running on as a stripe onto the back of a grey-dun coat.
+- It reads from far by the big head, very long ears, short upright mane, tufted tail and grey-dun coat with a pale muzzle and belly.
 - Animations: walk, run, graze, roar (the bray) and sleep; standing is the rest pose with `breathe` and `sway`, with `ear_flick` and `tail_swish` on top.
 - The game turns the head and each ear on its own; ears and tail follow each step late, the mane does not move.
 - Walk: a four-beat lateral-sequence walk up to about 1.2 blocks per second; it runs only when pushed, in a short gallop.
@@ -25,8 +25,7 @@ What the idea leaves open, or the real animal does differently:
 - Sleep: donkeys doze standing most of the time, but `sleep` is lying down on
   the chest, legs folded under, the head low or the chin on the ground. Like
   every equid it goes down front first and gets up **front end first**
-  (forelegs out, then a heave of the hind end), unlike deer and cattle;
-  then a shake.
+  (forelegs out, then a heave of the hind end), unlike deer and cattle.
 - The mane is short and stiff: part of the neck, it never swings.
 - Saddle and chest are vanilla's layers for riding and carrying; this
   pipeline has no layers yet, so they come later (contributor's answer to note 1).
@@ -35,15 +34,15 @@ What the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` slight bob and roll; `neck` and `head` nod; `ear_left`, `ear_right`, `tail` follow |
-| `run` | chased or hit | four legs in a gallop; `body` stretches and gathers; `neck` and `head` forward; ears back; `tail` out |
-| `breathe` | always (ambient) | `body` widens and narrows, one breath in about 2 s |
-| `sway` | always (ambient) | `head` drifts a little to each side and nods |
+| `walk` | moving | four legs, each with a lower leg at the knee or hock (`front_shin_*`, `hind_shin_*`); `body` bob; `neck` and `head` nod once a stride; `ear_left`, `ear_right` and `tail` follow late |
+| `run` | chased or hit | four legs in a gallop; `body` rocks once a stride; `neck` and `head` reach and stay steady; `tail` streams; ears back |
+| `breathe` | always (ambient) | `body` widens and narrows, one breath in 2.5 s |
+| `sway` | always (ambient) | `head` drifts once to each side |
 | `ear_flick` | at random, every 3 to 10 s | one ear swivels back and returns |
-| `tail_swish` | at random, every 4 to 12 s | `tail` swishes to one side and back, the tuft late |
-| `graze` | on grass, at random | `neck` and `head` down; a pull and `jaw` chewing (the loop); up again |
-| `roar` | at random, more at dawn and when another donkey brays | `neck` and `head` forward and up; `jaw` open; ears back; head pumps with each breath (the loop); settles |
-| `sleep` | night, or resting | front end down onto folded forelegs, then the hind end; `neck` and `head` low; slow breathing (the loop); forelegs out first, hind end up, a shake |
+| `tail_swish` | at random, every 4 to 12 s | `tail` swishes out to one side and back |
+| `graze` | on grass, at random | `neck` and `head` down to the grass; one pull (the loop); up again |
+| `roar` | at random, more at dawn and when another donkey brays | `neck` and `head` forward and up; `jaw` open; ears back; the head pumps once with one hee-haw (the loop); settles |
+| `sleep` | night, or resting | lies down front end first, forelegs folded under, hind legs along the flanks; the chin goes down to the ground; one slow breath (the loop); the head comes up, then up front end first |
 
 ## Gait
 
@@ -61,7 +60,7 @@ What the idea leaves open, or the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.65 |
 | `front_leg_right` | 0.75 | 0.65 |
 
-With the step: the head and neck nod after each front footfall (a donkey
+With the step: the head and neck nod once a stride (a donkey
 nods more than it rolls), the long ears bob late, the tail sways a little.
 
 ## Forms and coats
@@ -76,4 +75,4 @@ nods more than it rolls), the long ears bob late, the tail sways a little.
 
 ## Contributor decisions
 
-- The dark cross cut to the mane, 3 texels of dark stripe on the back and a faint line to the tail, no shoulder stripe (note 4); concern: a real grey-dun donkey has the full cross, and the idea names it.
+- The dark cross cut to the mane, 3 texels of dark stripe on the back and a faint line to the tail, no shoulder stripe (note 4); concern: a real grey-dun donkey has the full cross, and the idea names it. Since the second polish round the dark texels behind the mane are gone too: the neck leaves its place on the back to graze, and the paint stayed behind; the faint line runs from the neck to the tail.

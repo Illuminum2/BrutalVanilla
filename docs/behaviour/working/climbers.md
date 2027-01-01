@@ -123,6 +123,20 @@ all four are provisional. To see it, summon a sloth on a tree and one with
 
 ## Ground animals that climb
 
+The [movement trial](movement.md#branch-crossings) can add a two-block
+leap between level logs on the same route as the ordinary climb. A walk
+or hop ending at the takeoff log can put the feet there before the game
+reports ground contact. With support still underfoot, the animal gives
+gravity one tick to confirm contact. The jump still checks both logs
+and the full path at launch. Turns during the trial share a limit of
+15 degrees per tick, including when one step ends and the next begins.
+
+A dodge can begin partway up a log. The animal keeps that height around
+the trunk, allowing a full step to reach the edge and whole ticks on
+each side of it. The next search for cover waits until it clears the
+corner. This keeps the collision box outside the log. Check the drawn
+paws separately in the client.
+
 A ground animal climbs by `GroundClimb`, compiled by `tools/ground_climb.py`, and moved by the same `TreeClimb`. It
 climbs in the gait its climb names, and from a threat in the fastest gait of `profile.moves.climb`: the `scramble` of
 the bear and the cats, the squirrel's one `climb`. A climb starts `after` its flee, from a threat within
@@ -146,7 +160,9 @@ stays up. The red squirrel flees up a tree this way and climbs one when tired. T
 flee up one too. By day the ocelot also rests up there, and now and then the lynx. An animal about to rest on the ground
 asks such a `tired_above` start first, with a `now_and_then` beside it only once that has come up, whatever its hunger,
 and sleeps where it is only with no trunk it can get to. With nothing to do up there it goes about the crown (`scamper`,
-a wander at the climb's speed that stays in the tree) within its `range`. Every one or two minutes that way goes [along
+a wander at the climb's speed that stays in the tree) within its `range`.
+The ground routine schedules the next walk after three to six seconds
+of idle time. That delay also applies when a route ends early. Every one or two minutes that way goes [along
 the underside](#along-undersides) of a branch instead, and on to the crown at once, for an animal no longer than a
 block. The bear climbs one now and then; its young do so from a threat. One loaded on a trunk holds on and climbs up to
 the crown. So does one that a branch over it stops on its way up: it climbs round it, and round it again where no side

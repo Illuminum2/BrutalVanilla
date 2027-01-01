@@ -25,7 +25,7 @@
   "clips": {
     "walk": {
       "play": "gait",
-      "length": 0.9,
+      "length": 1.06,
       "loops": true,
       "parts": [
         "body",
@@ -54,7 +54,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.66,
       "loops": true,
       "parts": [
         "body",
@@ -79,11 +79,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 2.718
+      "stride": 2.963
     },
     "charge": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.66,
       "loops": true,
       "parts": [
         "body",
@@ -109,10 +109,9 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 8.0,
+      "length": 4.0,
       "loops": true,
       "parts": [
-        "back",
         "body",
         "front_leg_left",
         "front_leg_right",
@@ -139,7 +138,7 @@
     },
     "tail_swish": {
       "play": "gesture",
-      "length": 1.5,
+      "length": 1.0,
       "loops": false,
       "parts": [
         "tail"
@@ -209,7 +208,7 @@
     },
     "warn": {
       "play": "action",
-      "length": 4.0,
+      "length": 3.0,
       "loops": false,
       "parts": [
         "ear_left",
@@ -230,7 +229,7 @@
       ],
       "loop": [
         0.9,
-        3.1
+        2.1
       ],
       "with": [
         "walk",
@@ -252,10 +251,13 @@
       "length": 1.4,
       "loops": false,
       "parts": [
+        "ear_left",
+        "ear_right",
         "head",
         "trunk_1",
         "trunk_2",
-        "trunk_3"
+        "trunk_3",
+        "trunk_4"
       ],
       "claims": [
         "trunk_1",
@@ -274,7 +276,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 19.8,
+      "length": 17.7,
       "loops": false,
       "parts": [
         "body",
@@ -284,6 +286,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "skirt",
         "tail",
         "trunk_1",
         "trunk_2",
@@ -307,28 +310,28 @@
         "hind_leg_left"
       ],
       "loop": [
-        4.6,
-        12.6
+        3.3,
+        11.3
       ],
       "with": [],
       "hurry": {
-        "from": 13.4,
-        "to": 18.2,
+        "from": 12.3,
+        "to": 15.7,
         "least": 1.5
       },
-      "height": 1.9,
+      "height": 2.3,
       "hit": {
         "head": {
           "along": 1.75,
-          "bottom": 0.35,
-          "top": 1.65,
+          "bottom": 0.2,
+          "top": 2.3,
           "width": 1.25,
           "length": 1.6
         },
         "rump": {
           "along": -1.35,
           "bottom": 0,
-          "top": 1.9,
+          "top": 1.8,
           "width": 1.9,
           "length": 0.8
         }

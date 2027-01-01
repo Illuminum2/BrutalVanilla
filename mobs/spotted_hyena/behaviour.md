@@ -6,7 +6,7 @@
 - First version: walk, run (the gallop), eating a kill on the ground, sleep, the bite, and its own `whoop` call; standing is `breathe` and `sway` with an ear flick and a sniff.
 - Reads from far by the back sloping down from high shoulders to a low rump, the big head on a thick neck, the round ears, dark spots on a sandy coat and the short tail with a black brush.
 - Blinking is a texture swap; turning the head and ears to a sound is the game's.
-- Walk: a lateral four-beat walk with the head carried low; running is a transverse gallop at the plan's 9 blocks/s, 34 degrees of leg swing.
+- Walk: a lateral four-beat walk with the head carried low; running is a transverse gallop at the plan's 9 blocks/s, 40 degrees of leg swing.
 
 ## Behaviour
 
@@ -66,15 +66,16 @@ With the step: the heavy shoulders roll with each front foot, the head
 nods a little with it, the tail swings slightly behind.
 
 Gallop (`run`), a transverse gallop (no footage measured); the short duty
-and a 34 degree swing give a 2.11 block stride, so the clip travels the
-plan's 9 blocks/s at 4.3 strides a second:
+and a 40 degree swing give a 2.83 block stride, so the clip travels the
+plan's 9 blocks/s at 3.2 strides a second; the body rocks once a stride
+and the neck turns against it, so the head glides:
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.28 |
-| `hind_leg_right` | 0.10 | 0.28 |
-| `front_leg_left` | 0.45 | 0.28 |
-| `front_leg_right` | 0.55 | 0.28 |
+| `hind_leg_left` | 0.00 | 0.24 |
+| `hind_leg_right` | 0.10 | 0.24 |
+| `front_leg_left` | 0.45 | 0.24 |
+| `front_leg_right` | 0.55 | 0.24 |
 
 ## Forms and coats
 

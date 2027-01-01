@@ -8,7 +8,7 @@ size = { length = 0.9, height = 0.8, width = 0.5 }   # blocks, standing
 neighbours = ["parrot", "phantom"]
 stage = "animated"
 source = "script"
-palettes = ["bear_fur", "bear_muzzle", "goblin_eye", "goblin_skin_black", "eagle_white"]
+palettes = ["bear_fur", "bear_muzzle", "goblin_eye", "shark_grey", "eagle_white"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
@@ -28,7 +28,7 @@ skid = "Slides on over the ground on its prey, thrown back on its heels with the
 take_off = "A deep crouch and heavy first wing beats"
 fly = "Flapping flight: deep, laboured beats, the hands folding on the upstroke"
 land = "Rears up with two braking strokes, feet swung forward; touches down and folds its wings"
-eat_ground = "Tears at prey under its feet: tugs, pulls up and back (the loop), swallows with its head up"
+eat_ground = "Tears at prey under its feet: a bite, a pull up and back (the loop), swallows with its head up"
 sleep = "Perched: settles, feathers puffed, the head sunk into the shoulders; slow breathing (the loop); looks round, stands up, stretches one wing and leg, then both wings, and shakes its feathers"
 mantle = "Wings spread and lowered over prey, held (the loop), folded again"
 
@@ -41,9 +41,9 @@ dive = { claims = ["body", "wing_right", "wing_left"] }
 take_off = { marks = { leave = 0.45 } }
 land = { marks = { touch = 1.0 } }
 preen = { loop = [0.625, 3.875], claims = ["head"] }
-eat_ground = { loop = [0.72, 3.12], claims = ["head"], marks = { sound = 1.15 } }
-mantle = { loop = [1.4, 5.4], claims = ["body", "wing_right", "wing_left"] }
-sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+eat_ground = { loop = [0.72, 1.92], claims = ["head"], marks = { sound = 1.15 } }
+mantle = { loop = [1.4, 3.4], claims = ["body", "wing_right", "wing_left"] }
+sleep = { loop = [3.6, 7.6], hurry = { from = 10.5, to = 11.3, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 stoop = { marks = { sound = 0.45, hit = 0.6 } }
 skid = { marks = { stop = 0.7 } }
 
@@ -51,4 +51,4 @@ skid = { marks = { stop = 0.7 } }
 run = "Two-footed hops with a half-opened wing flap, the walk's fast form"
 
 [coats]
-juvenile = "White patches under the wings and at the tail base, a dark band at the tail's end; a full-sized bird in its first years"
+juvenile = "White patches under the wings and at the tail base, a dark band at the tail's end, the plumage a step darker; a full-sized bird in its first years"

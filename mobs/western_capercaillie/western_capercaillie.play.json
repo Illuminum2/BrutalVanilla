@@ -16,26 +16,24 @@
         "head",
         "leg_left",
         "leg_right",
-        "tail",
-        "wing_left",
-        "wing_right"
+        "tail"
       ],
       "claims": [
         "body",
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.318
+      "stride": 0.437
     },
     "breathe": {
       "play": "ambient",
-      "length": 2.0,
+      "length": 1.0,
       "loops": true,
       "parts": [
         "body",
-        "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
         "wing_left",
         "wing_right"
@@ -44,20 +42,22 @@
     },
     "graze": {
       "play": "action",
-      "length": 6.0,
+      "length": 4.0,
       "loops": false,
       "parts": [
         "body",
         "head",
         "leg_left",
-        "leg_right"
+        "leg_right",
+        "neck"
       ],
       "claims": [
+        "neck",
         "head"
       ],
       "loop": [
         1.0,
-        5.0
+        3.0
       ],
       "with": []
     },
@@ -70,20 +70,18 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
-        "tail_left",
         "tail_outer_left",
         "tail_outer_right",
-        "tail_right",
         "wing_left",
         "wing_right"
       ],
       "claims": [
+        "neck",
         "head",
         "tail",
         "tail_outer_left",
-        "tail_left",
-        "tail_right",
         "tail_outer_right",
         "wing_right",
         "wing_left"
@@ -106,6 +104,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
         "wing_left",
         "wing_right"
@@ -129,6 +128,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
         "wing_left",
         "wing_right"
@@ -152,6 +152,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
         "wing_left",
         "wing_right"
@@ -173,11 +174,10 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
-        "tail_left",
         "tail_outer_left",
         "tail_outer_right",
-        "tail_right",
         "wing_left",
         "wing_right"
       ],
@@ -266,11 +266,10 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
-        "tail_left",
         "tail_outer_left",
         "tail_outer_right",
-        "tail_right",
         "wing_left",
         "wing_right"
       ],
@@ -293,12 +292,12 @@
         "head",
         "leg_left",
         "leg_right",
-        "tail",
-        "wing_left",
-        "wing_right"
+        "neck",
+        "tail"
       ],
       "claims": [
         "body",
+        "neck",
         "head",
         "tail",
         "wing_right",

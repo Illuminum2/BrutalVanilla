@@ -63,8 +63,21 @@ final class LyingPlace {
 		return way(mob, feet, likes, 0);
 	}
 
+	/** When facing food, turning to any other dry heading would put it out of reach. */
+	static boolean dryFacing(AnimatedMob mob, Vec3 feet, float yaw) {
+		return loaded(mob, feet, 0) && holds(mob, feet, yaw, 0);
+	}
+
+	private static boolean loaded(AnimatedMob mob, Vec3 feet, double spare) {
+		return mob.groundActions == null || mob.groundActions.corridor(feet, feet,
+				Math.hypot(mob.bodyLength() / 2 + spare, mob.getBbWidth() / 2 + spare));
+	}
+
 	/** The same with this many blocks to spare on all sides, for one that may stop so far from these feet. */
 	static @Nullable Float way(AnimatedMob mob, Vec3 feet, float likes, double spare) {
+		if (!loaded(mob, feet, spare)) {
+			return null;
+		}
 		for (int turn : TURNS) {
 			if (holds(mob, feet, likes + turn, spare)) {
 				return Mth.wrapDegrees(likes + turn);

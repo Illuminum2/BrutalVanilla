@@ -14,8 +14,8 @@ Part list (texels, w x h x l):
     hind_leg_right/left   5x7x5 each
     tail            8x6x8, crest planes 0x1x8 right and left
       tail_mid      6x5x8, crest plane 0x2x7
-        tail_tip    2x4x11, crest plane 0x2x10
-  17 boxes and 12 planes. A signature mob: the jaws and the tail take most of them.
+        tail_tip    4x4x5, then tail_end 2x3x7, crest plane 0x2x10
+  18 boxes and 12 planes. A signature mob: the jaws and the tail take most of them.
 
 Proportion sheet (against the body length 20):
   head 14 long in front of the torso = 0.7; long for a vanilla head, as the wedge is the signature
@@ -39,7 +39,7 @@ Face (front, 10 wide, top row first; E eye bump, N nostrils, S snout, T teeth, J
 import math
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -62,23 +62,28 @@ HISS = Pose(body=rot(5, about=HIPS), head=rot(16), jaw=rot(-30), tail=rot(-4, 5)
 # Flat on the bank: the belly down, the legs spread, the jaws a little open (the lower one on the ground).
 # The legs lie on their sides with the upper half in the flank: a leg is 5 texels thick, so only level does it stay
 # lower than the back, and pushed in it does not show beyond the back to someone standing on the other side.
-_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 90) + pos(-2.5, 1, 0), hind_leg_right=rot(0, 0, 90) + pos(-3, 0, 0))
+_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 90) + pos(-2.5, 1.06, 0), hind_leg_right=rot(0, 0, 90) + pos(-3, 0.06, 0))
 FLAT = Pose(body=pos(0, -DROP, 0), head=rot(1) + pos(0, 1.05, 0), jaw=rot(-1), tail=rot(0, 2), tail_mid=rot(0, 5),
             tail_tip=rot(0, 8) + pos(0, 1.05, 0)) | _FLAT_RIGHT | _FLAT_RIGHT.mirrored()
 # Asleep it lies as in bask, but the jaws are nearly shut (4 degrees apart) and the head lies low.
 ASLEEP = FLAT | Pose(head=rot(2) + pos(0, 1.05, 0), jaw=rot(-2))
-# Basking with the mouth held open: the upper head lifted 19 degrees, the lower jaw on the ground.
-GAPING = FLAT | Pose(head=rot(19) + pos(0, 1.05, 0), jaw=rot(-19))
+# Basking with the mouth held open: the upper head lifted 19 degrees, the lower jaw on the ground. The head a
+# little narrower: the old form's is as wide as the torso, and its back end lay in the planes of the flanks.
+GAPING = FLAT | Pose(head=rot(19) + pos(0, 1.05, 0) + scale(0.95, 1, 1), jaw=rot(-19))
 YAWN = FLAT | Pose(head=rot(22) + pos(0, 1.05, 0), jaw=rot(-22))
-BITE = Pose(head=rot(7), jaw=rot(-14))
-TOSS = Pose(body=rot(4, about=HIPS), head=rot(24), jaw=rot(-22))
+# Eating: the front sinks, the lower jaw reaches under the food at the ground, the upper one shuts on it.
+_LOW = Pose(body=rot(-4, about=HIPS))
+REACH = _LOW | Pose(head=rot(13), jaw=rot(-16))
+BITE = _LOW | Pose(head=rot(-3), jaw=rot(-1))
+TOSS = Pose(body=rot(4, about=HIPS), head=rot(24), jaw=rot(-8))
 # Legs back along the body; the hind ones a little out, beside the tail's root (it is a texel wider than their inner side).
 SPLAY = {"hind_leg_right": 8, "hind_leg_left": -8}
-TUCKED = Pose(**{leg: rot(-78, SPLAY.get(leg, 0), 0) for leg in LEGS}, jaw=rot(-6))
+TUCK, RISE = -85, {"front_leg_right": 0.8, "front_leg_left": 0.8}    # nearly level, the fore legs lifted clear of the belly
+TUCKED = Pose(**{leg: rot(TUCK, SPLAY.get(leg, 0), 0) + pos(0, RISE.get(leg, 0), 0) for leg in LEGS}, jaw=rot(-6), tongue=rot(6))   # the tongue up in the closed mouth
 POSES = {"gather": GATHER, "strike": STRIKE, "snap": SNAP, "hiss": HISS, "flat": FLAT, "gaping": GAPING,
-         "asleep": ASLEEP, "yawn": YAWN, "bite": BITE, "toss": TOSS, "tucked": TUCKED}
-DASH = {"hind_left": (0.0, 0.35), "fore_right": (0.0, 0.35), "hind_right": (0.5, 0.35), "fore_left": (0.5, 0.35)}
-RUN = 0.335   # seconds a dash stride: with swing 25, near the plan's 3.4 blocks/s (#253)
+         "asleep": ASLEEP, "yawn": YAWN, "reach": REACH, "bite": BITE, "toss": TOSS, "tucked": TUCKED}
+DASH = {"hind_left": (0.0, 0.3), "fore_right": (0.0, 0.3), "hind_right": (0.5, 0.3), "fore_left": (0.5, 0.3)}
+RUN = 0.39    # seconds a dash stride: with swing 25, near the plan's 3.4 blocks/s (#253)
 # The loop sections must close within check's 0.2 degree, 0.02 texel and 0.002 of scale.
 CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
@@ -132,7 +137,8 @@ def build(form=None):
     mid.add(Box("tail_mid", (6, 5, 8))).at((-3, 4, 16))
     mid.add(Box("tail_mid_crest", (0, 2, 7))).at((0, 9, 17))
     tip = mid.add(Part("tail_tip", pivot=(0, 5, 24)))
-    tip.add(Box("tail_tip", (2, 4, 11))).at((-1, 3, 23))
+    tip.add(Box("tail_tip", (4, 4, 5))).at((-2, 3, 23))
+    tip.add(Box("tail_end", (2, 3, 7))).at((-1, 4, 27))
     tip.add(Box("tail_tip_crest", (0, 2, 10))).at((0, 7, 24))
 
     for animate in (walk, breathe, swim, attack, hiss, run, eat_ground, death_roll, bask, sleep):
@@ -157,8 +163,8 @@ def walk(mob):
 
 def breathe(mob):
     """Breathing, on top of standing and of everything that leaves the body alone: the flanks widen
-    and settle, one slow breath in 3 s; head, legs and tail keep their size and place."""
-    anim = mob.animation("breathe", 6.0, "loop")
+    and settle, one slow breath; head, legs and tail keep their size and place."""
+    anim = mob.animation("breathe", 3.0, "loop")
     own_scale(anim, "body", x=1.01 + wave(0.01, 3.0))           # 0 to 2 % wider
 
 
@@ -173,7 +179,9 @@ def swim(mob):
     curve(anim, "tail_mid", "rotation", y=wave(16, length, -0.15))
     curve(anim, "tail_tip", "rotation", y=wave(20, length, -0.3))
     for i, leg in enumerate(LEGS):
-        curve(anim, leg, "rotation", x=-78 + wave(3, length, 0.25 * i), y=SPLAY.get(leg, 0))
+        curve(anim, leg, "rotation", x=TUCK + wave(3, length, 0.25 * i), y=SPLAY.get(leg, 0))
+        if leg in RISE:
+            curve(anim, leg, "position", y=RISE[leg])
 
 
 def attack(mob):
@@ -191,19 +199,18 @@ def attack(mob):
 
 
 def hiss(mob):
-    """Front raised on all four feet, mouth wide and trembling, the tail tip flicking (the loop
-    section), then down again."""
-    anim = mob.animation("hiss", 4.95, "once")
+    """Front raised on all four feet, mouth wide, one swing of the head and the tail tip with the
+    breath in the throat (the loop section), then down again."""
+    anim = mob.animation("hiss", 3.35, "once")
     t = Timeline(anim, planted=LEGS, tolerance=CLOSE)
     t.at(0, REST)
     t.at(0.5, HISS, ease="overshoot", amount=0.06, lag={"tail": 0.08, "tail_mid": 0.14, "tail_tip": 0.2})
-    t.hold(until=4.4, lag={})
-    t.at(4.95, REST)
-    # The loop section (the card's [play], 1.0 to 4.2 s) is two swings of the head: 3.2 s, sixteen
-    # trembles, four flicks. The trembling fades out in the 0.15 s after it.
-    t.add("jaw", "rotation", x=between(wave(1.5, 0.2), 0.7, 4.35))
-    t.add("head", "rotation", y=between(wave(3, 1.6), 0.7, 4.35))
-    t.add("tail_tip", "rotation", y=between(wave(9, 0.8), 0.8, 4.35))
+    t.hold(until=2.8, lag={})
+    t.at(3.35, REST)
+    # The loop section (the card's [play], 1.0 to 2.6 s) is one swing of the head.
+    t.add("jaw", "rotation", x=between(wave(2, 1.6), 0.7, 2.75))
+    t.add("head", "rotation", y=between(wave(3, 1.6), 0.7, 2.75))
+    t.add("tail_tip", "rotation", y=between(wave(9, 1.6), 0.8, 2.75))
     return t.write()
 
 
@@ -220,36 +227,38 @@ def run(mob):
 
 
 def eat_ground(mob):
-    """Bites at the ground, then swallows with the head tossed back: two bites and tosses are the loop
-    section (0.5 to 3.9 s, from one bite to the third), the last toss swallows and leads back to rest."""
-    anim = mob.animation("eat_ground", 5.9, "once")
+    """Lowers its front, shuts its jaws on the food at the ground, lifts it and swallows with the head
+    tossed back, the jaws working once: one bite and toss are the loop section (0.5 to 2.2 s, from one
+    bite to the next), the last toss leads back to rest."""
+    anim = mob.animation("eat_ground", 4.2, "once")
     t = Timeline(anim, planted=LEGS, tolerance=CLOSE)
     t.at(0, REST)
-    for bite in (0.5, 2.2, 3.9):
-        t.at(bite, BITE)
-        t.at(bite + 0.6, TOSS, ease="out").hold(until=bite + 1.2)
-    t.at(5.9, REST)
-    snap = lambda s: 5 + 5 * math.sin(2 * math.pi * s / 0.3)
-    t.add("jaw", "rotation", x=between(snap, 1.1, 1.7) + between(snap, 2.8, 3.4) + between(snap, 4.5, 5.1))
+    for bite in (0.5, 2.2):
+        t.at(bite - 0.18, REACH)
+        t.at(bite, BITE, ease="in").hold(until=bite + 0.2)
+        t.at(bite + 0.65, TOSS, ease="out").hold(until=bite + 1.25)
+        gulp = lambda s, start=bite + 0.65: -5 * (1 - math.cos(2 * math.pi * (s - start) / 0.6))
+        t.add("jaw", "rotation", x=between(gulp, bite + 0.65, bite + 1.25, fade=0.1))
+    t.at(4.2, REST)
     return t.write()
 
 
 def death_roll(mob):
-    """Two turns about its length in the water, the legs tucked back, the tail trailing."""
-    anim = mob.animation("death_roll", 2.4, "once")
+    """One turn about its length in the water, the legs tucked back, the tail trailing."""
+    anim = mob.animation("death_roll", 1.6, "once")
     t = Timeline(anim)
     t.at(0, REST).at(0.4, TUCKED)
-    t.at(2.0, TUCKED | Pose(body=rot(0, 0, 720)))
-    t.at(2.4, Pose(body=rot(0, 0, 720)))                          # two whole turns: the rest pose again
-    t.add("tail", "rotation", y=between(wave(8, 0.8), 0.4, 2.0))
-    t.add("tail_mid", "rotation", y=between(wave(12, 0.8, -0.15), 0.4, 2.0))
-    t.add("tail_tip", "rotation", y=between(wave(16, 0.8, -0.3), 0.4, 2.0))
+    t.at(1.2, TUCKED | Pose(body=rot(0, 0, 360)))
+    t.at(1.6, Pose(body=rot(0, 0, 360)))                          # a whole turn: the rest pose again
+    t.add("tail", "rotation", y=between(wave(8, 0.8), 0.4, 1.2))
+    t.add("tail_mid", "rotation", y=between(wave(12, 0.8, -0.15), 0.4, 1.2))
+    t.add("tail_tip", "rotation", y=between(wave(16, 0.8, -0.3), 0.4, 1.2))
     return t.write()
 
 
 def bask(mob):
     """Down onto the belly, the legs sliding out to the sides; the mouth opens slowly and is held
-    open in the sun with slow breaths, the head and tail drifting a little (the loop section); then
+    open in the sun with one slow breath, the head and tail drifting a little (the loop section); then
     it shuts and the crocodile lifts itself onto its legs (the hurry stretch)."""
     anim = mob.animation("bask", 12.6, "once")
     t = Timeline(anim, tolerance=CLOSE)
@@ -257,8 +266,8 @@ def bask(mob):
     t.at(4.0, GAPING).hold(until=9.6)                            # the slow gape: 2.4 s
     t.at(10.8, FLAT)
     t.at(12.6, REST)
-    life = (1.6, 9.6)                                            # the loop section 4.4 to 9.4: two breaths
-    t.add("body", "scale", x=between(0.008 + wave(0.008, 2.5), *life))
+    life = (1.6, 9.6)                                            # the loop section 4.4 to 9.4: one breath
+    t.add("body", "scale", x=between(0.008 + wave(0.008, 5), *life))
     t.add("head", "rotation", y=between(wave(1, 5), *life))
     t.add("tail", "rotation", y=between(wave(1, 5), *life))
     t.add("tail_mid", "rotation", y=between(wave(2, 5, -0.15), *life))
@@ -270,13 +279,13 @@ def sleep(mob):
     """Sinks onto its belly, the legs slide out (the way in); asleep flat on the bank with the jaws
     nearly shut, nothing moving but the slow breath (the loop section); a wide yawn, a slow look
     round, then up onto its legs (the hurry stretch)."""
-    anim = mob.animation("sleep", 17.0, "once")
+    anim = mob.animation("sleep", 13.0, "once")
     t = Timeline(anim, tolerance=CLOSE)
     t.at(0, REST).at(1.6, FLAT)
-    t.at(2.7, ASLEEP).hold(until=11.6)
-    t.at(12.8, YAWN).hold(until=13.4)
-    t.at(14.2, FLAT).hold(until=15.2)
-    t.at(17.0, REST)
-    t.add("body", "scale", x=between(0.012 + wave(0.012, 4.0), 3.0, 11.4))    # the loop 3.2 to 11.2: two breaths
-    t.add("head", "rotation", y=between(wave(6, 1.0), 14.2, 15.2))           # looks round before it gets up
+    t.at(2.7, ASLEEP).hold(until=7.6)
+    t.at(8.8, YAWN).hold(until=9.4)
+    t.at(10.2, FLAT).hold(until=11.2)
+    t.at(13.0, REST)
+    t.add("body", "scale", x=between(0.012 + wave(0.012, 4.0), 3.0, 7.4))    # the loop 3.2 to 7.2: one breath
+    t.add("head", "rotation", y=between(wave(6, 1.0), 10.2, 11.2))           # looks round before it gets up
     return t.write()

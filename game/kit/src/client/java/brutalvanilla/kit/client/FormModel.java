@@ -13,13 +13,14 @@ import org.jspecify.annotations.Nullable;
  * What one form of a species is drawn with ({@code AnimatedMob.form()}), as {@code tools/lab_species.py} generates it.
  *
  * @param layer the layer to register {@code geometry} as
+ * @param drawOrder the place of each box of a part in the drawing order ({@link DrawOrder}), by the part's name
  * @param animations the keyframes of each clip, by name
  * @param blinkTexture the texture with the eyes shut, null for a form that does not blink
  * @param scale how much larger than modelled it is drawn, before the mob's own scale. A young one's makes its model as
  *     bulky as the main one, as the mob's scale is the young's share of the grown body
  * @param headRaise the degrees by which it raises its head as it swims, so that its nose is out of the water
  */
-public record FormModel(ModelLayerLocation layer, Supplier<LayerDefinition> geometry,
+public record FormModel(ModelLayerLocation layer, Supplier<LayerDefinition> geometry, Map<String, int[]> drawOrder,
 		Map<String, AnimationDefinition> animations, Identifier texture, @Nullable Identifier blinkTexture, float scale,
 		float headRaise) {
 	/**
@@ -28,9 +29,10 @@ public record FormModel(ModelLayerLocation layer, Supplier<LayerDefinition> geom
 	 * @param blink whether {@code textures/entity/<texture>_blink.png} exists
 	 */
 	public static FormModel of(Identifier id, String form, String texture, boolean blink,
-			Supplier<LayerDefinition> geometry, Map<String, AnimationDefinition> animations, float scale, float headRaise) {
+			Supplier<LayerDefinition> geometry, Map<String, int[]> drawOrder, Map<String, AnimationDefinition> animations,
+			float scale, float headRaise) {
 		Identifier path = id.withPath("textures/entity/" + texture);
-		return new FormModel(new ModelLayerLocation(id, form), geometry, animations, path.withSuffix(".png"),
+		return new FormModel(new ModelLayerLocation(id, form), geometry, drawOrder, animations, path.withSuffix(".png"),
 				blink ? path.withSuffix("_blink.png") : null, scale, headRaise);
 	}
 

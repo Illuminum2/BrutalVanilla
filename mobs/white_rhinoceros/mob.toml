@@ -22,9 +22,9 @@ trot = "Diagonal trot for hurrying, the tail curled over the rump"
 run = "Heavy gallop, ears back, the tail curled up; for chasing, fleeing and the rush of a charge"
 breathe = "The barrel widens and settles, one breath in 2.5 s"
 sway = "The low head drifts slowly a little to each side and nods"
-graze = "Head on the ground, sideways sweeps and chewing nods (the loop), up again; it may walk on meanwhile"
-alert = "Head up, both ears forward, the tail curled up, two snorts, then still (the loop)"
-warn = "Head low, ears back, the tail up, a snort; the right forefoot stamps twice and it snorts (the loop)"
+graze = "Head on the ground, a slow sweep from side to side and a cropping nod (the loop), up again; it may walk on meanwhile"
+alert = "Head up, both ears forward, the tail curled up, a snort, then still (the loop)"
+warn = "Head low, ears back, the tail up, a snort; the right forefoot stamps and it snorts (the loop)"
 attack = "The horn toss: the head drops, then hooks up hard; over standing or any gait"
 wallow = "Kneels, lies down, rolls onto its left side in the mud with the legs stretched out and rubs (the loop), gets up front first"
 sleep = "Onto its knees, then the belly, the chin on the ground; asleep with slow breathing and an ear flick (the loop); lifts its head, looks round, gets up front first, shakes its head"
@@ -33,10 +33,10 @@ tail_swish = "The tail swishes at flies, to one side and back"
 
 [play]
 graze = { loop = [1.6, 4.8], hit = { head = { bottom = 0.05, top = 1.6 } }, claims = ["head"], marks = { sound = 2.15 } }
-alert = { loop = [1.95, 2.95], hit = { head = { bottom = 0.65, top = 1.85 } }, claims = ["tail", "ear_right", "ear_left"], marks = { sound = 0.95 } }
-warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"], marks = { sound = 1.4 } }
+alert = { loop = [1.25, 2.25], hit = { head = { bottom = 0.65, top = 1.85 } }, claims = ["tail", "ear_right", "ear_left"], marks = { sound = 0.95 } }
+warn = { loop = [0.95, 2.05], claims = ["tail", "ear_right", "ear_left"], marks = { sound = 1.5 } }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.48 } }
-wallow = { loop = [3.7, 6.1], height = 1.25, hurry = { from = 6.4, to = 9.55, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [3.6, 4.8], height = 1.25, hurry = { from = 5.2, to = 8.35, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 sleep = { loop = [2.9, 10.9], height = 1.3, hurry = { from = 13.3, to = 16.85, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }

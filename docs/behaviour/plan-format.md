@@ -39,6 +39,7 @@ A plan has these top-level keys and nothing else.
 | `[profile]` | table | yes | what the animal is |
 | `[[diet]]` | list of tables | yes | what it eats |
 | `[seasons]` | table | no | the plan's own season names |
+| `[movement]` | table | no | trial movement of a compiled ground plan |
 | `[behaviours.<name>]` | tables | no | behaviours added to or changed from the archetype |
 | `[sounds]` | table | no | the sounds it makes, by kind |
 | `[reactions.<signal>]` | tables | no | reactions that differ from the signal's defaults |
@@ -58,6 +59,11 @@ Prey by kind and mass, or a source. [`[profile]`, `[[diet]]` and `[seasons]`](pl
 ### `[seasons]`
 
 Season names of the plan. [`[profile]`, `[[diet]]` and `[seasons]`](plan-format/profile-and-diet.md#seasons).
+
+### `[movement]`
+
+A [ground movement trial](working/movement.md) can opt into measured ground feeds or a short branch leap.
+The plan still needs a ground gait and its usual behaviours.
 
 ### `[behaviours.<name>]`
 

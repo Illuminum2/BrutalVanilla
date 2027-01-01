@@ -11,8 +11,7 @@ Light from the top left: tops a step lighter, bottoms and backs darker, lighter 
 darker where boxes meet. The wings' lower rows are the flight feathers, a step greyer; the tail
 darkens towards its tip. The face (from the face grid in build.py): the eye is one dark texel on each
 side of the head at y 9, 1 texel behind the front edge, in a patch of red skin reaching to the
-beak. The toes' front faces carry the dark claws, the middle toe's
-back face the hind toe's. Blink texture: the same sheet with the eye texel in the face's red.
+beak. The feet's front faces carry the dark claws. Blink texture: the same sheet with the eye texel in the face's red.
 """
 
 import numpy as np
@@ -28,7 +27,7 @@ BROWN = ramp("lynx_fur_red")
 CHICK = ramp("chick_down")
 
 WINGS = ["wing_right", "wing_left"]
-FEET = ["foot_right", "foot_left", "toe_right", "toe_left"]
+FEET = ["foot_right", "foot_left"]
 LEGS = ["leg_right", "leg_left"] + FEET
 
 
@@ -37,12 +36,12 @@ def plumage(p, top=8):
     height shading is scaled, so a taller rooster and a small chick shade alike. White stays mostly
     in the upper three shades; only undersides and joints reach the grey ones."""
     base = 3.5
-    base += (p.ny > 0.5) * 0.3
+    base -= (p.ny > 0.5) * 0.3
     base -= (p.ny < -0.5) * 1.6
     base -= (p.nz > 0.5) * 0.6
     base += (p.y - (top - 1)) / top
     base -= (p.joint < 1) * 0.8
-    return base
+    return base + (p.noise(1.8, 21) - 0.5) * 2.2
 
 
 def comb(p):
@@ -69,11 +68,8 @@ def head_marks(model):
 
 
 def claws(p):
-    """The claws: the front face of each toe box (the middle and the outer toe); the hind toe's at
-    the back of the middle toe."""
-    front = p.nz < -0.5
-    back = (p.nz > 0.5) & np.isin(p.cube, ["foot_right", "foot_left"])
-    return front | back
+    """The claws: the front face of each foot box."""
+    return p.nz < -0.5
 
 
 # Plumage per form and coat: (ramp, offset added to the plumage rule, the tail's ramp and offset).
@@ -95,21 +91,25 @@ def paint(model, blink=False, form=None, coat=None):
     sheet = Sheet(model.read())
     top = max(b.to[1] for b in model.part("body").children if isinstance(b, Box))
     coat_ramp, lift, tail_ramp, tail_lift = PLUMAGE[(form, coat)]
-    cubes = {b.name for b in model.part("body").boxes()} | {b.name for b in model.part("head").boxes()}
+    cubes = {b.name for b in model.part("body").boxes()} | {b.name for b in model.part("neck").boxes()} | {b.name for b in model.part("head").boxes()}
     soft = dict(shift=1.0, speckle=0.04)
     sheet.shade(coat_ramp, break_up(lambda p: plumage(p, top) + lift, **soft))
-    sheet.shade(coat_ramp, break_up(lambda p: plumage(p, top) + lift - (p.y < top - 2.5) * 0.9, **soft),
+    sheet.shade(coat_ramp, break_up(lambda p: plumage(p, top) + lift - (p.y < top - 2.5) * 0.9
+                                    + (p.ny < -0.5) * 2.2, **soft),
                 cubes=WINGS)
+    sheet.shade(coat_ramp, lambda p: 3.1 + lift, cubes="neck")      # slides out of the body to peck: calm, no joint shade
     sheet.shade(tail_ramp, break_up(lambda p: plumage(p, top) + tail_lift
                                     - (p.fy < 1) * 0.5 * (np.abs(p.ny) < 0.5), **soft), cubes="tail")
-    red = [c for c in ("comb", "wattle") if c in cubes]
+    red = [c for c in cubes if c.startswith("comb") or c == "wattle"]
     if red:
         sheet.shade(RED, break_up(comb, shift=0.6, speckle=0.03), cubes=red)
     eye, face = head_marks(model)
     if form != "young":                 # the chick's face is downy, without the bare red skin
         sheet.shade(RED, break_up(comb, shift=0.4, speckle=0.0), cubes="head", where=face)
     sheet.shade(YELLOW, break_up(horn, shift=0.4, speckle=0.0), cubes=["beak"] + LEGS)
-    sheet.shade(YELLOW, lambda p: 0.0, cubes=FEET, where=claws)
+    if form == "young":                 # downy thighs: the shanks' tops lie in the body's sides
+        sheet.shade(coat_ramp, lambda p: 2.0 + lift, cubes=["leg_right", "leg_left"], where=lambda p: p.y > 1)
+    sheet.shade(YELLOW, lambda p: 0.0 if form != "young" else 2.4, cubes=FEET, where=claws)
     shut = (RED, 2.0) if form != "young" else (coat_ramp, 2.0)
     sheet.shade(shut[0] if blink else BLACK, lambda p: shut[1] if blink else 0.0, cubes="head", where=eye)
     sheet.match_flush()                 # the shanks lie in the body's sides: same colours, no flicker

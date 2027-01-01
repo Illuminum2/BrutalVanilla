@@ -4,8 +4,7 @@ Ramps: polar_fur (7 shades, 0 cool blue-grey .. 6 warm cream) for the coat, badg
 (5 warm near-blacks, 0 .. 4) for the bare black skin: the nose, the lips, the eyes and the
 paw pads. Light from the top left; tops lighter, bottoms and backs darker, the cool shadow
 shades towards the belly and the paws; one shade darker where boxes meet; the coat broken
-up by clumped noise (break_up), different on the two flanks. The belly fringes get a ragged
-lower edge of transparent texels.
+up by clumped noise (break_up), different on the two flanks.
 
 Forms: the old bear's coat is yellowed, the same rule on lynx_cream (5 warm creams, the rule's
 0..6 squeezed into 0..4), with healed scars on the muzzle and the right cheek; the cub keeps the
@@ -13,8 +12,11 @@ white coat, its short muzzle gets a smaller nose. Heights scale with the model (
 against the adult's), so the shading falls the same on every form.
 """
 
+from itertools import product
+
 import numpy as np
 
+from brutalvanilla.modelspace import hash_noise
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("polar_fur")
@@ -22,7 +24,6 @@ OLD_FUR = ramp("lynx_cream")     # the old bear's yellowed coat
 SKIN = ramp("badger_dark")
 S = {"scale": 1.0}               # the model's scale against the adult (build.py's FIT["k"])
 
-PLANES = ("fringe_right", "fringe_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HEAD = ("skull", "muzzle", "jaw")
 
@@ -33,7 +34,7 @@ EYE = """
     b2
 """
 SHUT = """
-    b3
+    b1
     b2
 """
 # Muzzle front, 4 x 3: the big black nose on the top two rows, the fur of the muzzle below.
@@ -61,9 +62,27 @@ EAR = """
 """
 
 
+def mottled(rule, spread=2.6, scale=2.2, speckle=0.05, seed=23):
+    """`rule` in clumps of hair or hide `scale` texels and more across: each clump keeps one tone of about
+    `spread` neighbouring ones, single texels differ. Clumps run on round edges and across boxes; large
+    plain faces so get no patch of one colour, and no fine noise either."""
+    def painted(p):
+        at = np.stack([p.x, p.y, p.z]) / scale
+        nearest, tone = np.full(at.shape[1:], np.inf), np.zeros(at.shape[1:])
+        for step in product((-1, 0, 1), repeat=3):
+            cell = [(np.floor(c) + s).astype(np.int64) for c, s in zip(at, step)]
+            away = sum((c + hash_noise(seed + i, *cell) - a) ** 2 for i, (c, a) in enumerate(zip(cell, at)))
+            tone = np.where(away < nearest, (hash_noise(seed + 3, *cell) + sum(cell) % 3) / 3, tone)    # cells side by side differ
+            nearest = np.minimum(away, nearest)
+        dots = p.grain(seed + 1)
+        value = np.asarray(rule(p) if callable(rule) else rule, dtype=float)
+        return np.floor(value + spread * (tone - 0.5) + 0.5) + (dots > 1 - speckle / 2) - (dots < speckle / 2)
+    return painted
+
+
 def fur(p):
     """The coat everywhere: orientation, height, joints."""
-    base = 4.5                                          # creamy white; the cool shades only low down
+    base = 4.2                                          # creamy white; the cool shades only low down
     base += (p.ny > 0.5) * 0.6                          # tops catch the light (kept inside the ramp: 5..6 mixed, never flat)
     base -= (p.ny < -0.5) * 2.2                         # bottoms in shadow, the cool shades
     base -= (np.abs(p.nx) > 0.5) * 0.4                  # sides a little down
@@ -73,20 +92,27 @@ def fur(p):
     base += (p.y - 15 * k) / (14 * k)                   # lighter towards the back, darker towards belly and paws
     legs = np.isin(p.cube, LEGS)
     base -= legs * np.clip(10 * k - p.y, 0, None) / (10 * k) * 1.3   # legs darken downwards from the body's shade
-    base -= p.joint < 1                                 # occlusion where boxes meet
-    return base
+    body = np.isin(p.cube, ["chest", "rump"])
+    base -= (p.joint < 1) & ~body                       # occlusion where boxes meet; shoulders and rump run on into each other
+    return np.clip(base, 1.3, 4.8)                      # room above and below for the clumps
+
+
+def neck(p):
+    """The neck without the joints' shadow: the rows hidden in the chest come out when it eats."""
+    return fur(p) + (p.joint < 1)
 
 
 def head(p):
-    """The head a little creamier than the body: the coat rule half a step up."""
-    return fur(p) + 0.5
+    """The head a little creamier than the body: the coat rule half a step up. The skull's back shows
+    over the neck when it eats, so it is plain coat too, without the shadows of the joint and of a back face."""
+    return fur(p) + 0.5 + (p.nz > 0.5) * (0.9 + (p.joint < 1))
 
 
-def fringe(p):
-    """The belly fringes: the coat at that place, streaked per column, lighter tips."""
-    streak = np.where(np.floor(p.z).astype(int) % 3 == 0, 0.6, 0) - np.where(np.floor(p.z).astype(int) % 4 == 1, 0.6, 0)
-    up = p.fh - 1 - p.fy                                # 0 on the lowest row
-    return fur(p) + 0.6 + streak + (up == 0) * 0.4
+def pads(p):
+    """The paw's black pads on the sole: the toes' row, a row of fur, the main pad; fur all round."""
+    front = np.floor(p.fy)                              # rows from the toes back
+    inside = (p.fx >= 1) & (p.fx < p.fw - 1)
+    return inside & ((front == 1) & (np.floor(p.fx) % 2 == 1) | (front >= 3) & (front < p.fh - 1) | (front == 2) & (p.fh < 6))
 
 
 def scars(p):
@@ -109,22 +135,19 @@ def paint(model, blink=False, form=None, scale=1.0):
     S["scale"] = scale
     coat = OLD_FUR if form == "old" else FUR
     sheet = Sheet(model.read())
-    sheet.shade(coat, break_up(squeezed(fur, coat), shift=2.0))         # white fur shows its clumps in the shading
-    sheet.shade(coat, break_up(squeezed(head, coat), shift=1.2), cubes=list(HEAD))
-    sheet.shade(coat, break_up(squeezed(fringe, coat), shift=1.0), cubes=list(PLANES))
+    sheet.shade(coat, mottled(squeezed(fur, coat)))         # white fur shows its clumps in the shading
+    sheet.shade(coat, mottled(squeezed(neck, coat)), cubes="neck")
+    sheet.shade(coat, mottled(squeezed(head, coat)), cubes=list(HEAD))
     if form == "old":
         sheet.shade(coat, 1, where=scars)
-    # Soles: the black paw pads, with the darker fur round them (not one flat colour).
-    sheet.shade(SKIN, break_up(1.5, shift=1.2, speckle=0.08), cubes=list(LEGS), faces="down")
+    # Soles: furred, with the black pad and the row of toes in front of it.
+    sheet.shade(SKIN, break_up(1.5, shift=1.2, speckle=0.08), cubes=list(LEGS), faces="down", where=pads)
     cub = form == "young"
     sheet.feature("muzzle", "north", CUB_NOSE if cub else NOSE, {"a": SKIN})
     sheet.feature("jaw", "north", CUB_LIPS if cub else LIPS_FRONT, {"a": SKIN})
     sheet.shade(SKIN, lambda p: 1 + (p.grain(seed=5) > 0.6), cubes="jaw", faces=["east", "west"])   # lips along the sides
     sheet.feature("skull", "north", SHUT if blink else EYE, {"a": SKIN, "b": coat}, at=(1, 2), mirror=True)
     sheet.feature("ear_right", "north", EAR, {"b": coat}, mirror=True)
-    # Ragged lower edge on the fringes: a few texels of the lowest row cleared, differently on each side.
-    up = lambda p: p.fh - 1 - p.fy
-    sheet.clear(cubes=list(PLANES), where=lambda p: (up(p) == 0) & (p.noise(0.7, seed=7) < 0.4))
     sheet.match_flush()                 # faces in one plane (legs' top rows, waist and shoulder sides): same colours
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

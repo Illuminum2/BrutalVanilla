@@ -1951,8 +1951,14 @@ public final class SwimDriver implements AnimalRoutine {
 			floatY = breath.fallTop().getY() + 1 - draught(mob);
 		}
 		// A charge leads it up the far bank too (its cross_water).
+		double rise = floatY - mob.getY();
 		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
-				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
+				: Mth.clamp(rise * 0.2, -CLIMB, CLIMB);
+		// At a fifth of the distance per tick, the game drops the descent up to 0.015 blocks
+		// above the bed. Keep moving at its minimum speed until less than one step remains.
+		if (current == Choice.FEED && up < 0 && up > -LivingEntity.MIN_MOVEMENT_DISTANCE) {
+			up = Math.max(rise, -LivingEntity.MIN_MOVEMENT_DISTANCE);
+		}
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
 

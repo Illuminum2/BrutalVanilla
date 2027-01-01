@@ -20,13 +20,13 @@ breathe = "The flat body widens and narrows"
 graze = "Foraging under water: nose-down, the bill swept side to side over the bottom (the loop)"
 float = "Lying flat at the surface after a dive, legs spread, chewing (the loop)"
 dig = "Scraping into an earth bank with the front claws in turn, nose down, the hind feet braced"
-sleep = "Curls up with the tail folded under; asleep, breathing slowly (the loop); uncurls and stretches"
+sleep = "Lies flat, the bill on the ground; asleep, breathing slowly (the loop); looks round, gets up and stretches"
 
 [play]
-graze = { loop = [0.9, 3.3], claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-float = { loop = [0.9, 3.3], claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"], marks = { sound = 1.4 } }
-dig = { loop = [0.6, 2.6], claims = ["body", "head", "front_leg_right", "front_leg_left"], marks = { sound = 0.6 } }
-sleep = { loop = [2.6, 6.6], hurry = { from = 9.6, to = 10.6, least = 0.6 }, claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+graze = { loop = [0.9, 2.1], claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+float = { loop = [0.9, 2.1], claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"], marks = { sound = 1.4 } }
+dig = { loop = [0.7, 1.7], claims = ["body", "head", "front_leg_right", "front_leg_left"], marks = { sound = 0.7 } }
+sleep = { loop = [2.6, 4.6], hurry = { from = 6.1, to = 7.1, least = 0.6 }, claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 
 [forms]
 young = "a juvenile just out of the burrow: adult proportions, a slightly shorter bill, softer and fluffier fur"

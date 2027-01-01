@@ -13,21 +13,21 @@ authors = ["raphael"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "A long-legged two-beat walk, the neck bobbing a little"
+walk = "A long-legged two-beat walk, the neck swaying a little"
 run = "Long bounding strides with a flight phase, the neck forward and low, the wings half open"
-breathe = "The body widens and narrows, one breath in 1.5 s"
-graze = "The neck bends to the ground and the head pecks plants and seeds, looking up between pecks (the loop), up again"
+breathe = "The body widens and narrows, one breath in 3 s"
+graze = "The neck bends to the ground and the head pecks (the loop), up again"
 attack = "A forward kick: the leg lifts high in front and strikes down with the big claw"
 warn = "Wings spread and raised, plumage puffed, the neck low and swaying"
 fly = "Cannot fly: the spread wings flap wildly while it falls, the legs dangle"
-sleep = "Sits down on its folded legs, the neck upright, then flat along the ground, breathing slowly (the loop); the neck comes up, it stands and shakes"
+sleep = "Sits down on its folded legs, the neck upright, the eyes shut, breathing slowly (the loop); it lifts the head, stands and shakes"
 
 [play]
 fly = { claims = ["wing_right", "wing_left"] }
-graze = { loop = [1.1, 5.9], claims = ["body", "neck", "neck_upper", "head"], marks = { sound = 3.25 } }
+graze = { loop = [1.1, 2.4], claims = ["body", "neck", "neck_upper", "head"], marks = { sound = 1.7 } }
 attack = { claims = ["leg_right", "foot_right"], marks = { hit = 0.45 } }
 warn = { loop = [0.7, 3.1], claims = ["wing_right", "wing_left", "tail"], marks = { sound = 0.4 } }
-sleep = { loop = [4.6, 10.6], height = 0.9, hurry = { from = 12.4, to = 13.95, least = 0.5 }, claims = ["body", "neck", "neck_upper", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left", "foot_right", "foot_left"] }
+sleep = { loop = [3.2, 6.2], height = 1.5, hurry = { from = 8.0, to = 9.55, least = 0.5 }, claims = ["body", "neck", "neck_upper", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left", "foot_right", "foot_left"] }
 
 [planned]
 display = "Male: kneels, waves the white wings alternately and twists the neck"

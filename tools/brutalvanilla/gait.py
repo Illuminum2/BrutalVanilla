@@ -28,6 +28,7 @@ its spot on the ground, rolling over its edges (fore and aft, and sideways),
 the leg tilting so that its pivot is where the socket carries it; what the
 rigid leg cannot reach is taken up by moving its pivot (the socket travel).
 """
+import functools
 import math
 from dataclasses import dataclass, field
 
@@ -95,6 +96,18 @@ class GaitError(ValueError):
     """A call the gait tools refuse; the message names the fix."""
 
 
+@functools.lru_cache(maxsize=256)
+def _stance_table(length: float, heel: float, toe: float) -> tuple[np.ndarray, np.ndarray]:
+    theta = np.linspace(-80.0, 80.0, 16001)
+    t = np.radians(theta)
+    c = np.where(t >= 0, heel, toe)
+    xs = np.where(t >= 0, c * (np.cos(t) - 1), c * (1 - np.cos(t))) - length * np.sin(t)
+    xs_rev, theta_rev = xs[::-1].copy(), theta[::-1].copy()
+    xs_rev.setflags(write=False)
+    theta_rev.setflags(write=False)
+    return xs_rev, theta_rev
+
+
 @dataclass
 class Leg:
     """A leg's measured geometry: pivot height above its sole, and the sole's ends from the pivot."""
@@ -116,11 +129,8 @@ class Leg:
         Heel contact (x < 0, the foot ahead): x = heel (cos - 1) - L sin; toe contact
         (x > 0): x = toe (1 - cos) - L sin. Both fall as theta rises, so they invert.
         """
-        theta = np.linspace(-80.0, 80.0, 16001)
-        t = np.radians(theta)
-        c = np.where(t >= 0, self.heel, self.toe)
-        xs = np.where(t >= 0, c * (np.cos(t) - 1), c * (1 - np.cos(t))) - self.length * np.sin(t)
-        return np.interp(x, xs[::-1], theta[::-1])
+        xs, theta = _stance_table(float(self.length), float(self.heel), float(self.toe))
+        return np.interp(x, xs, theta)
 
 
 def leg(model, name: str) -> Leg:
@@ -389,22 +399,56 @@ def _tilted(leg_: Leg, tilt, ground_z) -> np.ndarray:
     """The leg's matrices in the world, tilted (n x 2 degrees about x and z) over the edge or corner of its
     sole it then stands on: the heel when tipped forward (+x), the toe when back; the inner or outer side
     when tipped about z (+z lifts the +x side). ground_z: n numbers."""
-    pivot = np.array(leg_.part.pivot, dtype=float)
+    pivot = leg_.part.pivot
     n = len(tilt)
-    corner = np.stack([np.where(tilt[:, 1] >= 0, *map(float, leg_.side)), np.full(n, pivot[1] - leg_.length),
-                       pivot[2] + ground_z + np.where(tilt[:, 0] >= 0, leg_.heel, -leg_.toe)], axis=1)
-    turn, shift = np.zeros((n, 3)), np.zeros((n, 3))
-    turn[:, 0], turn[:, 2], shift[:, 2] = tilt[:, 0], tilt[:, 1], ground_z
-    return (geometry.translation(corner) @ geometry.rotations(turn) @ geometry.translation(-corner)
-            @ geometry.translation(shift))
+    tx, tz = tilt[:, 0], tilt[:, 1]
+    side_x = np.where(tz >= 0, float(leg_.side[0]), float(leg_.side[1]))
+    corner_y = float(pivot[1]) - leg_.length
+    corner_z = float(pivot[2]) + ground_z + np.where(tx >= 0, leg_.heel, -leg_.toe)
+    ax, az = np.radians(tx), np.radians(tz)
+    cx, sx = np.cos(ax), np.sin(ax)
+    cz, sz = np.cos(az), np.sin(az)
+    m = np.zeros((n, 4, 4), dtype=float)
+    m[:, 0, 0] = cz
+    m[:, 0, 1] = -sz * cx
+    m[:, 0, 2] = sz * sx
+    m[:, 1, 0] = sz
+    m[:, 1, 1] = cz * cx
+    m[:, 1, 2] = -cz * sx
+    m[:, 2, 1] = sx
+    m[:, 2, 2] = cx
+    m[:, 3, 3] = 1.0
+    dx, dy, dz = -side_x, -corner_y, ground_z - corner_z
+    m[:, 0, 3] = side_x + cz * dx - sz * cx * dy + sz * sx * dz
+    m[:, 1, 3] = corner_y + sz * dx + cz * cx * dy - cz * sx * dz
+    m[:, 2, 3] = corner_z + sx * dy + cx * dz
+    return m
+
+
+def _tilted_pivot_xz(leg_: Leg, tilt, ground_z, px: float, pz: float) -> np.ndarray:
+    """_point(_tilted(leg_, tilt, ground_z), pivot)[:, [0, 2]] without building 4x4 matrices."""
+    tx, tz = tilt[:, 0], tilt[:, 1]
+    side_x = np.where(tz >= 0, float(leg_.side[0]), float(leg_.side[1]))
+    edge_z = np.where(tx >= 0, leg_.heel, -leg_.toe)
+    ax, az = np.radians(tx), np.radians(tz)
+    cx, sx = np.cos(ax), np.sin(ax)
+    cz, sz = np.cos(az), np.sin(az)
+    dx = px - side_x
+    dy = leg_.length
+    dz = -edge_z
+    out = np.empty((len(tilt), 2), dtype=float)
+    out[:, 0] = side_x + cz * dx - sz * cx * dy + sz * sx * dz
+    out[:, 1] = pz + ground_z + edge_z + sx * dy + cx * dz
+    return out
 
 
 def _tilts(leg_: Leg, targets, ground_z, guesses) -> np.ndarray:
     """stand()'s tilt for n legs at once, each solved by itself (Newton steps until it fits)."""
-    pivot = np.array(leg_.part.pivot, dtype=float)
+    px, pz = float(leg_.part.pivot[0]), float(leg_.part.pivot[2])
+    targets_xz = targets[:, [0, 2]]
 
     def miss(t, i):
-        return _point(_tilted(leg_, t, ground_z[i]), pivot)[:, [0, 2]] - targets[i][:, [0, 2]]
+        return _tilted_pivot_xz(leg_, t, ground_z[i], px, pz) - targets_xz[i]
 
     t, h = guesses.copy(), 1e-4
     left = np.arange(len(t))
@@ -756,22 +800,34 @@ def read_stride(model, animation_name: str, parts) -> float:
     _, legs = _leg_frames(bb, anim, parts)
     strides = []
     for frames in legs.values():
-        low = frames[:, :, 1].argmin(axis=1)
-        rows = np.arange(len(frames))
-        travel = frames[(rows + 1) % len(frames), low, 2] - frames[rows, low, 2]
-        first, run = _longest_run(travel > 0)
+        travel, first, run = _planted(frames)
         if run:
             strides.append(travel[(first + np.arange(run)) % len(frames)].sum() * SAMPLES / run / BLOCK)
     return round(float(np.median(strides)), 3)
 
 
 def _down_run(frames) -> tuple:
-    """(touchdown, duty) of one leg's frames (frames x points x 3, in the body's frame): the longest
-    run of frames in which its lowest corner moves backwards."""
+    """(touchdown, duty) of one leg's frames (frames x points x 3, in the body's frame), see _planted."""
+    _, first, run = _planted(frames)
+    return first / SAMPLES, run / SAMPLES
+
+
+def _planted(frames) -> tuple:
+    """(backward travel of the lowest corner per frame, start and length of the run in which the foot is planted).
+
+    That is the run of frames in which the lowest corner moves backwards the farthest. Not the longest one: a leg that
+    folds a lot in a fast gait has another, slow one while its hoof is tucked up."""
     low = frames[:, :, 1].argmin(axis=1)
     rows = np.arange(len(frames))
-    first, run = _longest_run(frames[(rows + 1) % len(frames), low, 2] - frames[rows, low, 2] > 0)
-    return first / SAMPLES, run / SAMPLES
+    travel = frames[(rows + 1) % len(frames), low, 2] - frames[rows, low, 2]
+    best, left = (0.0, 0, 0), travel > 0
+    while left.any():
+        first, run = _longest_run(left)
+        frame = (first + np.arange(run)) % len(frames)
+        best = max(best, (travel[frame].sum(), first, run), key=lambda r: r[0])
+        left = left.copy()
+        left[frame] = False
+    return travel, best[1], best[2]
 
 
 def contacts(model, animation_name: str, gait_by_part: dict, stride: float, result: Result | None = None) -> dict:

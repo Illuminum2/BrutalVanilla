@@ -1,7 +1,7 @@
 """The grey heron (the main model).
 
-Size: card 1.0 x 1.1 x 0.4 blocks -> 18 high, 6 wide, 16 long from the bill's tip to the
-torso's end (19 with the wing tips). Update 3 sized it down from 21 high (1.31 blocks) to
+Size: card 1.0 x 1.1 x 0.4 blocks -> 18 high, 6 wide, 15 long from the bill's tip to the
+torso's end (18 with the wing tips). Update 3 sized it down from 21 high (1.31 blocks) to
 the real bird, which stands about 1 m: every part about 0.85 of what it was where whole
 texels allow; the parts already at their thinnest (neck and head 2 wide, legs 1, the
 bill 1 high and 5 long, the skull 3 high) stay as they were rather than being lost.
@@ -19,13 +19,13 @@ Part list (texels, w x h x l; corners in build(), in each part's own straight fr
       wing_right/left 1x3x7 on the flank, a texel lower than the back; spread it is
                       stretched by SPAN, as the eagle's
         wing_tip_...  1x2x4, the black primaries over the tail
-    neck              (neck_low: 2x4x2, leaning LEAN forward)
+    neck              (neck_low: 2x5x2, leaning LEAN forward, two texels of it in the breast)
       neck_upper      (neck_high: 2x5x2, leaning LEAN_BACK back)
         head          skull 2x3x4, bill 2x1x5
-          plume       a plane 0x1x3, plume_tip a plane 0x1x2 hanging further (notes 3, 5, 7)
+          plume       a plane 0x1x4, in life thinner than a texel, from the crown back, hanging PLUME_DROOP
     leg_right/left    the leg 1x4x1; foot_right/left: its lower half 1x4x1 and the foot
                       2x1x3 (two boxes a leg, as it folds at the ankle in sleep)
-  18 boxes.
+  17 boxes.
 
 Proportion sheet:
   legs 7 to the hip of 18 high = 0.39 (before: 8 of 21 = 0.38)
@@ -36,7 +36,7 @@ Proportion sheet:
 Signature features: the long bare legs, the S of the neck under a small head with the
 long dagger bill, the black plume.
 
-Side of the head (z -6..-2, y 18 down to 15; the front on the right; K black, Y iris, P pupil):
+Side of the head (z -5..-1, y 18 down to 15; the front on the right; K black, Y iris, P pupil):
   K K K .
   . . Y P
   . . . .   the bill in front of this row
@@ -45,17 +45,19 @@ Side of the head (z -6..-2, y 18 down to 15; the front on the right; K black, Y 
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 from brutalvanilla.wingbeat import Beat, still, strokes
 
 import texture
 
-# The plume at rest, one plane in the middle (note 7) of a base and a tip that hangs
-# further: a curve (note 3). +x lowers a part reaching backwards.
-PLUME_DROOP = 16
-PLUME_TIP_DROOP = 22
-LEAN, LEAN_BACK = 28, 16   # degrees: the lower neck leans forward, the upper back: the S
+# The plume at rest, one straight plane in the middle of the crown's back. +x lowers a part reaching backwards.
+PLUME_DROOP = 32
+# The neck's S: degrees the lower half leans forward and the upper back. The parts turn about points on the halves'
+# centre lines: the base (9, -2), the bend (12, -4) and the head's (16, -2). At the bend both boxes run on by 0.55
+# texel, where their outer corners meet at the usual bend (55 to 65 degrees), so there is neither a step nor a notch; at the
+# head the upper one ends on the pivot, a texel inside the skull, so its corners stay in the skull however the head turns.
+LEAN, LEAN_BACK = 33.7, 26.6
 
 
 # Poses (offsets from rest). +x rotation tips a part's top backwards: on the body, neck
@@ -64,8 +66,8 @@ LEAN, LEAN_BACK = 28, 16   # degrees: the lower neck leans forward, the upper ba
 # the sum of the x rotations of body, neck, neck_upper and head is the beak's angle.
 LEGS = ("leg_right", "leg_left")
 STALK = Pose(body=rot(-12), neck=rot(-22), neck_upper=rot(12), head=rot(20))   # beak level, -2
-STRIKE = Pose(body=rot(-30), neck=rot(-45), neck_upper=rot(5), head=rot(0))    # beak 70 down
-SWALLOW = Pose(body=rot(-4), neck=rot(6), neck_upper=rot(4), head=rot(34))     # beak 40 up
+STRIKE = Pose(body=rot(-30), neck=rot(-45), neck_upper=rot(5), head=rot(0), plume=rot(20))    # beak 70 down
+SWALLOW = Pose(body=rot(-4), neck=rot(6), neck_upper=rot(4), head=rot(34), plume=rot(-12))     # beak 40 up
 # Spread: x -90 turns the folded wing's chord backwards, then z -90 swings its length out
 # to the right, flat (R = Rz . Ry . Rx), its root at the flank (notes 12, 15). Spread it is
 # stretched along the span by SPAN, as the golden eagle's: a folded wing is shorter (note 10).
@@ -105,11 +107,14 @@ CROUCH = Pose(body=rot(-14), neck=rot(-16), neck_upper=rot(10), head=rot(18)) | 
 RAISED = CROUCH | legs(14) | wings(60, -20)      # opened and raised for the first downstroke
 ANKLE = (1.5, 3.5, -0.5)   # the middle of the texel the leg's two boxes share (right leg)
 TRAIL = 93   # degrees the legs trail back in flight: straight behind the tail
-TRAILING = Pose(leg_right=rot(-TRAIL) + pos(-0.1, 0, 3.5), foot_right=scale(1, 1, 0.5))   # the toes closed
+TRAILING = Pose(leg_right=rot(-TRAIL) + pos(-0.1, -0.2, 3.5), foot_right=scale(1, 1, 0.5))   # the toes closed
 TRAILING = TRAILING | TRAILING.mirrored()
 # The neck folded in flight: the lower half forward, a keel before the breast, the upper half back over it, the head
 # on the shoulders.
-FOLDED = Pose(neck=rot(-38) + pos(0, -2, 1.5), neck_upper=rot(92), head=rot(-54))
+# Folded this far the two halves no longer meet corner to corner by themselves: the upper one also slides back until its
+# front corner lies on the lower one's, so the keel is one smooth outline (the same asleep).
+FOLDED = Pose(neck=rot(-46) + pos(0, -1.9, -0.6), neck_upper=rot(64.4) + pos(0, 0, 1.03), head=rot(-18.4),
+              plume=rot(-14))       # the plume lifted off the back
 FLYING = FOLDED | wings() | TRAILING
 GLIDE = FOLDED | wings(9, 13) | TRAILING      # bowed: the arm raised, the hand hanging
 REARED = 30   # degrees the body is tipped up as it brakes
@@ -119,17 +124,17 @@ FLARE = BRAKING | wings(50, 16)                # brake: the wings drawn up, the 
 BACKBEAT = BRAKING | wings(-16, -14)           # brake: beaten down against the way, the hands bent up
 # Eating: the beak's tip at the ground ahead, the legs upright; the fish lifted; a toss that
 # turns it head first; the throat stretched up while it slides down.
-PICK = Pose(body=rot(-32), neck=rot(-64), neck_upper=rot(8), head=rot(21), leg_right=rot(32), leg_left=rot(32))
+PICK = Pose(body=rot(-32), neck=rot(-64), neck_upper=rot(8), head=rot(21), plume=rot(34), leg_right=rot(32), leg_left=rot(32))
 LIFT = Pose(body=rot(-6), neck=rot(-12), neck_upper=rot(6), head=rot(6))       # beak 6 down
-TOSS = Pose(body=rot(-2), neck=rot(8), neck_upper=rot(4), head=rot(32))        # beak 42 up
+TOSS = Pose(body=rot(-2), neck=rot(8), neck_upper=rot(4), head=rot(32), plume=rot(-12))        # beak 42 up
 GULP = Pose(neck=rot(2), neck_upper=rot(8), head=rot(16))                      # beak 26 up
 # Sleep: on the left leg, the body over it, the right leg folded at the ankle and drawn up to
 # the belly, the neck sunk into the shoulders, the beak on the breast.
 SHIFT = 1.0                # texels the body moves over the standing leg
 SHIFTED = Pose(body=pos(-SHIFT, 0, 0), leg_right=rot(0, 0, 8.2) + pos(0, 0.06, 0))   # both feet still down
 TUCKED = Pose(leg_right=rot(-62) + pos(-1, 0.3, 0), foot_right=rot(135, about=ANKLE))
-SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(20) + pos(0, -1.6, 1.4), neck_low=rot(8),
-                         neck_upper=rot(5) + pos(0, -2.5, -1), head=rot(-43), plume=rot(4), plume_tip=rot(-14))
+SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(-37.3) + pos(0, -1.8, 0),
+                         neck_upper=rot(46.7) + pos(0, 0.2, 1.32), head=rot(-32.4))
 # Waking: the right wing and the right leg stretched back together, as herons do.
 STRETCHED = Pose(body=rot(-8) + pos(-SHIFT, 0, 0), neck=rot(-8), neck_upper=rot(6), head=rot(8),
                  leg_right=rot(-48) + INWARD) | spread(-20, 12)
@@ -139,9 +144,9 @@ HALF_STRETCHED = STRETCHED | spread(50, 12) | Pose(body=rot(-3) + pos(-SHIFT, 0,
                                                    foot_right=rot(40, about=ANKLE))
 # Preening: the beak in the breast feathers, then along a wing, which swings its lower edge out
 # WING_OUT degrees while it is combed (note 19); the right wing's pose is the left's mirrored.
-CHEST = Pose(neck=rot(20), neck_upper=rot(-67), head=rot(-43))    # drawn back and bent, the tip on the breast
+CHEST = Pose(neck=rot(20), neck_upper=rot(-92), head=rot(-28), plume=rot(52))    # drawn back and bent, the tip on the breast
 WING_OUT = 15
-FLANK = Pose(neck=rot(7, 20, 0), neck_upper=rot(-16, 64, 0), head=rot(-43, 58, 0), wing_left=rot(0, 0, -WING_OUT))
+FLANK = Pose(neck=rot(20, 40, 0), neck_upper=rot(-32, 17, 0), head=rot(-50, 85, 0), plume=rot(34), wing_left=rot(0, 0, -WING_OUT))
 FLANK_RIGHT = FLANK.mirrored()
 POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "glide": GLIDE, "flare": FLARE, "backbeat": BACKBEAT, "crouch": CROUCH,
          "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
@@ -181,24 +186,21 @@ def build(variant=None):
     tail = torso.add(Part("tail", pivot=(0, 8, 4)))
     tail.add(Box("tail", (4, 1, 3))).at((-2, 7, 3))   # under the crossed wing tips, 1 inside
 
-    neck = body.add(Part("neck", pivot=(0, 9, -3)))   # the neck's base in the shoulders
-    lower = neck.add(Part("neck_low", pivot=(0, 9, -3), rotation=(-LEAN, 0, 0)))
-    lower.add(Box("neck_lower", (2, 4, 2))).at((-1, 8, -4))
-    # The lower box is 4 long (update 3) and its top reaches 1.4 texels forward, not 1.9: the upper
-    # box stands 1 texel in front of the lower one's line, not 2, so the two meet front to front
-    # at the bend (2 in front left a step of a texel there: the owner's "weird bend").
-    upper = neck.add(Part("neck_upper", pivot=(0, 12, -3)))
-    high = upper.add(Part("neck_high", pivot=(0, 12, -4), rotation=(LEAN_BACK, 0, 0)))
-    high.add(Box("neck_upper", (2, 5, 2))).at((-1, 11, -5))
+    neck = body.add(Part("neck", pivot=(0, 9, -2)))   # the neck's base in the shoulders
+    # The pivot beside the box sets it along its own line by a fraction of a texel, which whole corners cannot.
+    lower = neck.add(Part("neck_low", pivot=(0, 15, -6), rotation=(-LEAN, 0, 0)))
+    lower.add(Box("neck_lower", (2, 5, 2))).at((-1, 7, -7))
+    upper = neck.add(Part("neck_upper", pivot=(0, 12, -4)))
+    # Head first: of two boxes in one plane the build lets the earlier one lie in front, so the neck never covers the eye.
+    head = upper.add(Part("head", pivot=(0, 16, -2)))
+    head.add(Box("skull", (2, 3, 4))).at((-1, 15, -5))
+    head.add(Box("bill", (2, 1, 5))).at((-1, 15, -10))
 
-    head = upper.add(Part("head", pivot=(0, 15, -3)))
-    head.add(Box("skull", (2, 3, 4))).at((-1, 15, -6))
-    head.add(Box("bill", (2, 1, 5))).at((-1, 15, -11))
+    plume = head.add(Part("plume", pivot=(0, 18, -1), rotation=(PLUME_DROOP, 0, 0)))
+    plume.add(Box("plume", (0, 1, 4))).at((0, 17, -1))
 
-    plume = head.add(Part("plume", pivot=(0, 17, -2), rotation=(PLUME_DROOP, 0, 0)))
-    plume.add(Box("plume", (0, 1, 3))).at((0, 16, -2))
-    tip = plume.add(Part("plume_tip", pivot=(0, 17, 1), rotation=(PLUME_TIP_DROOP, 0, 0)))
-    tip.add(Box("plume_tip", (0, 1, 2))).at((0, 16, 1))
+    high = upper.add(Part("neck_high", pivot=(0, 16, -2), rotation=(LEAN_BACK, 0, 0)))
+    high.add(Box("neck_upper", (2, 5, 2))).at((-1, 11, -3))
 
     right_wing = torso.add(wing())
     torso.add(mirror(right_wing))
@@ -241,7 +243,8 @@ def head_bob(t, period=0.5, thrust=0.3):
 def walk(mob):
     """Slow bipedal walk, feet lifted high; the head bob comes from the neck leaning
     forward and back while neck_upper and head turn against it (the beak stays level);
-    the plume and tail follow late and small."""
+    the plume and tail follow late and small, once a stride. The bob is the one movement that comes twice
+    a cycle: a walking heron thrusts its head at every step."""
     anim = mob.animation("walk", 1.0, "loop")
     result = gait.walk(mob, anim, GAIT, swing=WALK_SWING, lift=WALK_LIFT,
                        body=gait.body_motion(**WALK_BODY))
@@ -251,10 +254,8 @@ def walk(mob):
     curve(anim, "neck", "rotation", x=lambda t: -6 * bob(t), z=wave(1.5, 1.0, -0.11))
     curve(anim, "neck_upper", "rotation", x=lambda t: 3 * bob(t))
     curve(anim, "head", "rotation", x=lambda t: 3 * bob(t))
-    curve(anim, "plume", "rotation", x=wave(3, 0.5, -0.15))
-    curve(anim, "plume_tip", "rotation", x=wave(4, 0.5, -0.25))
-    curve(anim, "tail", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(2, 1.0, -0.15),
-          z=wave(-1.5, 1.0, -0.17))
+    curve(anim, "plume", "rotation", x=wave(3, 1.0, -0.15))
+    curve(anim, "tail", "rotation", y=wave(2, 1.0, -0.15), z=wave(-1.5, 1.0, -0.17))
     return result
 
 
@@ -267,7 +268,7 @@ def breathe(mob):
     the folded wings, which ride out on the flanks with it; the neck, the legs and the tail keep their size
     and place. Keyed on the body, so every gait (which claims the body) quiets it: in flight the body's
     width would stretch the spread wings' span."""
-    anim = mob.animation("breathe", 2 * BREATH, "loop")
+    anim = mob.animation("breathe", BREATH, "loop")
     width = 1.015 + wave(0.015, BREATH)
     curve(anim, "body", "scale", x=width)
     for part in ("neck", "leg_right", "leg_left"):          # hanging from the body: as own_scale does
@@ -281,12 +282,12 @@ def breathe(mob):
 def strike(mob):
     """The strike: a slow lean in with the neck stretched and the beak level, a pause,
     the flash strike down into the water ahead (beak 70 degrees down, its tip about 2
-    texels above the ground, 13 ahead), a moment there, then up with a head toss
-    to swallow, and back. The feet stay planted throughout. The loop section is the wait in
+    texels above the ground, 13 ahead), a moment there, then up with the beak
+    raised to swallow, and back. The feet stay planted throughout. The loop section is the wait in
     the lean, 1.0 to 2.0 s, when every lagged part has arrived: the strike is the way out."""
     anim = mob.animation("strike", 3.5, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
-    late = {"plume": 0.08, "plume_tip": 0.14, "tail": 0.1}
+    late = {"plume": 0.08, "tail": 0.1}
     t.at(0, REST).at(0.8, STALK, lag=late)
     t.hold(until=2.0)
     t.at(2.1, STRIKE, ease="in", lag={})                   # two ticks
@@ -294,7 +295,6 @@ def strike(mob):
     t.at(2.7, SWALLOW, ease="overshoot", amount=0.1, lag=late)
     t.hold(until=2.9, lag={})
     t.at(3.35, REST, lag=late)
-    t.add("head", "rotation", x=between(wave(6, 0.12, -0.7 / 0.12), 2.7, 2.95, fade=0.04))   # the toss
     return t.write()
 
 
@@ -318,8 +318,7 @@ def fly_wing(sign):
 # fly's motion on top of FLYING, per part and channel: take_off fades it in towards its end and land
 # fades it out from its start, so both meet fly in its first pose and moving as it moves there.
 FLY_MOTION = (*fly_wing(1), *fly_wing(-1),
-              ("plume", "rotation", {"x": lambda t: 4 * BEAT.stroke(t, 0.1)}),
-              ("plume_tip", "rotation", {"x": lambda t: 5 * BEAT.stroke(t, 0.2)}))
+              ("plume", "rotation", {"x": lambda t: 4 * BEAT.stroke(t, 0.1)}))
 FIT = {"rotation": 0.1, "position": 0.01}   # a loop section's ends, and the joins to fly, meet within 0.2 deg
 
 
@@ -371,7 +370,7 @@ def take_off(mob):
     The game lifts the mob; the body's own rise is the push."""
     anim = mob.animation("take_off", 1.6, "once")
     t = Timeline(anim, tolerance=FIT)
-    late = {"plume": 0.06, "plume_tip": 0.1, "tail": 0.06,
+    late = {"plume": 0.06, "tail": 0.06,
             "wing_tip_right": 0.05, "wing_tip_left": 0.05}
     t.at(0, REST).at(0.3, CROUCH, lag=late)
     t.at(0.55, RAISED, ease="out", lag=late)                       # unfold and raise
@@ -429,46 +428,42 @@ def land(mob):
     return t.write()
 
 
-LATE = {"plume": 0.08, "plume_tip": 0.14, "tail": 0.1}
+LATE = {"plume": 0.08, "tail": 0.1}
 
 
 def eat_ground(mob):
     """A fish picked up from the ground and swallowed whole: the beak goes down to it without
-    haste, takes it in two nips and lifts it (the way in). Held, the heron turns the fish head
-    first, holding it a moment, then two tosses (the loop section, 2.2 to 4.2 s, one round). The
+    haste, takes it in a nip and lifts it (the way in). Held, the heron turns the fish head
+    first with a toss (the loop section, 2.2 to 3.4 s). The
     way out: the throat stretches up and gulps it down, and back. The feet stay planted."""
-    anim = mob.animation("eat_ground", 6.35, "once")
+    anim = mob.animation("eat_ground", 5.55, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
     t.at(0, REST).at(0.8, PICK, lag=LATE)
     t.hold(until=1.4, lag={})
     t.at(2.0, LIFT, lag=LATE)
-    t.hold(until=3.15, lag={})
-    t.at(3.35, TOSS, ease="out", lag=LATE)
-    t.at(3.6, LIFT, lag=LATE)
-    t.at(3.8, TOSS, ease="out", lag=LATE)
-    t.at(4.05, LIFT, lag=LATE)
-    t.hold(until=4.2, lag={})
-    t.at(4.55, GULP, lag=LATE)
-    t.hold(until=5.45, lag={})
-    t.at(6.05, REST, lag=LATE)
-    t.hold(until=6.35, lag={})
-    t.add("head", "rotation", x=between(wave(5, 0.25), 0.85, 1.35, fade=0.1))            # the nips
-    gulps = -(4.55 - 3.2) / 0.4                       # the gulps' phase as before the move (they began at 3.2 s)
-    t.add("neck", "rotation", x=between(wave(-5, 0.4, gulps), 4.55, 5.35, fade=0.1))      # two gulps
-    t.add("neck_upper", "rotation", x=between(wave(7, 0.4, gulps - 0.1), 4.55, 5.35, fade=0.1))
+    t.hold(until=2.45, lag={})
+    t.at(2.75, TOSS, ease="out", lag=LATE)
+    t.at(3.1, LIFT, lag=LATE)
+    t.hold(until=3.4, lag={})
+    t.at(3.75, GULP, lag=LATE)
+    t.hold(until=4.65, lag={})
+    t.at(5.25, REST, lag=LATE)
+    t.hold(until=5.55, lag={})
+    t.add("head", "rotation", x=between(wave(5, 0.5, -0.85 / 0.5), 0.85, 1.35, fade=0.1))            # the nip
+    t.add("neck", "rotation", x=between(wave(-4, 0.8, -3.75 / 0.8), 3.75, 4.55, fade=0.1))           # the gulp
+    t.add("neck_upper", "rotation", x=between(wave(6, 0.8, -3.75 / 0.8), 3.75, 4.55, fade=0.1))
     return t.write()
 
 
 ASLEEP = 3.4          # sleep: the loop section begins, every lag arrived
-SLEPT = ASLEEP + 8.0  # sleep: it ends, two of the sleeping breaths later
+SLEPT = ASLEEP + 4.0  # sleep: it ends, one sleeping breath later
 WAKE = SLEPT + 0.3    # sleep: the breaths have faded out, the way out begins
 
 
 def sleep(mob):
     """One action. The way in: the weight goes over the left leg, the right one folds up to the belly,
-    the neck sinks into the shoulders and the beak onto the breast. Asleep (the loop section, 8 s): slow
-    breathing that lifts the breast and the head on it, a slow sway over the foot; once the folded foot
-    and the tail twitch. The way out, unhurried: the neck comes up and the head looks round; it gets up,
+    the neck sinks into the shoulders and the beak onto the breast. Asleep (the loop section, one breath): slow
+    breathing that lifts the breast and the head on it. The way out, unhurried: the neck comes up and the head looks round; it gets up,
     the folded leg coming down and the body back over both feet (the hurry stretch); then the right wing
     and the right leg stretch back together, long, and fold again; a shake runs from the head to the
     tail."""
@@ -481,11 +476,9 @@ def sleep(mob):
     t.hold(until=w, lag={})
 
     asleep = lambda f: between(f, 3.0, w, fade=0.3)     # 0 at the loop's two ends, the same motion at both
-    t.add("body", "rotation", x=asleep(wave(0.9, 4.0, -ASLEEP / 4.0)), z=asleep(wave(0.6, 8.0, -ASLEEP / 8.0)))
+    t.add("body", "rotation", x=asleep(wave(0.9, 4.0, -ASLEEP / 4.0)))
     t.add("neck", "position", y=asleep(wave(0.15, 4.0, -ASLEEP / 4.0)))
     t.add("head", "rotation", x=asleep(wave(-1.2, 4.0, -ASLEEP / 4.0)))
-    t.add("tail", "rotation", x=twitch(ASLEEP + 5.1, 8, 0.5), y=twitch(ASLEEP + 5.1, 6, 0.6))
-    t.add("foot_right", "rotation", x=twitch(ASLEEP + 5.0, -8, 0.6))
 
     awake = TUCKED | Pose(body=rot(2) + pos(-SHIFT, 0, 0), neck=rot(0), head=rot(-2))
     t.at(w + 1.4, awake, lag=LATE)
@@ -502,56 +495,42 @@ def sleep(mob):
     t.at(w + 8.5, SHIFTED, ease="out", lag=LATE)
     t.at(w + 8.95, REST, lag=LATE)
     t.hold(until=w + 10.85, lag={})
-    t.add("wing_right", "rotation", z=between(wave(2, 0.35, -(w + 3.25) / 0.35), w + 6.65, w + 7.45, fade=0.2))   # the stretch trembles
     shake(t, w + 9.05)
     return t.write()
 
 
-def shake(t, start, length=1.0, phase=0.0):
+def shake(t, start, length=1.2, phase=0.0):
     """A rousing shake from the head back to the tail, dying away; `phase` (in periods) turns which way
     it swings first."""
     fade = lambda delay: (lambda tt: ease(tt, start + delay, start + delay + 0.1)
                           * np.clip(1 - (np.asarray(tt) - start - delay) / length, 0, 1))
-    for part, amount, delay in (("head", 14, 0.0), ("neck", 4, 0.04), ("tail", 12, 0.16)):
-        swing = wave(amount, 0.2, phase - (start + delay) / 0.2)
+    for part, amount, delay in (("head", 12, 0.0), ("neck", 4, 0.04), ("tail", 8, 0.16)):
+        swing = wave(amount, 0.4, phase - (start + delay) / 0.4)
         t.add(part, "rotation", **{"y" if part == "tail" else "z": swing * fade(delay)})
     for part, sign in (("wing_right", 1), ("wing_left", -1)):     # the wings loosen and close
-        t.add(part, "rotation", z=lambda tt, s=sign: s * 6 * np.abs(np.sin(np.pi * (np.asarray(tt) - start) / 0.2))
+        t.add(part, "rotation", z=lambda tt, s=sign: s * 6 * np.abs(np.sin(np.pi * (np.asarray(tt) - start) / 0.4))
               * fade(0.1)(tt))
 
 
-PREEN_LOOP = 7.8   # seconds: breast, left wing, breast, right wing; every period in preen divides it
-COMB = PREEN_LOOP / 40     # 0.195 s, a nibble along a wing
-SWING = PREEN_LOOP / 10    # 0.78 s, the neck's swing along a wing
-
-
 def preen(mob):
-    """The beak goes to the breast (the way in). The loop section, 1.0 to 8.8 s, goes round once from the
-    breast: it combs the breast feathers in short nibbles, runs along the left wing, held a little out, from
-    the shoulder back; back to the breast, along the right wing, and back to the breast. The way out: the
-    head comes up as the nibbles die away, and a rousing shake settles the feathers."""
-    anim = mob.animation("preen", 11.2, "once")
+    """The beak goes to the breast (the way in). The loop section, 1.0 to 4.9 s, goes round once from the
+    breast: it combs the breast feathers in slow nibbles, runs along the left wing, held a little out, from
+    the shoulder back, and returns to the breast. The way out: the head comes up as the nibbles die away,
+    and a rousing shake settles the feathers."""
+    anim = mob.animation("preen", 7.3, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
     t.at(0, REST).at(0.8, CHEST, lag=LATE)
     t.hold(until=1.7, lag={})
-    breast = [(0.8, 1.7)]
-    wing = [(2.6, 3.8, 1), (6.5, 7.7, -1)]     # (from, to, +1 left / -1 right)
-    for start, end, side in wing:
-        t.at(start, FLANK if side > 0 else FLANK_RIGHT, lag=LATE)
-        t.hold(until=end, lag={})
-        t.at(end + 0.9, CHEST, lag=LATE)
-        if side > 0:
-            t.hold(until=end + 1.8, lag={})
-            breast.append((end + 0.9, end + 1.8))
-    t.hold(until=8.8, lag={})                  # the loop ends 0.2 s into the breast; the nibbles die away after
-    breast.append((8.6, 9.2))
-    t.at(9.6, REST, lag=LATE)
-    t.hold(until=11.2, lag={})
-    # The breast's nibble and bob begin at the loop's ends (1.0 and 8.8 s): their keys run straight across the seam.
-    nibbles = sum((between(wave(5, 0.26, -1.0 / 0.26), a, b, fade=0.15) for a, b in breast), start=0)
-    nibbles = nibbles + sum((between(wave(-4, COMB), a, b, fade=0.15) for a, b, _ in wing), start=0)
-    t.add("head", "rotation", x=nibbles)
-    t.add("neck", "rotation", x=sum((between(wave(3, 1.3, -1.0 / 1.3), a, b, fade=0.2) for a, b in breast), start=0),
-          y=sum((between(wave(7 * side, SWING, 0.375), a, b, fade=0.2) for a, b, side in wing), start=0))
-    shake(t, 9.7, phase=0.5)     # as before the move (it began at 5.5 s), the same first swing
+    t.at(2.6, FLANK, lag=LATE)
+    t.hold(until=3.8, lag={})
+    t.at(4.7, CHEST, lag=LATE)
+    t.hold(until=4.9, lag={})                  # the loop ends 0.2 s into the breast; the nibbles die away after
+    t.at(5.7, REST, lag=LATE)
+    t.hold(until=7.3, lag={})
+    # The nibbles begin at the loop's ends (1.0 and 4.9 s, ten of them apart): their keys run straight across the seam.
+    nibble = wave(5, 0.39, -1.0 / 0.39)
+    t.add("head", "rotation", x=between(nibble, 0.8, 1.7, fade=0.15) + between(wave(4, 0.4, -2.6 / 0.4), 2.6, 3.8, fade=0.15)
+          + between(nibble, 4.7, 5.3, fade=0.15))
+    t.add("neck", "rotation", y=between(wave(7, 1.2, -2.6 / 1.2), 2.6, 3.8, fade=0.2))      # once along the wing
+    shake(t, 5.8)
     return t.write()

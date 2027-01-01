@@ -49,9 +49,23 @@ public final class AnimalRoutines {
 			return routine;
 		};
 		boolean waterYoung = plan.young() != null && !plan.young().stayIn().isEmpty();
-		return world.rated((animal, seed) -> waterYoung && animal.isYoung()
+		var rated = world.rated((animal, seed) -> waterYoung && animal.isYoung()
 				? new WaterYoung(plan, animal, world.site(), seed, () -> grown.create(animal, seed))
 				: grown.create(animal, seed));
+		return GroundMovement.active(plan) == null ? rated : new GroundFactory(rated, plan, waterYoung);
+	}
+
+	/** Retain the active plan for checking a saved posture without starting a routine or touching its world. */
+	private record GroundFactory(AnimalRoutine.Factory rated, GroundPlan plan, boolean waterYoung) implements AnimalRoutine.Factory {
+		@Override
+		public AnimalRoutine create(AnimatedMob animal, long seed) {
+			return rated.create(animal, seed);
+		}
+	}
+
+	static @Nullable String restClip(AnimatedMob animal, AnimalRoutine.@Nullable Factory factory) {
+		return factory instanceof GroundFactory ground && !(ground.waterYoung && animal.isYoung())
+				? ground.plan.rest().action().clip() : null;
 	}
 
 	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,

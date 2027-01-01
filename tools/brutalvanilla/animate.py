@@ -18,6 +18,7 @@ sampler, geometry._channel_value) is within a tolerance of the intended
 function everywhere, and the largest difference left is reported.
 """
 import bisect
+import functools
 import importlib.util
 import math
 import sys
@@ -306,15 +307,28 @@ class Fit:
 def _play(times, values, cat, t):
     """geometry._channel_value for many times at once (tested equal to it)."""
     n = len(times)
+    has_cat = bool(cat.any())
+    if n == 3 and not has_cat:
+        t0, t1, t2 = times[0], times[1], times[2]
+        v0, v1, v2 = values[0], values[1], values[2]
+        d01, d12 = t1 - t0, t2 - t1
+        a0 = np.clip((t - t0) / d01, 0.0, 1.0) if d01 > 0 else np.zeros_like(t)
+        a1 = np.clip((t - t1) / d12, 0.0, 1.0) if d12 > 0 else np.zeros_like(t)
+        return np.where((t <= t1)[:, None],
+                        v0 + (v1 - v0) * a0[:, None],
+                        v1 + (v2 - v1) * a1[:, None])
     i = np.clip(np.searchsorted(times, t, side="left") - 1, 0, n - 1)
     j = np.minimum(n - 1, i + 1)
-    span = times[j] - times[i]
-    alpha = np.where(j != i, np.clip((t - times[i]) / np.where(span > 0, span, 1), 0, 1), 0)[:, None]
-    p0, p1, p2, p3 = values[np.maximum(0, i - 1)], values[i], values[j], values[np.minimum(n - 1, j + 1)]
+    ti = times[i]
+    span = times[j] - ti
+    alpha = np.where(j != i, np.clip((t - ti) / np.where(span > 0, span, 1.0), 0.0, 1.0), 0.0)[:, None]
+    p1, p2 = values[i], values[j]
     out = p1 + (p2 - p1) * alpha
-    c = cat[j]
-    if c.any():
-        out[c] = geometry.catmull_rom(alpha[c], p0[c], p1[c], p2[c], p3[c])
+    if has_cat:
+        c = cat[j]
+        if c.any():
+            p0, p3 = values[np.maximum(0, i - 1)], values[np.minimum(n - 1, j + 1)]
+            out[c] = geometry.catmull_rom(alpha[c], p0[c], p1[c], p2[c], p3[c])
     return out
 
 
@@ -353,7 +367,6 @@ def _fit(sample_t, target, events, tolerance, loop, interpolation, enough=math.i
                               sample_t[-1]) if loop else 0.0
     if interpolation == "linear":
         ends = _keys(sample_t, target, np.arange(n + 1), interpolation, loop)[1]     # what a key at each sample holds
-        no_cat = np.zeros(3, dtype=bool)
     split = None                                     # linear: the stretch (key, new key, key) the last key split
     while True:
         if interpolation == "catmullrom":
@@ -363,8 +376,15 @@ def _fit(sample_t, target, events, tolerance, loop, interpolation, enough=math.i
         if len(idx) > enough:
             return idx
         if split:                                    # the other stretches play as before
-            a, b = split[0] + 1, split[2] + 1
-            err[a:b] = np.abs(_play(sample_t[split], ends[split], no_cat, sample_t[a:b]) - target[a:b]).max(axis=1)
+            s0, s1, s2 = split
+            a, mid, b = s0 + 1, s1 + 1, s2 + 1
+            t0, t1, t2 = sample_t[s0], sample_t[s1], sample_t[s2]
+            v0, v1, v2 = ends[s0], ends[s1], ends[s2]
+            alpha_l = ((sample_t[a:mid] - t0) / (t1 - t0))[:, None]
+            err[a:mid] = np.abs(v0 + (v1 - v0) * alpha_l - target[a:mid]).max(axis=1)
+            if mid < b:
+                alpha_r = ((sample_t[mid:b] - t1) / (t2 - t1))[:, None]
+                err[mid:b] = np.abs(v1 + (v2 - v1) * alpha_r - target[mid:b]).max(axis=1)
         else:
             times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
             err = np.abs(_play(times, values, cat, sample_t) - target).max(axis=1)
@@ -415,6 +435,42 @@ def _verify(part, channel, frames, f, length, loop) -> Fit:
     return Fit(part, channel, len(frames), "catmullrom" if "catmullrom" in inner else "linear", error, seam)
 
 
+@functools.lru_cache(maxsize=2048)
+def _solve_channel(length: float, loop: bool, n: int, tolerance: float, event_idx: tuple,
+                   target_bytes: bytes, verify_bytes: bytes, seam_bytes: bytes) -> tuple:
+    """Pure curve-fit and verification result cached across identical curves (e.g. forms/variants)."""
+    sample_t = np.linspace(0, length, n + 1)
+    target = np.frombuffer(target_bytes, dtype=np.float64).reshape(n + 1, 3)
+    verify_t = np.linspace(0, length, 4 * n + 1)
+    verify_t = np.clip(verify_t + (verify_t[1] - verify_t[0]) / 3, 0, length)
+    verify_target = np.frombuffer(verify_bytes, dtype=np.float64).reshape(len(verify_t), 3)
+    intended_seam = None
+    if loop:
+        h = 1e-4 * length
+        sv = np.frombuffer(seam_bytes, dtype=np.float64).reshape(4, 3)
+        intended_seam = float(np.abs((sv[1] - sv[0]) / h - (sv[3] - sv[2]) / h).max())
+    goal = tolerance
+    for _ in range(8):
+        smooth = _fit(sample_t, target, event_idx, goal, loop, "catmullrom")
+        fits = [(_fit(sample_t, target, event_idx, goal, loop, "linear", len(smooth)), "linear"), (smooth, "catmullrom")]
+        idx, interpolation = min(fits, key=lambda fit: len(fit[0]))
+        times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
+        frames = [_Key(round(float(t), 4), "catmullrom" if c else "linear", [tuple(float(x) for x in v)])
+                  for t, v, c in zip(times, values, cat)]
+        played = geometry.channel_values(frames, verify_t)
+        error = float(np.abs(played - verify_target).max())
+        seam = None
+        if loop:
+            seam = max(0.0, _slope_gap(lambda x: geometry.channel_values(frames, x), length) - intended_seam)
+        inner = {k.interpolation for k in frames[1:-1]} or {frames[-1].interpolation}
+        fit_interp = "catmullrom" if "catmullrom" in inner else "linear"
+        if error <= tolerance and (seam is None or seam <= tolerance * SEAM):
+            break
+        goal *= 0.7
+    packed = tuple((k.time, k.interpolation, k.points[0]) for k in frames)
+    return packed, (len(frames), fit_interp, error, seam)
+
+
 def _write(animation, part, channel, f, events, tolerance) -> Fit:
     """Key f(times) -> (n, 3) into the animation: the fewer keys of a linear and a catmull-rom
     fit, tightened until the renderer's sampler plays them within tolerance of f."""
@@ -424,27 +480,26 @@ def _write(animation, part, channel, f, events, tolerance) -> Fit:
     length, loop = animation.length, animation.loop == "loop"
     n = max(MIN_SAMPLES, int(round(length * PER_SECOND)))
     sample_t = np.linspace(0, length, n + 1)
-    target = f(sample_t)
+    target = np.ascontiguousarray(f(sample_t), dtype=np.float64)
     if loop and np.abs(target[0] - target[-1]).max() > tolerance:
         raise BuildError(f"animation '{animation.name}' loops but {part} {channel} ends at "
                          f"{np.round(target[-1], 3).tolist()}, not at its start {np.round(target[0], 3).tolist()}. "
                          "Make every period divide the length")
-    event_idx = sorted({int(round(e / length * n)) for e in events if 0 <= e <= length})
-    goal = tolerance
-    for _ in range(8):
-        smooth = _fit(sample_t, target, event_idx, goal, loop, "catmullrom")
-        fits = [(_fit(sample_t, target, event_idx, goal, loop, "linear", len(smooth)), "linear"), (smooth, "catmullrom")]
-        idx, interpolation = min(fits, key=lambda fit: len(fit[0]))
-        times, values, cat = _keys(sample_t, target, idx, interpolation, loop)
-        frames = [_Key(round(float(t), 4), "catmullrom" if c else "linear", [tuple(float(x) for x in v)])
-                  for t, v, c in zip(times, values, cat)]
-        fit = _verify(part, channel, frames, f, length, loop)
-        if fit.error <= tolerance and (fit.seam is None or fit.seam <= tolerance * SEAM):
-            break
-        goal *= 0.7
-    for k in frames:
-        animation.key(part, channel, k.time, k.points[0], k.interpolation)
-    return fit
+    event_idx = tuple(sorted({int(round(e / length * n)) for e in events if 0 <= e <= length}))
+    verify_t = np.linspace(0, length, 4 * n + 1)
+    verify_t = np.clip(verify_t + (verify_t[1] - verify_t[0]) / 3, 0, length)
+    verify_target = np.ascontiguousarray(f(verify_t), dtype=np.float64)
+    if loop:
+        h = 1e-4 * length
+        seam_target = np.ascontiguousarray(f(np.array([0.0, h, length - h, length])), dtype=np.float64)
+        seam_bytes = seam_target.tobytes()
+    else:
+        seam_bytes = b""
+    packed, (count, fit_interp, error, seam) = _solve_channel(
+        length, loop, n, float(tolerance), event_idx, target.tobytes(), verify_target.tobytes(), seam_bytes)
+    for time, interp, value in packed:
+        animation.key(part, channel, time, value, interp)
+    return Fit(part, channel, count, fit_interp, error, seam)
 
 
 def check(animation, part: str, channel: str, f) -> Fit:
@@ -708,9 +763,8 @@ class Timeline:
         parents = gait.world(leg.part.parent, {part: tuple(played.get((part, c), still) for c in ("rotation", "position"))
                                                for part in chain})
         targets = gait._point(parents @ gait.local(leg.part, (own["rotation"], own["position"])), leg.part.pivot)
-        tilts, ground = np.zeros((len(t), 2)), np.zeros(len(t))
-        for i in range(len(t)):                  # each from the one before it
-            tilts[i] = gait._tilts(leg, targets[i:i + 1], ground[i:i + 1], tilts[max(0, i - 1)][None])[0]
+        ground = np.zeros(len(t))
+        tilts = gait._tilts(leg, targets, ground, np.zeros((len(t), 2)))
         out = np.concatenate(gait._standing(leg, parents, tilts, ground), axis=1)
         events = sorted({s[0] for s in self.stops})
         return [_write(anim, name, c, lambda x, a=out[:, k:k + 3]: np.stack(

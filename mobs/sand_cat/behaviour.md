@@ -43,7 +43,7 @@ What the idea leaves open, or where the real animal differs:
 ## Gait
 
 - Walk: lateral sequence, as in all cats; the sand cat's walk is low and quick, the legs short, the back near the ground. Running is a gallop (half-bound), in short sprints. A trot is left out, as for the domestic cat.
-- Speeds (general knowledge, not measured): walk about 0.7 m/s, sprints up to about 30 to 40 km/h. It covers up to 5 to 10 km a night. The game sets its own speeds. The clips' natural speeds, stride over cycle: `walk` 0.345 blocks in 0.8 s (0.43 blocks/s, swing 24 degrees), `run` 1.36 blocks in 0.186 s (7.3 blocks/s, swing 34, each foot down 22 % of the cycle; re-timed to the plan speed in #253).
+- Speeds (general knowledge, not measured): walk about 0.7 m/s, sprints up to about 30 to 40 km/h. It covers up to 5 to 10 km a night. The game sets its own speeds. The clips' natural speeds, stride over cycle: `walk` 0.345 blocks in 0.8 s (0.43 blocks/s, swing 24 degrees), `run` 2.38 blocks in 0.32 s (7.4 blocks/s, swing 50, each foot down 18 % of the cycle; the long stride keeps the legs from whirring at the plan speed).
 - `stalk` is played by time: its feet stay planted when the mob moves 0.20 blocks per 2.0 s cycle, 0.10 blocks/s (swing 14 degrees, the body 1.2 texels low).
 
 | leg | touch-down (0-1) | duty factor |

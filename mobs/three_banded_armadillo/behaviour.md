@@ -19,15 +19,15 @@ What the idea leaves open, or the real animal does differently:
 - In the ball the head shield and tail shield fit side by side and plug
   the opening; the legs fold inside. This is the only armadillo that
   closes fully. Box parts cannot make a sphere: the model's ball is the
-  shell set on the ground, the shields tipped in 10 degrees, the head
-  and tail drawn in as plugs.
+  shell set on the ground, the shields slid a texel under the bands and
+  tipped in 10 degrees, the head and tail drawn in behind them.
 - It does not dig burrows (it uses others' or rests in scrub); `dig` is
   shallow scraping at a termite mound or the soil with the front claws.
 - Eating is licking ants and termites off the ground with a long tongue
   (`eat_ground`, the head down and working; no tongue part).
 - The game turns the head to look and the ears to a sound; real ears
   barely flick, so no `ear_flick`.
-- Size: twice life (note 2), about 0.5 x 0.38 x 0.38 blocks; the real
+- Size: twice life (note 2), about 0.6 x 0.38 x 0.38 blocks; the real
   animal is about 0.25 m head and body and 0.15 m high, so it stays
   smaller than our marmot (real 0.5 m).
 
@@ -50,8 +50,8 @@ What the idea leaves open, or the real animal does differently:
 - Walking speed: a lateral-sequence four-beat walk in short quick steps,
   the front feet on the tips of the long middle claws, the hind feet flat.
   Hurrying (`run`): a fast trot on diagonals, short steps at a high rate;
-  it does not bound; the legs swing 40 degrees each way, a 0.38 block
-  stride about 4.4 times a second, the plan's 1.7 blocks/s (#253). Unsure: I found no measured footfall study, so the
+  it does not bound; the legs swing 32 degrees each way, a 0.57 block
+  stride about 3 times a second, the plan's 1.7 blocks/s (#253). Unsure: I found no measured footfall study, so the
   walk's order is the common small-mammal one, not observed.
 - Speeds: not measured for this species; a guess of walk below about
   1 block/s, run above. The game sets its own speeds.

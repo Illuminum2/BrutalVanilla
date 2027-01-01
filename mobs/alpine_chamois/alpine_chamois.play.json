@@ -8,9 +8,9 @@
   },
   "hit": {
     "head": {
-      "along": 0.5,
+      "along": 0.55,
       "bottom": 0.7,
-      "top": 1.55,
+      "top": 1.5,
       "width": 0.5,
       "length": 0.6
     }
@@ -39,11 +39,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.672
+      "stride": 0.671
     },
     "run": {
       "play": "gait",
-      "length": 0.225,
+      "length": 0.36,
       "loops": true,
       "parts": [
         "body",
@@ -64,11 +64,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.843
+      "stride": 2.921
     },
     "breathe": {
       "play": "ambient",
-      "length": 3.0,
+      "length": 1.5,
       "loops": true,
       "parts": [
         "body",
@@ -160,7 +160,7 @@
     },
     "alert": {
       "play": "action",
-      "length": 3.6,
+      "length": 3.2,
       "loops": false,
       "parts": [
         "ear_left",
@@ -176,14 +176,14 @@
         "tail"
       ],
       "loop": [
-        1.4,
-        2.8
+        1.0,
+        2.4
       ],
       "with": []
     },
     "graze": {
       "play": "action",
-      "length": 6.0,
+      "length": 3.8,
       "loops": false,
       "parts": [
         "body",
@@ -200,7 +200,7 @@
       ],
       "loop": [
         1.2,
-        4.8
+        2.6
       ],
       "with": [],
       "marks": {
@@ -208,17 +208,17 @@
       },
       "hit": {
         "head": {
-          "along": 0.55,
+          "along": 0.65,
           "bottom": 0,
-          "top": 0.75,
+          "top": 0.8,
           "width": 0.5,
-          "length": 0.8
+          "length": 0.6
         }
       }
     },
     "sleep": {
       "play": "action",
-      "length": 15.0,
+      "length": 10.2,
       "loops": false,
       "parts": [
         "body",
@@ -246,12 +246,12 @@
       ],
       "loop": [
         3.4,
-        9.4
+        6.4
       ],
       "with": [],
       "hurry": {
-        "from": 11.2,
-        "to": 12.8,
+        "from": 8.4,
+        "to": 10.1,
         "least": 1.0
       },
       "height": 0.5

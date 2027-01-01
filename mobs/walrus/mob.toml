@@ -16,17 +16,17 @@ tools = "build.py with a coding agent"
 head = { along = 1.15, bottom = 0.4, top = 1.2, width = 0.9, length = 1 }
 
 [play]
-eat_ground = { loop = [1.2, 3.0], claims = ["head", "jaw"] }
-sleep = { loop = [3.5, 9.5], height = 0.95, hit = { head = { bottom = 0.2, top = 0.95 } }, hurry = { from = 11.5, to = 14.0, least = 1.0 }, claims = ["body", "body_rear", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "hind_flipper_right", "hind_flipper_left"], marks = { sound = 3.5 } }
-warn = { loop = [1.0, 2.0], hit = { head = { bottom = 0.7, top = 1.7 } }, claims = ["body", "head", "jaw"], marks = { sound = 0.2 } }
-attack = { claims = ["head"], marks = { hit = 0.55 } }
-haul_out = { claims = ["body", "body_rear", "head", "front_leg_right", "front_leg_left"] }
-scratch = { loop = [1.0, 2.4], hit = { head = { bottom = 0.35, top = 1.35 } }, claims = ["body", "head", "front_leg_right", "front_leg_left"] }
-roar = { loop = [1.0, 2.8], hit = { head = { bottom = 0.5, top = 1.5 } }, claims = ["head", "jaw"], marks = { sound = 1.2 } }
+eat_ground = { loop = [1.2, 3.0], hit = { head = { bottom = 0, top = 1.0 } }, claims = ["neck", "head", "jaw"] }
+sleep = { loop = [3.0, 7.0], height = 0.95, hit = { head = { bottom = 0.2, top = 0.95 } }, hurry = { from = 8.4, to = 10.8, least = 1.0 }, claims = ["body", "body_rear", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "hind_flipper_right", "hind_flipper_left"], marks = { sound = 3.0 } }
+warn = { loop = [1.0, 2.0], hit = { head = { bottom = 0.7, top = 1.7 } }, claims = ["body", "neck", "head", "jaw"], marks = { sound = 0.2 } }
+attack = { claims = ["neck", "head"], marks = { hit = 0.55 } }
+haul_out = { claims = ["body", "body_rear", "neck", "head", "front_leg_right", "front_leg_left"] }
+scratch = { loop = [1.0, 2.0], hit = { head = { bottom = 0.35, top = 1.35 } }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left"] }
+roar = { loop = [1.0, 2.8], hit = { head = { bottom = 0.5, top = 1.5 } }, claims = ["neck", "head", "jaw"], marks = { sound = 1.2 } }
 sniff = { every = [8, 25] }
 
 [forms]
-female = "Shorter, thinner tusks, no neck bosses, a smaller body"
+female = "Shorter, thinner tusks, a smaller body"
 young = "A calf: no tusks, a short snout, dark brown skin"
 
 [animations]
@@ -34,10 +34,10 @@ walk = "Slow lateral-sequence walk on all four flippers, hind flippers turned fo
 run = "Lurching half-bound: the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together; the body arches and heaves"
 swim = "Hind flippers and rear body sweep side to side; fore flippers tucked against the sides, steering"
 breathe = "The barrel widens and settles, one breath in about 3 s"
-sway = "The heavy head drifts a little to each side and nods"
-sniff = "The head lifts and nods twice, the whiskers working"
-eat_ground = "Rooting for clams: snout down, sweeping side to side in bursts (the loop)"
-sleep = "Sinks onto its belly, flippers spread flat; slow heavy breaths (the loop); lifts the head and heaves up on the fore flippers"
+sway = "The heavy head drifts a little to each side and dips"
+sniff = "The head lifts once, the whiskers working"
+eat_ground = "Rooting for clams: the head turns down with the tusks back under the chin, the whisker pad sweeping to one side and the other (the loop)"
+sleep = "Sinks onto its belly between the flippers, which lie flat on the ground; slow heavy breaths (the loop); lifts the head and heaves up on the fore flippers"
 warn = "Rises on the fore flippers, head raised and tilted back to show the tusks"
 attack = "Head up, then a downward stab of the tusks with the body lunging after it"
 haul_out = "Hooks the tusks over the ice edge and heaves the body out of the water, fore flippers scrabbling"

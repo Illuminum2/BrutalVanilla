@@ -41,7 +41,6 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
         "tail"
@@ -81,7 +80,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 4.0,
+      "length": 2.0,
       "loops": true,
       "parts": [
         "body",
@@ -139,7 +138,7 @@
     },
     "tail_swish": {
       "play": "gesture",
-      "length": 0.8,
+      "length": 0.5,
       "loops": false,
       "parts": [
         "tail"
@@ -194,7 +193,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 15.3,
+      "length": 13.3,
       "loops": false,
       "parts": [
         "body",
@@ -220,15 +219,15 @@
       ],
       "loop": [
         2.8,
-        8.8
+        6.8
       ],
       "with": [],
       "hurry": {
-        "from": 10.4,
-        "to": 13.5,
+        "from": 8.4,
+        "to": 11.5,
         "least": 1.2
       },
-      "height": 0.7
+      "height": 0.6
     }
   }
 }

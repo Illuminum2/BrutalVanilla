@@ -23,5 +23,5 @@ ear_flick = "One big ear flicks back and returns"
 
 [play]
 fly = { claims = ["body", "wing_right", "wing_left"] }
-roost = { loop = [2.5, 6.5], claims = ["body", "head", "wing_right", "wing_left", "leg_right", "leg_left"] }
+roost = { loop = [2.5, 4.5], claims = ["body", "head", "wing_right", "wing_left", "leg_right", "leg_left"] }
 ear_flick = { every = [4, 12] }

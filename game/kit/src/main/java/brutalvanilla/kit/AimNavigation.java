@@ -112,6 +112,12 @@ final class AimNavigation extends GroundPathNavigation {
 
 	@Override
 	public void tick() {
+		if (!isDone() && mob instanceof AnimatedMob animal && animal.groundActions != null
+				&& !animal.groundActions.follow(path)) {
+			stop();
+			mob.getMoveControl().setWait();
+			return;
+		}
 		if (!isDone() && via == null && flees() && passes()) {
 			path.advance();
 		}
@@ -119,7 +125,12 @@ final class AimNavigation extends GroundPathNavigation {
 		if (!isDone() && via != null && viaOn == path) {
 			mob.getMoveControl().setWantedPosition(via.x, via.y, via.z, speedModifier);
 		}
-		if (!isDone() && mob.onGround() && (mob.horizontalCollision && higher(path.getNextNodeIndex()) || flees() && stepsUp())) {
+		if (!isDone() && mob instanceof AnimatedMob animal && animal.groundActions != null
+				&& animal.groundActions.turningToStroll()) {
+			return;
+		}
+		if (!isDone() && mob.onGround() && (mob.horizontalCollision && higher(path.getNextNodeIndex()) || flees() && stepsUp())
+				&& (!(mob instanceof AnimatedMob animal) || animal.defenceGuard == null || animal.defenceGuard.permits(null))) {
 			mob.getJumpControl().jump();
 		}
 	}
@@ -204,6 +215,10 @@ final class AimNavigation extends GroundPathNavigation {
 	/** Whether something solid lies under some part of its body all the way. */
 	private boolean carried(Vec3 from, Vec3 to) {
 		double reach = mob.getBbWidth() / 2 - EDGE;
+		if (mob instanceof AnimatedMob animal && animal.groundActions != null
+				&& !animal.groundActions.corridor(from, to, reach)) {
+			return false;
+		}
 		int steps = Mth.ceil(from.distanceTo(to) * 4);
 		return IntStream.rangeClosed(0, steps).mapToObj(i -> from.lerp(to, (double) i / steps).add(0, -0.5, 0))
 				.allMatch(at -> BlockPos.betweenClosedStream(BlockPos.containing(at.add(-reach, 0, -reach)),
@@ -223,6 +238,10 @@ final class AimNavigation extends GroundPathNavigation {
 	@Override
 	protected double getGroundY(Vec3 target) {
 		double reach = mob.getBbWidth() / 2 - EDGE;
+		if (mob instanceof AnimatedMob animal && animal.groundActions != null
+				&& !animal.groundActions.corridor(target, target, reach)) {
+			return target.y;
+		}
 		return BlockPos.betweenClosedStream(BlockPos.containing(target.add(-reach, 0, -reach)),
 				BlockPos.containing(target.add(reach, 0, reach))).mapToDouble(this::ground).max().orElseThrow();
 	}

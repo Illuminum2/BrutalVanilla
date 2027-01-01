@@ -65,8 +65,9 @@ Each ear turning on its own towards a sound is the game's, not a clip.
   own speeds. The gallop's footfall order I will take from footage in
   the animation stage; I am not sure of it.
 - The `run` gallop: hind feet down at 0.00 and 0.12, fore feet at 0.48 and
-  0.60, each down 28 % of the cycle, swing 28; 2.724 blocks per 0.35 s
-  (7.8 blocks per second, the plan speed; re-timed in #253).
+  0.60, each down 28 % of the cycle, swing 33; 3.2 blocks per 0.41 s
+  (7.8 blocks per second, the plan speed); the neck holds the head steady,
+  one small nod a stride.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
@@ -76,5 +77,5 @@ Each ear turning on its own towards a sound is the game's, not a clip.
 | `front_leg_right` | 0.72 | 0.70 |
 
 With the step: the body dips a little onto each front foot, the heavy
-head nods late after each front footfall, the belly and shoulder hump
-roll slightly side to side, the ears and tail swing late and small.
+head nods and swings late, once a stride, the body
+rolls slightly side to side, the ears and tail swing late and small.

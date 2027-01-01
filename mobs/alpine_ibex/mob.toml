@@ -20,16 +20,16 @@ walk = "Calm four-beat walk; played faster when hurrying"
 run = "Fleeing uphill at a gallop, head level, ears back, tail up"
 breathe = "The barrel widens and narrows, one breath in 1.75 s"
 sway = "The head drifts slowly a little to each side and nods, the beard after it"
-graze = "Head down to the grass; tearing tugs, then chewing with the head low (the loop); up again"
-sleep = "Kneels down in front, then the rump; legs folded under the body, chin down; slow breathing and an ear twitch (the loop); head up and looks round, rump rises first, a long stretch, a shake"
+graze = "Head down to the grass; tugs at it once (the loop); up again"
+sleep = "The chest goes down first, then the rump; on the belly, legs forward, one slow breath (the loop); the head comes up and looks round; rump up, then the front"
 leap = "One short hop between ledges: crouch, push off, land"
 clash = "Rears up on the hind legs and strikes down with the horns"
 ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to the side"
 
 [play]
-graze = { loop = [1.2, 5.2], hit = { head = { along = 0.6, bottom = 0, top = 1.1, length = 0.9 } }, claims = ["head"], marks = { sound = 2.95 } }
-sleep = { loop = [3.6, 9.6], height = 0.65, hit = { head = { along = 0.6, bottom = 0, top = 0.65, length = 0.9 } }, hurry = { from = 12.4, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+graze = { loop = [1.2, 2.6], hit = { head = { along = 0.6, bottom = 0, top = 1.1, length = 0.9 } }, claims = ["head"], marks = { sound = 1.9 } }
+sleep = { loop = [3.4, 6.4], height = 0.65, hit = { head = { along = 0.6, bottom = 0, top = 0.65, length = 0.9 } }, hurry = { from = 8.4, to = 10.1, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

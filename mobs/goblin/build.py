@@ -6,7 +6,7 @@ Part list (texels, w x h x l):
   leg_right/left    2x7x2 each (6 below the hip, 1 into the body), thin, at the root (the body leans, the legs stand)
   body              torso 6x6x4, belly 4x3x1 on its front, loincloth plane 4x3 hanging in front
     head            skull 8x7x6, nose 2x2x1
-      ear_right/left  planes 5x4, from the skull's sides, swept back and up
+      ear_right/left  planes 7x4, cut to a point (texture), from the skull's sides, swept back and up
     arm_right/left  3x9x2 each (3 wide so the club shaft sits centred), hanging to the knees
       club          (in arm_right) shaft 1x1x5 through the hand, end 3x3x5, both centred on the hand
   10 boxes.
@@ -45,7 +45,7 @@ RUN = {"left": (0.0, DUTY), "right": (0.5, DUTY)}   # a run: each foot down DUTY
 
 # Poses (offsets from rest). +x tips a part's top backwards, so on a hanging arm it swings the hand forward.
 WINDUP = Pose(body=rot(8), head=rot(-6), arm_right=rot(145, 0, -30), arm_left=rot(25, 0, -10),
-              ear_right=rot(0, -15, 10), ear_left=rot(0, 15, -10))
+              ear_right=rot(0, -30, 10), ear_left=rot(0, 15, -10))   # the right ear out of the club's way
 STRIKE = Pose(body=rot(-14), head=rot(8), arm_right=rot(45, 0, 5), arm_left=rot(-25, 0, -8),
               ear_right=rot(0, 0, -8), ear_left=rot(0, 0, 8))
 LIFT = Pose(body=rot(3), arm_right=rot(50, 0, 40), club=rot(-40))   # the arm swings out sideways first, clear of the big head
@@ -53,8 +53,8 @@ POSES = {"lift": LIFT, "windup": WINDUP, "strike": STRIKE}
 
 # Poses of the grounded animations (eating, sleeping): `hips` is not a part but the whole goblin, see grounded().
 BEND = Pose(body=rot(-33), head=rot(20), arm_right=rot(28), arm_left=rot(28), club=rot(-20), loincloth=rot(30))
-EAT = Pose(body=rot(-15), head=rot(-5), arm_right=rot(75, 20, 0) + pos(0, -1.1, 0),
-           arm_left=rot(75, -20, 0) + pos(0, -1.1, 0), loincloth=rot(14))   # arms a little lower, clear of the head
+EAT = Pose(body=rot(-15), head=rot(-12) + pos(0, -0.5, -1), arm_right=rot(75, 20, 0) + pos(0, -1.1, 0),
+           arm_left=rot(75, -20, 0) + pos(0, -1.1, 0), loincloth=rot(14))   # the head craned out over the hands
 OVER = Pose(body=rot(-8), head=rot(0), arm_right=rot(45, 12, -12), arm_left=rot(45, -12, 12), loincloth=rot(7))   # hands clear of the club
 SIT = Pose(body=rot(14) + pos(0, -0.75, 0), head=rot(-14), arm_right=rot(54, 4), arm_left=rot(54, -4),
            leg_right=rot(90, -8), leg_left=rot(90, 8), loincloth=rot(85))
@@ -62,7 +62,7 @@ SIT = Pose(body=rot(14) + pos(0, -0.75, 0), head=rot(-14), arm_right=rot(54, 4),
 CURLED = Pose(hips=rot(0, -50, 90) + pos(-5.16, 0, 4.98), body=rot(-18), head=rot(-25) + pos(1, 0, 0),
               arm_left=rot(80) + pos(3, -2, -2.1), arm_right=rot(58, 20) + pos(0, -1.2, -0.5),
               leg_left=rot(52) + pos(0, -1, 0), leg_right=rot(58, 0, -8) + pos(0, -1, 0), loincloth=rot(70),
-              ear_left=rot(0, 33, 15) + pos(0.1, 0, 0))
+              ear_left=rot(0, 33, 15) + pos(0.25, 0, 0))
 # Standing after sleep: the stretch and the ear scratch, the upper body as it was in the seated poses of the old wake_up.
 STRETCH = Pose(body=rot(28), head=rot(8), arm_right=rot(-15, 0, 130) + pos(1.3, -2, 0),
                arm_left=rot(-15, 0, -130) + pos(-1.3, -2, 0), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0))
@@ -104,7 +104,7 @@ def build():
     head.pivot = skull.point("bottom")
     head.add(Box("nose", (2, 2, 1))).attach(skull, "front", align=["top"], offset={"bottom": 3})
     ear = Part("ear_right", rotation=(0, -55, 15))
-    ear_plane = ear.add(Box("ear_right", (5, 4, 0))).attach(skull, "right", align=["top"], offset={"bottom": 1})
+    ear_plane = ear.add(Box("ear_right", (7, 4, 0))).attach(skull, "right", align=["top"], offset={"bottom": 1})
     ear.pivot = ear_plane.point("left")
     head.add(ear)
     head.add(mirror(ear))
@@ -132,30 +132,39 @@ def build():
 
 
 def strides(mob, name, table, swing, length, lean=0):
-    """A gait on the two legs; arms swing opposite the legs and late, head and ears after the bob.
+    """A gait on the two legs; arms swing opposite the legs and late.
     `lean`: degrees the body leans further forward, which swings the loincloth back by as much."""
     anim = mob.animation(name, length, "loop")
     result = gait.walk(mob, anim, table, swing=swing)
     gait.follow(anim, "arm_right", "leg_left", lag=0.04 * length, scale=(0.8, 0, 0), source_axis="x")
     gait.follow(anim, "arm_left", "leg_right", lag=0.04 * length, scale=(0.8, 0, 0), source_axis="x")
-    gait.follow(anim, "head", "body", lag=0.06 * length, scale=(-4, 0, 0), source_channel="position", source_axis="y")
-    for ear, sign in (("ear_right", 1), ("ear_left", -1)):
-        gait.follow(anim, ear, "body", lag=0.12 * length, scale=(0, 0, 10 * sign), source_channel="position",
-                    source_axis="y")
     curve(anim, "loincloth", "rotation", x=lean + swing * 0.55 + wave(swing * 0.25, length / 2, 0.32))   # only forward, furthest out as each knee comes forward
     return anim, result
 
 
 def walk(mob):
-    """Crouched biped walk (behaviour.md, Gait); the body sways to the standing leg."""
-    anim, _ = strides(mob, "walk", gait.BIPED_WALK, swing=25, length=1.0)
+    """Crouched biped walk (behaviour.md, Gait); the body sways to the standing leg, head and ears follow its bob."""
+    length = 1.0
+    anim, _ = strides(mob, "walk", gait.BIPED_WALK, swing=25, length=length)
+    gait.follow(anim, "head", "body", lag=0.06 * length, scale=(-4, 0, 0), source_channel="position", source_axis="y")
+    for ear, sign in (("ear_right", 1), ("ear_left", -1)):
+        gait.follow(anim, ear, "body", lag=0.12 * length, scale=(0, 0, 10 * sign), source_channel="position",
+                    source_axis="y")
     curve(anim, "body", "rotation", z=wave(3, 1.0, 0.1), y=wave(4, 1.0, 0.05))
 
 
 def run(mob):
-    """Charge or flee: wider steps, a deeper lean, the body swinging harder."""
+    """Charge or flee: wider steps, a deeper lean, the body swinging harder under a head held level, the ears laid back."""
     anim, _ = strides(mob, "run", RUN, swing=SWING, length=RUN_S, lean=12)
-    curve(anim, "body", "rotation", x=-12 + wave(2, RUN_S / 2, 0.1), y=wave(6, RUN_S, 0.05))
+    pitch, twist = wave(2, RUN_S / 2, 0.1), wave(6, RUN_S, 0.05)
+    curve(anim, "body", "rotation", x=-12 + pitch, y=twist)
+    # The body bobs with every step, six a second: the head takes that out and looks ahead.
+    curve(anim, "head", "rotation", x=8 + wave(-2, RUN_S / 2, 0.1), y=wave(-5, RUN_S, 0.05))
+    keys = sorted((t, v[1]) for (part, channel, t), (v, _) in anim.keys.items() if (part, channel) == ("body", "position"))
+    times, heights = zip(*keys)
+    curve(anim, "head", "position", y=lambda t: 0.8 * (np.mean(heights) - np.interp(np.mod(t, RUN_S), times, heights)))
+    for ear, sign in (("ear_right", 1), ("ear_left", -1)):
+        curve(anim, ear, "rotation", y=sign * -10 + wave(3, RUN_S, -0.1))
 
 
 def breathe(mob):

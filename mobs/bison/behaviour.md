@@ -41,9 +41,9 @@ What the idea leaves open, or what the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `tail`, `ear_left`, `ear_right`, `mane`, `beard`, `shag`, `shag_right`, `shag_left` follow |
+| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `tail`, `ear_left`, `ear_right`, `mane`, `beard` follow |
 | `idle` | standing | `body` breathing; `head` turn; one ear flick; `tail` swish |
-| `graze` | standing on grass, at random | `head` down to the ground, chewing nods; `beard` and `mane` follow |
+| `graze` | standing on grass, at random | `head` down to the ground, one slow tug; `beard` and `mane` follow |
 | `wallow` | standing on dirt, sand or gravel, at random | `body` lowers onto the chest, rolls onto its left side and rubs; legs fold, then kick; `head` low; back up |
 | `charge` | herd threatened, player close | `head` lowers; `tail` rises; `front_leg_right` paws; then `body` gathers back and rushes forward, `head` low |
 | `attack` | the hit, in reach | `head` dips, then drives forward on the `neck` and hooks up; body and legs are the gait's (plays over standing, walk, trot, run) |
@@ -117,12 +117,12 @@ Checked against the real animal for issue 60 (de.wikipedia.org "Wisent", en.wiki
   larger head, longer legs, missing hump and horn buds are what young cattle show. In the model:
   back 17 texels high (0.65 of the cow's hump top, 0.59 of the bull's), body 16 long (0.57,
   0.53), 8 wide (0.57, 0.50); head 7 of 16 long (0.44 against the bull's 0.37); 9 of its 17
-  texels of height are leg under the chest (0.53 against 0.38); no hump, mane, beard, shag or
+  texels of height are leg under the chest (0.53 against 0.38); no hump, mane, beard or
   tail tuft; a horn bud of one texel each side; reddish on the ramp `bear_muzzle`, in the winter
   coat the adults' brown. Its animations are the bull's, the moves in texels at 10/12 (its legs'
   length against his).
 - **winter** (a coat). Sourced: the coat has the most wool and guard hair in winter; the change to
-  the summer coat starts in early March. In every model with hair planes: mane, beard and shag
+  the summer coat starts in early March. In every model with hair planes: mane and beard
   2 texels longer (the `coat_winter_*` groups) with frost-pale lowest rows; the calf has none
   and is brown instead of reddish.
 

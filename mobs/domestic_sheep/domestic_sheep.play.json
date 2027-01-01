@@ -33,12 +33,8 @@
         "body",
         "front_leg_left",
         "front_leg_right",
-        "front_shin_left",
-        "front_shin_right",
         "hind_leg_left",
         "hind_leg_right",
-        "hind_shin_left",
-        "hind_shin_right",
         "wool_front_leg_left",
         "wool_front_leg_right",
         "wool_hind_leg_left",
@@ -66,12 +62,8 @@
         "body",
         "front_leg_left",
         "front_leg_right",
-        "front_shin_left",
-        "front_shin_right",
         "hind_leg_left",
         "hind_leg_right",
-        "hind_shin_left",
-        "hind_shin_right",
         "wool_front_leg_left",
         "wool_front_leg_right",
         "wool_hind_leg_left",
@@ -81,7 +73,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 3.0,
+      "length": 1.5,
       "loops": true,
       "parts": [
         "body",
@@ -90,8 +82,7 @@
         "hind_leg_left",
         "hind_leg_right",
         "neck",
-        "tail",
-        "wool_scruff"
+        "tail"
       ],
       "anchor": "body"
     },
@@ -140,7 +131,7 @@
     },
     "tail_swish": {
       "play": "gesture",
-      "length": 1.4,
+      "length": 0.7,
       "loops": false,
       "parts": [
         "tail"
@@ -156,34 +147,34 @@
     },
     "graze": {
       "play": "action",
-      "length": 3.7,
+      "length": 3.8,
       "loops": false,
       "parts": [
         "ear_left",
         "ear_right",
         "head",
         "neck",
-        "wool_scruff"
+        "wool_nape"
       ],
       "claims": [
         "head"
       ],
       "loop": [
-        0.95,
-        2.95
+        1.2,
+        2.6
       ],
       "with": [
         "walk",
         "run"
       ],
       "marks": {
-        "sound": 1.1
+        "sound": 1.9
       },
       "hit": {
         "head": {
-          "along": 0.65,
+          "along": 0.8,
           "bottom": 0,
-          "top": 0.5,
+          "top": 0.55,
           "width": 0.55,
           "length": 0.5
         }
@@ -191,62 +182,55 @@
     },
     "sleep": {
       "play": "action",
-      "length": 15.0,
+      "length": 10.2,
       "loops": false,
       "parts": [
         "body",
         "coat_winter_fleece",
-        "coat_winter_hood",
         "coat_winter_neck",
         "coat_winter_skirt",
         "ear_left",
         "ear_right",
         "front_leg_left",
         "front_leg_right",
-        "front_shin_left",
-        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "hind_shin_left",
-        "hind_shin_right",
         "neck",
-        "wool_scruff"
+        "wool_front_leg_left",
+        "wool_front_leg_right",
+        "wool_hind_leg_left",
+        "wool_hind_leg_right"
       ],
       "claims": [
         "body",
         "neck",
-        "wool_scruff",
         "head",
         "ear_right",
         "ear_left",
         "front_leg_right",
         "front_leg_left",
         "hind_leg_right",
-        "hind_leg_left",
-        "front_shin_right",
-        "front_shin_left",
-        "hind_shin_right",
-        "hind_shin_left"
+        "hind_leg_left"
       ],
       "loop": [
-        3.2,
-        9.2
+        3.4,
+        6.4
       ],
       "with": [],
       "hurry": {
-        "from": 11.0,
-        "to": 13.8,
+        "from": 8.4,
+        "to": 10.1,
         "least": 0.8
       },
       "height": 0.75,
       "hit": {
         "head": {
-          "along": 0.35,
-          "bottom": 0.2,
-          "top": 0.7,
+          "along": 0.6,
+          "bottom": 0.1,
+          "top": 0.65,
           "width": 0.55,
-          "length": 0.5
+          "length": 0.7
         }
       }
     },

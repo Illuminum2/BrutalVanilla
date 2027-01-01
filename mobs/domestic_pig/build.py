@@ -9,12 +9,12 @@ boar mob is 1.55 x 0.94 blocks.
 
 Part list (texels, w x h x l):
   body              torso 10x9x14, one even barrel as vanilla's (the saddle sits on its flat top)
-    head            skull 8x7x5, snout 4x3x2 (the flat disc, low on the face)
-      ear_right/left  planes 2x3 upright at the back of the skull, tipped forward (Large White)
+    head            skull 8x7x5, running on 4 deep into the torso as the neck, snout 4x3x2 (the flat disc, low on the face)
+      ear_right/left  2x3x1 upright at the back of the skull, tipped forward (Large White)
     front_leg_right/left  3x6x4 each, one texel in from the torso's sides
     hind_leg_right/left   3x6x4 each, the same
-    tail            plane 2x3 on the rump's back, tilted out; the curl is painted
-  10 boxes (the wild boar has 14).
+    tail            2x3x3 out from the rump; the curl is painted on it
+  11 boxes (the wild boar has 14).
 
 Proportion sheet (against the body length 14):
   head 7 long out of the torso (skull 5 + snout 2) = 0.5, as vanilla's pig 8/16; boar 0.47
@@ -47,23 +47,24 @@ from brutalvanilla.build import Box, Model, Part, mirror
 import texture
 
 # The body per form (texels, w x h x l). pivot: the body's; torso_z: the torso's front; head: the head's
-# pivot; aside: how far the legs stand in from the torso's sides.
+# pivot; aside: how far the legs stand in from the torso's sides; neck: the head's box inside the torso
+# (it slides out to root); drop: how far the neck comes down for the disc to reach the ground.
 SOW = dict(pivot=(0, 10, 0), torso=(10, 9, 14), torso_z=-7, head=(0, 9, -6), skull=(8, 7, 5), snout=(4, 3, 2),
-           leg=(3, 6, 4), aside=1, ear=(2, 3, 0), tail=(2, 3, 0), shoulder=None, tusks=False)
-# The boar: heavier in the shoulders (a box over the torso's front half, its top a texel above the
-# back) and short tusks beside the snout, as the wild boar's.
-BOAR = {**SOW, **dict(shoulder=(10, 2, 7), tusks=True)}
+           leg=(3, 6, 4), aside=1, neck=(8, 7, 4), drop=1.0, ear=(2, 3, 1), tail=(2, 3, 3), tusks=False)
+# The boar: a texel deeper in the barrel, and short tusks that grow out of the lower lip.
+BOAR = {**SOW, **dict(torso=(10, 10, 14), tusks=True)}
+TUSK_OUT = 18      # degrees the tusks lean out
 # The piglet of a few weeks: 12 long, 8 high, 6 wide against the sow's 21, 14, 10; a big head for
 # its body (skull 6x5x4 on a torso 6x5x7), short legs 2x3x2 flush with its sides, small ears.
 PIGLET = dict(pivot=(0, 5, 0), torso=(6, 5, 7), torso_z=-3, head=(0, 5, -2), skull=(6, 5, 4), snout=(4, 2, 1),
-              leg=(2, 3, 2), aside=0, ear=(2, 2, 0), tail=(2, 2, 0), shoulder=None, tusks=False)
+              leg=(2, 3, 2), aside=0, neck=(4, 3, 2), drop=-0.3, ear=(2, 2, 1), tail=(2, 2, 2), tusks=False)
 BODY = {None: SOW, "male": BOAR, "young": PIGLET}
 EAR_TIP = -20      # ears tipped forward (-x tips the top forwards)
 EAR_OUT = 10       # and a little out to the side
 
 
 def build(form=None):
-    """The main model (the sow), or a form: "male" (the boar: heavier shoulders, short tusks) or
+    """The main model (the sow), or a form: "male" (the boar: deeper, with short tusks) or
     "young" (the piglet: small, a big head on a short body and short legs)."""
     mob = Model("domestic_pig")
     size = BODY[form]
@@ -71,25 +72,27 @@ def build(form=None):
 
     body = mob.add(Part("body", pivot=size["pivot"]))
     torso = body.add(Box("torso", torso_size)).at((-torso_size[0] // 2, leg_size[1] - 1, size["torso_z"]))   # the legs reach a texel into it
-    if size["shoulder"]:
-        body.add(Box("shoulder", size["shoulder"])).attach(torso, "top", align=["front"], inset=1)
 
     # The head hangs from the neck, low inside the torso's front, so it can dip to root.
     head = body.add(Part("head", pivot=size["head"]))
     skull = head.add(Box("skull", size["skull"])).attach(torso, "front", align=["bottom"], offset={"top": 1})
     snout = head.add(Box("snout", size["snout"])).attach(skull, "front", align=["bottom"], offset={"top": 1})
-    # The neck: behind the skull, inside the torso at rest; when the head dips to root (-30) or
-    # lifts, it swings out and fills the wedge that opens between the skull and the torso's front.
-    neck_l = 3 if size["skull"][2] >= 5 else 2
-    head.add(Box("neck", (size["skull"][0] - 2, size["skull"][1] - 1, neck_l))).attach(skull, "back", align=["top"])
+    # The neck: the head's own outline runs on into the torso, hidden there at rest; it slides out to root.
+    # (The piglet's stays below its back, which its head stands a texel above.)
+    head.add(Box("neck", size["neck"])).attach(skull, "back", align=["bottom"])
     if size["tusks"]:   # a small part of their own, so the head keeps its boxes
         tusks = head.add(Part("tusks", pivot=snout.point("top")))
         for side in ("right", "left"):
-            tusks.add(Box(f"tusk_{side}", (1, 2, 1))).attach(snout, side, align=["top", "front"], offset={"back": 1, "top": 1})
+            tusk = tusks.add(Part(f"tusk_{side}", rotation=(0, 0, -TUSK_OUT if side == "right" else TUSK_OUT)))
+            box = tusk.add(Box(f"tusk_{side}", (1, 2, 1))).attach(snout, side, align=["bottom", "front"], offset={"back": 1})
+            tusk.pivot = box.point("bottom", "left" if side == "right" else "right", "front")
 
     ear = head.add(Part("ear_right", rotation=(EAR_TIP, 0, EAR_OUT)))
-    plane = ear.add(Box("ear_right", size["ear"])).attach(skull, "top", align=["right", "back"], offset={"front": 1})
-    ear.pivot = plane.point("bottom")
+    width, height, thick = size["ear"]    # a texel more stands in the skull, so the tipped ear leaves no gap
+    box = ear.add(Box("ear_right", (width, height + 1, thick))).attach(skull, "top", align=["right", "back"], inset=1,
+                                                                       offset={"front": 1})
+    x, y, z = box.point("bottom", "front")
+    ear.pivot = (x, y + 1, z)
     head.add(mirror(ear))
 
     for name, end in (("front_leg", "front"), ("hind_leg", "back")):
@@ -107,9 +110,10 @@ def build(form=None):
         body.add(leg)
         body.add(mirror(leg))
 
-    tail = body.add(Part("tail", rotation=(-30, 0, 0)))   # stands out from the rump; the curl is painted
-    tail_plane = tail.add(Box("tail", size["tail"])).attach(torso, "back", align=["top"], offset={"bottom": 1})
-    tail.pivot = tail_plane.point("top")
+    tail = body.add(Part("tail"))     # its front texel stands in the rump, so it swings without coming off
+    _, height, long = size["tail"]
+    tail.add(Box("tail", size["tail"])).at((-1, torso.to[1] - 1 - height, torso.to[2] - 1))
+    tail.pivot = (0, torso.to[1] - 1, torso.to[2])
 
     for animate in (walk, trot, run, breathe, sway, gestures, graze, sleep):
         animate(mob)
@@ -137,33 +141,33 @@ PIG_TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (
 GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.12, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.57, 0.3)}
 
 
-def make_poses(hip, pivot, k=1.0, side_x=4):
+def make_poses(hip, pivot, k=1.0, belly=5, thick=4, out=1.5, drop=SOW["drop"]):
     """The poses for one body. hip: the hind legs' pivot (y, z), about which lying down and rooting
     turn the body; pivot: the body's (y, z); k: the legs' length against the sow's 6, which scales how
-    far the body drops; side_x: how far it moves aside to lie on its flank (half its width less one)."""
+    far the body drops; belly: the belly's height, which lying down brings to the ground; thick: the legs'
+    depth; out: how far the hind legs move outwards to show beside the flanks; drop: how far the neck comes
+    down to root."""
     def pitch(angle):
         """The body pitched `angle` with the hind hips kept in place."""
         a = math.radians(angle)
         y, z = hip[0] - pivot[0], hip[1] - pivot[1]
         return rot(angle) + pos(0, y - (y * math.cos(a) - z * math.sin(a)), z - (z * math.cos(a) + y * math.sin(a)))
 
-    root_down = Pose(body=pitch(-6), head=rot(-30), ear_right=rot(8), ear_left=rot(8))     # snout into the soil
-    # Lying down: front first onto the knees, the rump after it, then over onto the right side.
-    side = Pose(body=rot(0, 3, -90) + pos(side_x, -5 * k, 0),
-                head=rot(-4, -14, 0), ear_right=rot(15), ear_left=rot(20, 0, 10), tail=rot(0, 0, 12),
-                front_leg_right=rot(-10, 0, 8), front_leg_left=rot(14, 0, 14),       # legs stretched out, a little apart
-                hind_leg_right=rot(10, 0, 8), hind_leg_left=rot(-16, 0, 16))
+    root_down = Pose(body=pitch(-6), head=rot(-33) + pos(0, -drop, -2.5 * k),   # the neck slides out of the
+                     ear_right=rot(8), ear_left=rot(8))                                 # chest: the disc on the ground
+    # Lying: the belly on the ground, the forelegs folded back inside it, the hind legs forward along the
+    # flanks with their outer half texel showing.
+    tuck = thick / 2 - 1      # lifts a leg turned level so that it lies on the ground
+    lying = Pose(body=pos(0, -belly, 0), head=rot(-2),
+                 front_leg_right=rot(-90) + pos(-0.5, tuck + 0.5, 0), front_leg_left=rot(-90) + pos(0.5, tuck + 0.5, 0),
+                 hind_leg_right=rot(90) + pos(out, tuck, 0), hind_leg_left=rot(90) + pos(-out, tuck, 0))
     return {
         "root_down": root_down,
-        "root_push_r": root_down | Pose(head=rot(-22, -6, 0), body=pitch(-4)),    # a shove forward and up, the snout to its right
-        "root_push_l": root_down | Pose(head=rot(-22, 6, 0), body=pitch(-4)),     # and to its left
+        "root_push": root_down | Pose(head=rot(-28) + pos(0, -drop, -3.2 * k), body=pitch(-5)),    # a shove forward and up
         "kneel": Pose(body=pitch(-15), head=rot(8) + pos(0, 0.5 * k, 0), tail=rot(-15),
                       front_leg_right=rot(-75), front_leg_left=rot(-75)),
-        "belly": Pose(body=pos(0, -3 * k, 0), head=rot(2),
-                      front_leg_right=rot(-90) + pos(0, -k, 0), front_leg_left=rot(-90) + pos(0, -k, 0),
-                      hind_leg_right=rot(90) + pos(0, -k, 0), hind_leg_left=rot(90) + pos(0, -k, 0)),
-        "side": side,
-        "head_up": side | Pose(head=rot(0, 20, 16), ear_right=rot(-5), ear_left=rot(-5)),   # the head off the ground, a look round
+        "belly": lying,
+        "asleep": lying | Pose(head=pos(0, -1, 0), ear_right=rot(12), ear_left=rot(12)),     # the chin on the ground
         "sit": Pose(body=pitch(17) + pos(0, -3 * k, 0), head=rot(-10),                       # front up first, like a dog
                     hind_leg_right=rot(75) + pos(0, -k, 0), hind_leg_left=rot(75) + pos(0, -k, 0)),
     }
@@ -172,9 +176,11 @@ def make_poses(hip, pivot, k=1.0, side_x=4):
 def poses(mob):
     """The poses for this model, from its own measures."""
     hip, pivot = mob.part("hind_leg_left").pivot, mob.part("body").pivot
-    leg = max(b.to[1] - b.from_[1] for b in mob.part("hind_leg_left").children if isinstance(b, Box))
-    half = max(b.to[0] for b in mob.part("body").children if isinstance(b, Box))
-    return make_poses((hip[1], hip[2]), (pivot[1], pivot[2]), leg / 6, half - 1)
+    leg = next(b for b in mob.part("hind_leg_left").boxes())
+    torso = next(b for b in mob.part("body").children if isinstance(b, Box))
+    size = SOW if leg.size[1] == SOW["leg"][1] else PIGLET
+    return make_poses((hip[1], hip[2]), (pivot[1], pivot[2]), leg.size[1] / 6, torso.from_[1], leg.size[2],
+                      size["aside"] + 0.5, size["drop"])
 
 
 POSES = make_poses((6, 5), (10, 0))     # the sow's, for preview --pose
@@ -185,33 +191,32 @@ SEAM = {"rotation": 0.1, "position": 0.01}
 
 
 def walk(mob):
-    """Short-stepped lateral walk; the head nods after each front footfall, ears and tail late."""
+    """Short-stepped lateral walk; one nod, one ear beat and one swing of the tail a cycle."""
     anim = mob.animation("walk", 1.0, "loop")
     gait.walk(mob, anim, PIG_WALK, swing=18, body=gait.body_motion(roll=1.5, pitch=1.0, heave=0.3, surge=0.3))
-    curve(anim, "head", "rotation", x=wave(3, 0.5, -0.1), y=wave(2.5, 1.0, -0.05))
-    curve(anim, "tail", "rotation", z=wave(8, 1.0, -0.2))
+    curve(anim, "head", "rotation", x=wave(1.2, 1.0, -0.1), y=wave(2, 1.0, -0.05))
+    curve(anim, "tail", "rotation", y=wave(8, 1.0, -0.2))
     for ear, phase in zip(EARS, (-0.3, -0.35)):
-        curve(anim, ear, "rotation", x=wave(6, 0.5, phase))
+        curve(anim, ear, "rotation", x=wave(6, 1.0, phase))
 
 
 def trot(mob):
-    """The short bursts: diagonal pairs, the body bouncing, the ears flapping late with each step,
-    the tail a little up."""
+    """The short bursts: diagonal pairs, the body level, the ears flapping once a cycle, the tail a
+    little up."""
     anim = mob.animation("trot", 0.5, "loop")
-    gait.walk(mob, anim, PIG_TROT, swing=24, body=gait.body_motion(pitch=1.0, heave=0.5))
-    curve(anim, "head", "rotation", x=wave(3, 0.25, -0.1))
-    curve(anim, "tail", "rotation", x=-15 + wave(6, 0.25, -0.2))
+    gait.walk(mob, anim, PIG_TROT, swing=24, body=gait.body_motion(roll=1))
+    curve(anim, "tail", "rotation", x=-15 + wave(4, 0.5, -0.2))
     for ear, phase in zip(EARS, (-0.3, -0.38)):
-        curve(anim, ear, "rotation", x=wave(16, 0.25, phase), z=wave(6, 0.25, phase - 0.1))
+        curve(anim, ear, "rotation", x=wave(7, 0.5, phase))
 
 
 def run(mob):
     """Panic after a hit: a short gallop rocking from the hind feet to the front feet, ears back, the
-    tail straightened."""
+    tail up."""
     anim = mob.animation("run", 0.4, "loop")
-    gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(pitch=wave(2.5, 0.4, 0.1), heave=0.25))
+    gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(pitch=wave(2.5, 0.4, 0.1), heave=wave(0.3, 0.4, 0.3)))
     curve(anim, "head", "rotation", x=3 + wave(-4, 0.4, 0.05))
-    curve(anim, "tail", "rotation", x=-40 + wave(6, 0.4, -0.2))
+    curve(anim, "tail", "rotation", x=-35 + wave(6, 0.4, -0.2))
     for ear, phase in zip(EARS, (-0.2, -0.25)):
         curve(anim, ear, "rotation", x=25 + wave(8, 0.4, phase))
 
@@ -219,40 +224,39 @@ def run(mob):
 def breathe(mob):
     """Breathing while it stands (the Ambients table's medium row): the barrel widens 0 to 2.5 % and
     rises a third as much, one breath in 2 s."""
-    anim = mob.animation("breathe", 4.0, "loop")
+    anim = mob.animation("breathe", 2.0, "loop")
     own_scale(anim, "body", x=1.0125 + wave(0.0125, 2.0), y=1.004 + wave(0.004, 2.0))
 
 
 def sway(mob):
     """At ease: the head drifts a little to each side and nods (the medium row), out of step."""
     anim = mob.animation("sway", 6.0, "loop")
-    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 1.5, 0.3))
+    curve(anim, "head", "rotation", x=wave(1.5, 6.0, 0.1), y=wave(4, 6.0))
 
 
 def gestures(mob):
     """Short one-shots from rest to rest: an ear flicks back and out; the curled tail flicks to one
-    side and the other; the snout lifts and works the air in quick small nods."""
+    side; the snout lifts and sinks again."""
     for side, out in (("right", 1), ("left", -1)):
         anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
         curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 18), z=twitch(0.05, 8 * out))
-    anim = mob.animation("tail_swish", 0.8, "once")
-    curve(anim, "tail", "rotation", z=twitch(0.05, 25) + twitch(0.4, -30))
+    anim = mob.animation("tail_swish", 0.5, "once")
+    curve(anim, "tail", "rotation", y=twitch(0.05, 28, 0.4))
     anim = mob.animation("sniff", 1.0, "once")
     lift = Curve(lambda t: 8 * np.sin(np.pi * np.clip(t, 0, 1)) ** 2)    # up 8 degrees and down again
-    curve(anim, "head", "rotation", x=lift + between(wave(2, 0.25), 0.2, 0.8, fade=0.1))
+    curve(anim, "head", "rotation", x=lift)
 
 
 def graze(mob):
-    """Rooting: snout down into the soil (the way in, 0.5 s), two shoves forward and up, one to each
-    side (the loop section, 0.7 to 1.9 s), up again (the way out)."""
+    """Rooting: snout down into the soil (the way in, 0.5 s), one shove forward and up (the loop
+    section, 0.7 to 1.9 s), up again (the way out)."""
     anim = mob.animation("graze", 2.5, "once")
     P = poses(mob)
-    ROOT_DOWN, ROOT_PUSH_R, ROOT_PUSH_L = P["root_down"], P["root_push_r"], P["root_push_l"]
+    ROOT_DOWN, ROOT_PUSH = P["root_down"], P["root_push"]
     t = Timeline(anim, planted=LEGS, tolerance=SEAM)
     late = {"ear_right": 0.1, "ear_left": 0.1}
     t.at(0, REST).at(0.5, ROOT_DOWN, lag=late).hold(until=0.7, lag={})
-    for start, push in ((0.7, ROOT_PUSH_R), (1.3, ROOT_PUSH_L)):
-        t.at(start + 0.25, push, ease="in_out").at(start + 0.6, ROOT_DOWN, ease="in_out")
+    t.at(1.2, ROOT_PUSH).at(1.9, ROOT_DOWN)
     t.at(2.3, REST, lag=late)
     t.hold(until=2.5, lag={})
     t.write()
@@ -322,22 +326,18 @@ def shake(start, length, strength=1.0):
 
 
 def sleep(mob):
-    """The way in: down on its knees, the rump after it, then it flops onto its right side, the head
-    last. Asleep (the loop section, 2.8 to 8.8 s): two slow breaths, an ear flick, a tail flick. The
-    way out: the head comes up and looks round, onto the belly, sits up on the front legs and heaves
-    the rump up after them (the hurry stretch, 10.4 to 13.5 s), then shakes itself."""
-    anim = mob.animation("sleep", 15.3, "once")
+    """The way in: down on its knees, the rump after it onto the belly, the chin on the ground last. Asleep
+    (the loop section, 2.8 to 6.8 s): one slow breath. The way out: the head comes up, it sits up on the
+    front legs and heaves the rump up after them (the hurry stretch, 8.4 to 11.5 s), then shakes itself."""
+    anim = mob.animation("sleep", 13.3, "once")
     P = poses(mob)
-    KNEEL, BELLY, SIDE, HEAD_UP, SIT = P["kneel"], P["belly"], P["side"], P["head_up"], P["sit"]
-    up = 8.8
-    on_ground(mob, anim, [(0, REST, "linear", {}), (0.9, KNEEL, "in_out", LATE), (1.6, BELLY, "in_out", LATE),
-                          (2.3, SIDE, "in", LATE | {"head": 0.12}),
-                          (up, SIDE, "linear", {}), (up + 0.9, HEAD_UP, "in_out", {}), (up + 1.6, HEAD_UP, "linear", {}),
-                          (up + 2.4, BELLY, "in_out", LATE), (up + 2.8, BELLY, "linear", {}),
+    KNEEL, BELLY, ASLEEP, SIT = P["kneel"], P["belly"], P["asleep"], P["sit"]
+    up = 6.8
+    on_ground(mob, anim, [(0, REST, "linear", {}), (0.9, KNEEL, "in_out", LATE), (1.7, BELLY, "in_out", LATE),
+                          (2.5, ASLEEP, "in_out", {}),
+                          (up, ASLEEP, "linear", {}), (up + 0.9, BELLY, "in_out", {}), (up + 2.8, BELLY, "linear", {}),
                           (up + 3.5, SIT, "in_out", LATE), (up + 3.9, SIT, "linear", {}), (up + 4.5, REST, "in_out", LATE),
                           (up + 6.5, REST, "linear", {})],
               {"front_leg_right": [(0, 0.45), (up + 2.75, up + 6.5)], "front_leg_left": [(0, 0.6), (up + 2.9, up + 6.5)],
                "hind_leg_right": [(0, 1.5), (up + 3.85, up + 6.5)], "hind_leg_left": [(0, 1.6), (up + 4.0, up + 6.5)]},
-              [("body", "scale", {"x": between(wave(0.02, 3), 2.5, 9.1)}),
-               ("ear_left", "rotation", {"x": twitch(4.7, 20)}),
-               ("tail", "rotation", {"z": twitch(6.2, 15)})] + shake(up + 5.0, 1.3))
+              [("body", "scale", {"x": between(wave(0.02, 4), 2.6, 7.0)})] + shake(up + 5.0, 1.3))

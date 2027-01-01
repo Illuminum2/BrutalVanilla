@@ -83,7 +83,7 @@ class WaterlineTests(unittest.TestCase):
 
     def test_what_is_foremost_strikes(self):
         # Tusks, not the head behind them.
-        self.assertAlmostEqual(body_heights.strike("african_bush_elephant"), 3.55, delta=0.02)
+        self.assertAlmostEqual(body_heights.strike("african_bush_elephant"), 3.75, delta=0.02)
 
     def test_a_strike_goes_on_with_its_travel(self):
         # 3.20 blocks to the snout, and 1.5 forward.
@@ -98,8 +98,8 @@ class WaterlineTests(unittest.TestCase):
     def test_a_mouth_is_where_the_clip_holds_it(self):
         # Over its loop: the elephant's trunk swings up, the giraffe's head stays in the crown, the rabbit's at the ground.
         low, high = body_heights.eating("african_bush_elephant", ["browse"])["browse"]
-        self.assertAlmostEqual(high.height, 3.28, delta=0.05)
-        self.assertAlmostEqual(high.ahead, 3.85, delta=0.05)
+        self.assertAlmostEqual(high.height, 3.32, delta=0.05)
+        self.assertAlmostEqual(high.ahead, 4.03, delta=0.05)
         self.assertLess(low.height, 0.5)
         low, _ = body_heights.eating("reticulated_giraffe", ["browse"])["browse"]
         self.assertGreater(low.height, 4)
@@ -122,11 +122,12 @@ class WaterlineTests(unittest.TestCase):
 
 
 class MouthTests(unittest.TestCase):
-    def test_a_bill_swept_over_the_bed_hangs_below_the_feet(self):
-        self.assertAlmostEqual(body_heights.grub("platypus") * 16, 2.2, delta=0.1)
+    def test_a_bill_swept_over_the_bed_reaches_below_the_feet(self):
+        # SwimDriver sets the depth of the body by the tip of the bill.
+        self.assertAlmostEqual(body_heights.grub("platypus") * 16, 1.3, delta=0.1)
 
     def test_the_tusks_of_a_walrus_touch_the_bed_by_its_belly(self):
-        self.assertAlmostEqual(body_heights.grub("walrus") * 16, 1.0, delta=0.1)
+        self.assertAlmostEqual(body_heights.grub("walrus") * 16, 0.4, delta=0.1)
 
     def test_one_that_snaps_or_waits_in_open_water_has_none(self):
         for mob in ("orca", "great_white_shark", "northern_pike", "crocodile"):

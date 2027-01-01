@@ -2,28 +2,30 @@
 
 Size: card 1.6 x 2.4 x 0.9 blocks -> 38 high, 26 long from the beak's tip to the tail's
 end. A real male stands 2.1 to 2.8 m to the head, the back about 1.4 m, the body about
-1 m long without neck and tail: the model's back at 24 texels (1.5 blocks), the torso 16
-long (1.0), 12 wide (0.75, the folded wings outside it make 14 = 0.9).
+1 m long without neck and tail: the model's back at 24 texels (1.5 blocks), the torso 15
+long (0.9), 12 wide (0.75, the folded wings outside it make 14 = 0.9).
 
 Closest mobs: the grey heron (18 boxes, a long-legged, long-necked bird; legs 1 wide, the
 neck two boxes leaning against each other, head and bill) and the golden eagle (20 boxes).
-The ostrich keeps the heron's way of building with fewer boxes: 14.
+The ostrich keeps the heron's way of building with fewer boxes: 16.
 
 Part list (texels, w x h x l):
-  body                torso 12x10x16, the hips inside it
-    neck              neck_lower 4x9x4, leaning NECK_LEAN forward from the shoulders
-      neck_upper      neck_upper 2x9x2, upright
+  body                torso 12x10x15, the hips inside
+    neck              neck_base 4x5x4, the feathered root out of the breast, neck_lower 2x7x3,
+                      leaning NECK_LEAN forward
+      neck_upper      neck_upper 2x9x2, leaning half as much: one slim tapering neck
         head          skull 4x3x4, beak 2x1x3
     wing_right/left   1x8x12 on the flanks, hanging a texel below the belly (the white plumes)
-    tail              8x5x3, the plume tuft drooping TAIL_DROOP degrees
+    tail              6x2x6, the plume tuft hanging TAIL_DROOP degrees from the rump
   leg_right/left      thigh 4x10x4: the bare drumstick from the hip to the ankle
-    foot_right/left   shank 2x8x2 from the ankle down, toes 2x1x4 (the two toes painted)
-  14 boxes.
+    foot_right/left   shank 2x8x2 from the ankle down, toes 2x1x5, one foot box as on
+                      every bird
+  15 boxes.
 
-Proportion sheet (of the torso's length 16):
+Proportion sheet (of the body's length 16 with the neck's root):
   legs: ankle at 8, belly at 14, hip at 17 -> hip height 1.06 (heron 0.88, a much
         longer-legged look, as the real bird: legs about 1.2 m under a 1 m body)
-  neck: 15 high from the shoulders (21) to the head (36) -> 0.94
+  neck: 14 high from the chest (21) to the head (35) -> 0.88
   head: 4 long + beak 3 = 0.44; 4 wide on a 12-wide body: small, the real bird's look
   thigh 4x4 against the shank 2x2: the thick bare drumstick over the thin shank
 
@@ -45,29 +47,29 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-NECK_LEAN = 14   # degrees the lower neck leans forward at rest
-TAIL_DROOP = 20  # degrees the tail tuft hangs down at rest
+NECK_LEAN = 10   # degrees the lower neck leans forward at rest, the upper half as much, the head level
+TAIL_DROOP = 45  # degrees the tail tuft hangs down at rest
 
 # The body per form: each box as (size, corner), each pivot. The female is the male's body in her
 # own plumage (a difference in size alone is not a form: the game scales). The young is a chick of
-# a few weeks to months, the back 11 high against 24 (0.46): a round body 8x6x10, a short neck of
+# a few weeks to months, the back 11 high against 24 (0.46): a body 8x6x10, a short neck of
 # two 2x4x2 boxes, the adult's 4x3x4 head on it (a large head), short thick legs (hip 7 of 18 high).
 MALE = dict(
-    body=(0, 17, 0), torso=((12, 10, 16), (-6, 14, -8)),
-    neck=(0, 22, -7), neck_lower=((4, 9, 4), (-2, 20, -9)),
+    body=(0, 17, 0), torso=((12, 10, 15), (-6, 14, -7)),
+    neck=(0, 21, -7), neck_base=((4, 5, 4), (-2, 20, -9)), neck_lower=((2, 7, 3), (-1, 22, -8)),
     neck_upper=(0, 28, -7), neck_upper_box=((2, 9, 2), (-1, 27, -8)),
     head=(0, 35, -7), skull=((4, 3, 4), (-2, 35, -9)), beak=((2, 1, 3), (-1, 35, -12)),
-    tail=(0, 22, 8), tail_box=((8, 5, 3), (-4, 18, 7)),
+    tail=(0, 22, 8), tail_box=((6, 2, 6), (-3, 21, 7)),
     wing=(6, 21, -5), wing_box=((1, 8, 12), (6, 13, -5)),
     hip=(2, 17, 0), thigh=((4, 10, 4), (1, 7, -2)),
-    ankle=(3, 8, 0), shank=((2, 8, 2), (2, 0, -1)), toes=((2, 1, 4), (2, 0, -4)),
+    ankle=(3, 8, 0), shank=((2, 8, 2), (2, 0, -1)), toes=((2, 1, 5), (2, 0, -4)),
 )
 CHICK = dict(
     body=(0, 7, 0), torso=((8, 6, 10), (-4, 5, -5)),
     neck=(0, 10, -4), neck_lower=((2, 4, 2), (-1, 9, -5)),
     neck_upper=(0, 12, -4), neck_upper_box=((2, 4, 2), (-1, 12, -5)),
     head=(0, 15, -4), skull=((4, 3, 4), (-2, 15, -6)), beak=((2, 1, 2), (-1, 15, -8)),
-    tail=(0, 10, 5), tail_box=((4, 3, 2), (-2, 8, 4)),
+    tail=(0, 10, 5), tail_box=((4, 2, 3), (-2, 9, 4)),
     wing=(4, 10, -3), wing_box=((1, 4, 6), (4, 6, -3)),
     hip=(2, 7, 0), thigh=((2, 5, 2), (1, 2, -1)),
     ankle=(2, 3, 0), shank=((2, 3, 2), (1, 0, -1)), toes=((2, 1, 3), (1, 0, -3)),
@@ -110,10 +112,12 @@ def build(form=None):
     box(body, "torso", g["torso"])
 
     neck = body.add(Part("neck", pivot=g["neck"], rotation=(-NECK_LEAN, 0, 0)))
+    if "neck_base" in g:
+        box(neck, "neck_base", g["neck_base"])
     box(neck, "neck_lower", g["neck_lower"])
-    upper = neck.add(Part("neck_upper", pivot=g["neck_upper"], rotation=(NECK_LEAN, 0, 0)))
+    upper = neck.add(Part("neck_upper", pivot=g["neck_upper"], rotation=(NECK_LEAN / 2, 0, 0)))
     box(upper, "neck_upper", g["neck_upper_box"])
-    head = upper.add(Part("head", pivot=g["head"]))
+    head = upper.add(Part("head", pivot=g["head"], rotation=(NECK_LEAN / 2, 0, 0)))
     box(head, "skull", g["skull"])
     box(head, "beak", g["beak"])
 
@@ -164,39 +168,39 @@ def fold_ankles(anim, table, period, degrees):
 
 
 def walk(mob):
-    """A two-beat walk, the body rocking a little over the planted foot, the neck nodding
-    forward at each step, the tail and the wings following late and small."""
+    """A two-beat walk, the body rocking a little over the planted foot, the neck swaying
+    once a stride, the tail and the wings following late and small."""
     anim = mob.animation("walk", 1.2, "loop")
     result = gait.walk(mob, anim, WALK_GAIT, swing=WALK_SWING, lift=1,
                        body=gait.body_motion(roll=1.5, heave=0.2, surge=0.2, sway=0.15))
     fold_ankles(anim, WALK_GAIT, 1.2, WALK_FOLD)
-    curve(anim, "neck", "rotation", x=wave(-3, 0.6, -0.05))
-    curve(anim, "head", "rotation", x=wave(3, 0.6, -0.05))       # the beak stays level
-    curve(anim, "tail", "rotation", x=wave(2, 0.6, -0.15), y=wave(2, 1.2, -0.2))
+    curve(anim, "neck", "rotation", x=wave(-2, 1.2, -0.05))
+    curve(anim, "head", "rotation", x=wave(2, 1.2, -0.05))       # the beak stays level
+    curve(anim, "tail", "rotation", y=wave(2, 1.2, -0.2))
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "rotation", z=wave(1.5 * sign, 1.2, -0.15))
     return result
 
 
 RUN = 0.45   # seconds a cycle: two long strides, about 2.2 a second as in the real bird
-RUNNING = Pose(neck=rot(-38), neck_upper=rot(18), head=rot(18), tail=rot(-12),
+RUNNING = Pose(neck=rot(-34), neck_upper=rot(13), head=rot(21), tail=rot(-12),
                wing_right=rot(0, 0, 28), wing_left=rot(0, 0, -28))
 
 
 def run(mob):
     """A run with a flight phase: long strides, the shanks folding high behind; the neck
-    forward and low, the head level; the wings half open for balance; the body bounces once a step."""
+    forward and low, the head steady; the wings half open for balance; the body glides
+    over the legs, rolling a little once a stride (carried by the legs it shook at this speed)."""
     anim = mob.animation("run", RUN, "loop")
-    size = mob.part("leg_right").pivot[1] / MALE["hip"][1]   # the chick's shorter legs bounce less
-    result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=max(2, 3 * size),
-                       body=gait.body_motion(heave=0.4 * size, roll=1))
+    size = mob.part("leg_right").pivot[1] / MALE["hip"][1]
+    result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=max(2, 3 * size), bob=None)
+    curve(anim, "body", "rotation", z=wave(1, RUN, -0.15))
     fold_ankles(anim, RUN_GAIT, RUN, RUN_FOLD * size)   # the chick's long toes would dip in a deep fold
     t = Timeline(anim)
     t.at(0, RUNNING).hold(until=RUN)
-    t.add("neck", "rotation", x=wave(-3, RUN / 2, -0.1))
-    t.add("wing_right", "rotation", z=wave(5, RUN / 2, -0.15))
-    t.add("wing_left", "rotation", z=wave(-5, RUN / 2, -0.15))
-    t.add("tail", "rotation", x=wave(4, RUN / 2, -0.2))
+    t.add("wing_right", "rotation", z=wave(3, RUN, -0.15))
+    t.add("wing_left", "rotation", z=wave(3, RUN, -0.15))   # both lean with the roll
+    t.add("tail", "rotation", y=wave(3, RUN, -0.2))
     t.write()
     return result
 
@@ -205,11 +209,10 @@ def run(mob):
 # it lifts the beak; on a leg (hanging below its hip) it swings the foot forward. +z on the
 # right wing swings its lower edge out. The body turns about the hips (its pivot).
 # Per form where the body differs: how far the body and neck bend to bring the beak a texel over the
-# ground, and how far the body sinks and the legs fold to sit on them.
-REACH = {"male": dict(body=-35, neck=-105, upper=0, head=50, drop=10, thigh=-58, shank=140,
-                      sleep=(-114, -2, 32)),
-         "chick": dict(body=-25, neck=-95, upper=-10, head=50, drop=3, thigh=-55, shank=135,
-                       sleep=(-110, -2, 34))}
+# ground; how far the body sinks until the belly lies on the ground, the folded legs' slide forward and
+# the wings' lift (they hang below the male's belly); the neck, its upper half and the head asleep.
+REACH = {"male": dict(body=-30, neck=-85, upper=-45, head=85, drop=14, forward=-3, lift=1, sleep=(-14, 24, -18)),
+         "chick": dict(body=-25, neck=-99, upper=-1, head=45, drop=5, forward=-1, lift=0, sleep=(-8, 14, -12))}
 
 
 def poses(g):
@@ -218,21 +221,27 @@ def poses(g):
     hips = (0, g["body"][1], 0)
     spread = Pose(wing_right=rot(-10, 0, 75))
     flap = Pose(wing_right=rot(0, 0, 85))
-    fold = Pose(leg_right=rot(r["thigh"]) + pos(0, -r["drop"], 0), foot_right=rot(r["shank"]))
-    sitting = Pose(body=pos(0, -r["drop"], 0)) | fold | fold.mirrored()
+    # The legs fold back under the hips, the shank along the thigh: at 90 degrees the whole leg lies in the
+    # body. While they still carry it, the hips sink by what the fold takes from the leg's length.
+    hip = g["hip"][1]
+    def seated(fold, sink, slide=0.0, lift=0.0):
+        leg = Pose(leg_right=rot(-fold) + pos(0, -sink, slide), foot_right=rot(2 * fold), wing_right=pos(0, lift, 0))
+        return Pose(body=pos(0, -sink, 0)) | leg | leg.mirrored()
+    carried = lambda fold: seated(fold, hip * (1 - np.cos(np.radians(fold))) - 0.5 * fold / 60, r["forward"] * fold / 90)
+    sitting = seated(90, r["drop"], r["forward"], r["lift"])
     neck, upper, head = r["sleep"]
     return {
         "peck": Pose(body=rot(r["body"], about=hips), neck=rot(r["neck"]), neck_upper=rot(r["upper"]),
                      head=rot(r["head"]), tail=rot(-10)),
-        "look_up": Pose(body=rot(-14, about=hips), neck=rot(-22), neck_upper=rot(-6), head=rot(16)),
-        "kick_raised": Pose(body=rot(8, about=hips), leg_right=rot(70), foot_right=rot(-70), neck=rot(6), head=rot(-6)),
+        "kick_raised": Pose(body=rot(8, about=hips), leg_right=rot(70), foot_right=rot(-70), neck=rot(4), head=rot(-12)),
         "kick": Pose(body=rot(4, about=hips), leg_right=rot(40), foot_right=rot(-5), neck=rot(-8), head=rot(4)),
-        "threat": (Pose(body=scale(1.04, 1.03, 1.0), neck=rot(-30), neck_upper=rot(-10), head=rot(34), tail=rot(-35))
+        "threat": (Pose(body=scale(1.04, 1.03, 1.0), neck=rot(-38), neck_upper=rot(5), head=rot(30), tail=rot(-35))
                    | spread | spread.mirrored()),
-        "falling": flap | flap.mirrored() | Pose(neck=rot(10), head=rot(-6), leg_right=rot(8), leg_left=rot(8),
+        "falling": flap | flap.mirrored() | Pose(neck=rot(2), head=rot(-4), leg_right=rot(8), leg_left=rot(8),
                                                  foot_right=rot(-10), foot_left=rot(-10)),
+        "knees": carried(35), "kneeling": carried(60),
         "sitting": sitting,
-        "sleeping": sitting | Pose(neck=rot(neck), neck_upper=rot(upper), head=rot(head), tail=rot(-5)),
+        "sleeping": sitting | Pose(neck=rot(neck), neck_upper=rot(upper), head=rot(head)),
     }
 
 
@@ -245,7 +254,7 @@ BREATH = 3.0   # seconds a breath: a large animal
 def breathe(mob):
     """The torso widens and narrows, 0 to 2 % (0.24 texel on the 12-wide torso), one breath in 3 s.
     The folded wings ride out on the flanks with it; the neck and the tail keep their size."""
-    anim = mob.animation("breathe", 2 * BREATH, "loop")
+    anim = mob.animation("breathe", BREATH, "loop")
     width = 1.01 + wave(0.01, BREATH)
     curve(anim, "body", "scale", x=width)
     for part in ("neck", "tail"):        # on the centre line: only their width is given back
@@ -253,26 +262,20 @@ def breathe(mob):
 
 
 FIT = {"rotation": 0.1, "position": 0.01, "scale": 0.001}   # loop sections' ends meet within 0.2 deg
-PECK_EVERY = 0.45   # seconds a peck
+PECK = 0.6   # seconds a peck
 
 
 def graze(mob):
     """The body tips forward about the hips and the neck bends down until the beak is a texel
-    over the ground; four quick pecks, the head up to look round, down again, four more pecks
-    (the loop); up again. The feet stay where they are."""
-    anim = mob.animation("graze", 6.8, "once")
+    over the ground; one peck and a pause (the loop); up again. The feet stay where they are."""
+    anim = mob.animation("graze", 3.6, "once")
     t = Timeline(anim, tolerance=FIT)
     late = {"tail": 0.12, "head": 0.08}
     t.at(0, REST).at(0.9, P["peck"], lag=late)
-    t.hold(until=1.1)
-    t.hold(until=2.9)
-    t.at(3.4, P["look_up"], lag={"head": -0.05})
-    t.hold(until=3.9)
-    t.at(4.5, P["peck"], lag={"head": 0.06})
-    t.hold(until=5.9)
-    t.at(6.6, REST, lag={"tail": 0.1})
-    pecks = lambda start, end: between(wave(-5, PECK_EVERY, -start / PECK_EVERY), start, end, fade=0.1)
-    t.add("neck_upper", "rotation", x=lambda u: pecks(1.1, 2.9)(u) + pecks(4.55, 5.9)(u))
+    t.hold(until=2.4)
+    t.at(3.4, REST, lag={"tail": 0.1})
+    t.hold(until=3.6, lag={})
+    t.add("neck_upper", "rotation", x=twitch(1.35, 10, PECK))   # the head draws back and dips again
     return t.write()
 
 
@@ -288,13 +291,13 @@ def attack(mob):
     return t.write()
 
 
-SWAY = 1.2   # seconds a sway of the neck in the threat
+SWAY = 2.4   # seconds a sway of the neck in the threat
 
 
 def warn(mob):
     """The threat: the wings spread and lift, the plumage puffs up, the tail rises, the neck comes
-    low and forward; the neck sways from side to side with the head held at the threat, the
-    raised wings shiver, a hiss (a jerk of the head) each round (the loop); back."""
+    low and forward; the neck sways once to either side with the head held at the threat, with one
+    hiss (a jerk of the head; the loop); back."""
     anim = mob.animation("warn", 3.9, "once")
     t = Timeline(anim, tolerance=FIT)
     t.at(0, REST).at(0.5, P["threat"], ease="out", lag={"tail": 0.1, "wing_right": 0.05, "wing_left": 0.05})
@@ -302,52 +305,52 @@ def warn(mob):
     t.at(3.8, REST, lag={"tail": 0.1})
     side = lambda a, phase=0.0: between(wave(a, SWAY, -0.7 / SWAY + phase), 0.7, 3.1, fade=0.3)
     t.add("neck", "rotation", y=side(9))
-    t.add("head", "rotation", y=side(-7, -0.05), x=lambda u: twitch(1.3, -8, 0.3)(u) + twitch(2.5, -8, 0.3)(u))
-    t.add("wing_right", "rotation", z=between(wave(3, 0.2, -0.7 / 0.2), 0.7, 3.1))
-    t.add("wing_left", "rotation", z=between(wave(-3, 0.2, -0.7 / 0.2), 0.7, 3.1))
+    t.add("head", "rotation", y=side(-7, -0.05), x=twitch(1.3, -8, 0.4))
     return t.write()
 
 
-FLAP = 0.3   # seconds a wingbeat: fast and wild
+FLAP = 0.4   # seconds a wingbeat: fast and wild
 
 
 def fly(mob):
-    """It cannot fly: falling, the spread wings flap fast and wide, the legs dangle and kick."""
-    anim = mob.animation("fly", 2 * FLAP, "loop")
+    """It cannot fly: falling, the spread wings flap fast and wide (one beat), the legs dangle and kick."""
+    anim = mob.animation("fly", FLAP, "loop")
     t = Timeline(anim, tolerance=FIT)
-    t.at(0, P["falling"]).hold(until=2 * FLAP)
+    t.at(0, P["falling"]).hold(until=FLAP)
     t.add("wing_right", "rotation", z=wave(25, FLAP))
     t.add("wing_left", "rotation", z=wave(-25, FLAP))
-    t.add("leg_right", "rotation", x=wave(6, 2 * FLAP))
-    t.add("leg_left", "rotation", x=wave(-6, 2 * FLAP))
+    t.add("leg_right", "rotation", x=wave(4, FLAP))
+    t.add("leg_left", "rotation", x=wave(-4, FLAP))
     t.add("neck", "rotation", x=wave(3, FLAP, 0.25))
     t.add("tail", "rotation", x=wave(5, FLAP, 0.15))
     return t.write()
 
 
-ASLEEP = 4.6    # the loop section: two breaths of 3 s, the neck flat on the ground
-WAKE = ASLEEP + 6.0
+ASLEEP = 3.2    # the loop section: one breath, the neck upright
+WAKE = ASLEEP + BREATH
 
 
 def sleep(mob):
-    """It folds its legs and sits down on them, the neck upright; then the neck sinks forward until
-    it lies flat along the ground, and it sleeps, breathing slowly (the loop). The neck comes up
-    and it looks round, it stands up (the hurry stretch), and shakes its plumage."""
+    """It folds its legs and sits down on them; the neck stays upright, drawn into its S, the head a little
+    down and the eyes shut, and it sleeps, breathing slowly (the loop): the common sleep of an ostrich,
+    which lies stretched out only for minutes. It lifts the head, stands up (the hurry stretch), and
+    shakes its plumage."""
     anim = mob.animation("sleep", WAKE + 4.4, "once")
     t = Timeline(anim, ground=True, tolerance=FIT)
-    t.at(0, REST).at(1.8, P["sitting"], lag={"neck": 0.15, "tail": 0.2})
-    t.hold(until=2.6)
-    t.at(4.2, P["sleeping"], lag={"head": 0.2, "neck_upper": 0.1})
+    t.at(0, REST).at(0.8, P["knees"], ease="in", lag={}).at(1.3, P["kneeling"], ease="linear", lag={}).at(1.9, P["sitting"], ease="out", lag={})
+    t.hold(until=2.0)
+    t.at(3.0, P["sleeping"], lag={"head": 0.15, "neck_upper": 0.08})
     t.hold(until=WAKE)
     t.at(WAKE + 1.0, P["sitting"], lag={"head": 0.1})
     t.hold(until=WAKE + 1.8)
-    t.at(WAKE + 3.2, REST, lag={"neck": 0.1, "tail": 0.15})         # the hurry stretch: it stands up
+    t.at(WAKE + 2.3, P["kneeling"], ease="in", lag={}).at(WAKE + 2.7, P["knees"], ease="linear", lag={})
+    t.at(WAKE + 3.2, REST, ease="out", lag={})         # the hurry stretch: it stands up
     t.hold(until=WAKE + 4.4, lag={})
     breath = lambda a: between(wave(a, 3.0, -ASLEEP / 3.0), ASLEEP, WAKE, fade=0.3)
     t.add("body", "rotation", x=breath(0.6))
     t.add("neck", "rotation", x=breath(-0.4))
-    t.add("head", "rotation", y=between(wave(18, 1.2, -(WAKE + 1.0) / 1.2), WAKE + 1.0, WAKE + 1.9, fade=0.2))
-    shake = lambda a, lag, axis_period=0.2: between(wave(a, axis_period, -(WAKE + 3.3 + lag) / axis_period),
+    t.add("head", "rotation", y=between(wave(14, 1.6, -(WAKE + 0.8) / 1.6), WAKE + 0.8, WAKE + 2.4, fade=0.2))
+    shake = lambda a, lag, axis_period=0.4: between(wave(a, axis_period, -(WAKE + 3.3 + lag) / axis_period),
                                                     WAKE + 3.3 + lag, WAKE + 4.3, fade=0.35)
     t.add("head", "rotation", z=shake(10, 0.0))
     t.add("neck", "rotation", z=shake(4, 0.04))

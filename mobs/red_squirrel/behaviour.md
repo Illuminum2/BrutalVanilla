@@ -67,9 +67,9 @@ What the idea leaves open, or the real animal does differently:
   feet land together, ahead of where the front feet were. Running: a
   full bound with a flight phase. Speeds are general knowledge, not
   measured: hopping about 1 m/s, the dash up to about 5 m/s. The game
-  sets its own speeds. The dash: each foot down 25 % of the cycle, a
-  bound of 0.87 blocks in 0.2 s, 5 bounds a second at the plan's 4.3
-  blocks/s (#253).
+  sets its own speeds. The dash: each foot down 20 % of the cycle, a
+  bound of 1.41 blocks, 3 bounds a second at the plan's 4.3
+  blocks/s (#253), the head level against the body's rocking.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
@@ -82,3 +82,57 @@ The duty factors are a guess for slow hops (below 0.5: a hop has a
 moment with few feet down). With the step: the back arches as the hind
 feet come forward and stretches as the front feet reach, the head stays
 nearly level, the tail rolls through the hop half a beat late.
+
+## Playing the plan
+
+The `climber` archetype supplies the feed, climb and rest templates. The
+generated plan runs in the ground routine, including its tree movement,
+needs, threat response and juvenile follow rule. `BV_MOVEMENT=trial` selects
+the shared movement trial at launch. Leave it unset for the comparison.
+Both runs use the same clips, thresholds and diet.
+
+| Action | What to look for | Interruption, recovery and failure checks |
+|---|---|---|
+| Idle and wander | On quiet ground the squirrel pauses between half-bounds at 0.5 blocks/s, wandering within 24 blocks of home. | A closer need or a threat can take over. When it passes, look for a fresh choice. Running into a wall, repeatedly starting the same blocked walk and stepping into an unseen drop all fail. |
+| Feed | Above 0.3 hunger it seeks seeds on the ground or in a tree. The feet stop and it sits up for `eat_held`. The hold lasts 80–400 ticks. | Take away the food before the last bite. It must leave the pose hungry and be able to try again. A complete meal clears hunger once. The repeated sound marks give no extra meals. |
+| Feed nuts | Fruit, including nuts, uses the same pose and hunger threshold, only in autumn. Seeds come first if both are eligible at the same place. | Show fruit alone in summer, then in autumn. Check the source and hunger change. The same pose on seeds proves nothing about fruit. |
+| Cache | In autumn, when hunger is below 0.3, a cache can come due about every two minutes. On the ground it plays one 56-tick scrape and pat, then moves on. | A nearby threat interrupts the dig. Check that the animal can move again. No nutrition, block edit, placed item or persistent food store comes from this gesture. |
+| Alert | A visible threat within 24 blocks or an alarm can make it sit up and watch. It steps down after losing the threat for 200 ticks or answers danger within 12. | Try a sheep, two different hidden paths after the same sighting and a fresh sighting. It must be possible to surprise it. A moving, unseen target must not steer the animal. |
+| Flee | Within 12 blocks on the ground it bounds at up to 4.3 blocks/s towards a safer trunk, or flees across ground. Its stay at the foot is 20–40 ticks. | Block the first path, add a second threat, then remove both. Check actual distance, a new escape or a safe stop and eventual calm. It has no attack. |
+| Climb and descend | After flight, near a trunk within two blocks under close threat, or when calm and above 0.5 tiredness, it can climb at 3.5 blocks/s. It can hide round the trunk, continue up, then climb down hungry. | Remove bark, block the turn or reload on the trunk. Paws must meet a real face. When no hold remains it must fall and recover from where it lands. No frozen grip. |
+| Scamper | With nothing pressing, it explores up to 12 blocks around its crown, including occasional trips under a branch. | Disturb it on a branch. Check that every grip has support and the animal can regain the top. A grounded gait across the top is expected. |
+| Gap in a crown | In the trial, an adult or kit can cross one empty block between two level, dry log tops. The centres are two blocks apart. The trial targets a rise of 0.6 blocks in eight ticks. | Interrupt before launch and again in flight. A lost landing, blocked arc or visible occupant on the destination must veto takeoff. Try moving a collared wolf onto the landing. The escape must not jump at the wolf. The possible flight without its landing must stay in ticking terrain. In flight, watch the real fall or catch, then recovery. No snap to a missing log, invented support or broken hedge. |
+| Sleep and wake | Above 0.6 tiredness at night it prefers a reachable tree. Without one it can curl up on the ground. A normal hold lasts 1,200–6,000 ticks. At dawn it stretches and resumes its day. | Hit a sleeping squirrel or remove its support. Watch the exit and check the remaining tiredness. A passer-by alone has no explicit wake threshold. |
+| Follow parent | A kit separated by over six blocks walks towards a visible adult and closes to about three. Its size is about 79% of an adult's. The nine-month childhood is 48 live days on the lab calendar. | Remove the adult and restore it. Check an actual reunion, continued feeding and a fresh decision after growing up. Following along a parent's crown route is still deferred. |
+
+The ear and tail gestures run on their own schedules. Breathing and coats
+are presentation. The named sounds are placeholders. The plan keeps five
+wishes visible. `find_cache` needs a stored place and winter retrieval,
+`drey` a nest, `alarm_tail_flick` a gesture tied to a signal and
+`held_food` a visible item in the paws. The wish named `head_first_down`
+describes crown jumps. The short trial crossing covers only level log
+tops. A last-moment loss still permits real fall damage. There is no
+separate launch, reach or miss clip. Check bark contact
+and the turn in a side view before judging the pose.
+
+### Replays
+
+From the repository root, run the three
+[review scenes](../../game/lab/src/gametest/resources/brutalvanilla/lab/test/red-squirrel-scenes.json)
+with the lab. They set needs and time to show the action. The
+[registration tests](../../game/lab/src/gametest/java/brutalvanilla/lab/test/RedSquirrelGameTest.java)
+also check the meal, soil, kit, a lost branch during flight and a wolf
+taking the landing before launch. Run the existing climb, escape and
+reload cases with them. Repeat both commands with `BV_MOVEMENT=trial` in
+the environment.
+
+```sh
+python3 tools/lab.py run game/lab/src/gametest/resources/brutalvanilla/lab/test/red-squirrel-scenes.json --verbose
+(cd game && ./gradlew :lab:runGameTest -PgtFilter='*squirrel*')
+```
+
+For a daily replay, leave the drives and clock alone for 24,000 ticks.
+Include a trunk, a branch, grass and both food sources. Count hunger
+resets, completed burials, rest, waking and movement after each interruption.
+Record the starting season, heading, seed and form. A clip appearing once
+cannot establish that the animal ate, slept through a hold or landed.

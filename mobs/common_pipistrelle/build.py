@@ -2,7 +2,7 @@
 
 Size: card 0.3 x 0.3 x 0.3 blocks -> about 5 texels each way. The real bat is 4 cm head and body,
 far below one texel; like vanilla's bat (a rework, idea.md) it is made at the card's size: 6 long
-(head 2 + torso 4), 4 wide, 4 high without the ears. Spread wings span 2 x 6 + 4 = 16 texels,
+(head 2 + torso 4), 4 wide, 5 high without the ears. Spread wings span 2 x 6 + 4 = 16 texels,
 1.0 block (idea: about 0.9).
 
 The body is built level, as in flight and in the crawl. At rest the bat is on the ground: the wings
@@ -11,9 +11,9 @@ hands fold back up against them. Hanging is a pose of the animations (behaviour.
 
 Part list (texels, w x h x l):
   body               torso 4x3x4, its bottom 1 above the ground
-    head             skull 4x3x2 in front of the torso, top flush (the muzzle is painted)
+    head             skull 4x3x2 in front of the torso, 1 above its back, so the head reads apart from the body
       muzzle         2x2x1 on the skull's front, bottom flush, centred (note 1)
-      ear_right/left ear plane 2x3, on the skull's top, 1 from its front, tipped 20 out
+      ear_right/left ear 2x3x1, its lowest row in the skull, flush with the skull's back, tipped 20 out
     wing_right/left  arm wing plane 3 span x 4 chord, from the shoulder at the torso's side, 3 above the ground
       wing_tip_right/left  hand wing plane 3 x 4 from the wrist
   leg_right/left     foot 1x1x1 under the torso's back corner
@@ -21,15 +21,15 @@ Part list (texels, w x h x l):
 
 Proportion sheet (against vanilla's bat, whose head is as wide as its body):
   head 4 wide = torso 4 wide; head 2 long of 6 = 0.33 (a short-faced bat)
-  ears 3 high on a 3-high head: the big rounded ears are the mark
+  ears stand 2 high and are as wide on a 3-high head: big and broad; higher they read as a rabbit's
   arm wing 3 = height of the shoulder above the ground, so the folded wrist stands on the ground
 
 Signature features: the big ears, the dark face and wings against the brown fur (texture), the
 wide skin wings in flight.
 
-Face (front of the skull, 4 wide x 3 high, top row first; E eye, M the muzzle box, N nostrils painted
-on its front top row, D its dark mouth line below):
-  E . . E   row 0   eyes at the front corners, columns 0 and 3, above the muzzle
+Face (front of the skull, 4 wide x 3 high, top row first; E eye, M the muzzle box, N the nose painted
+on its front top row, D its chin below):
+  E . . E   row 0   eyes at the front corners and round them on the sides, above the muzzle
   . N N .   row 1   muzzle box 2x2x1, columns 1-2, 1 in front of the skull
   . D D .   row 2
 """
@@ -49,7 +49,8 @@ HAND_FOLD = (0, 0, 160)   # the hand folded back up against the arm
 EAR_TILT = (0, 0, -20)
 
 HIP = (0, 1, 1)       # where the feet meet the body: the point the bat hangs from
-DROP = 6              # hanging, the whole bat is lifted this much: the muzzle clears the ground, the feet grip at y 8
+DROP = 5              # hanging, the body is lifted this much: the muzzle clears the ground
+GRIP = DROP + 1       # and the feet, which stand out above the body's end and grip at y 8
 BEAT = 0.25           # s per wing beat: 4 a second (the real 10-15 slowed, behaviour.md)
 CRAWL = {"hind_left": (0.0, 0.75), "hind_right": (0.5, 0.75)}          # behaviour.md, Gait: the feet
 WRISTS = {"wing_left": (0.25, 0.75), "wing_right": (0.75, 0.75)}        # and the wrists between them
@@ -57,7 +58,8 @@ CRAWL_LEGS = {"hind_left": "leg_left", "hind_right": "leg_right"}
 CRAWL_SPEED = 0.17    # blocks/s: behaviour.toml's ground walk (#253); the clip must cover it
 CRAWL_CYCLE = 0.5     # s per crawl cycle, 2 a second: the feet's swing stays under 30 degrees
 CRAWL_STRIDE = CRAWL_SPEED * CRAWL_CYCLE                                 # blocks per cycle
-WRIST_SWING = 14      # degrees each way the folded wing twists about its front edge (the forearm): the look
+WRIST_SWING = 7       # degrees each way the folded wing twists about its front edge (the forearm): the look
+WRIST_OUT = -8        # and about this much out, so that its back edge never cuts into the flank
 # The twist leaves the wrist (the wing's front bottom corner, under the shoulder) where it is, so the wing
 # also slides along the flank: back over the stance as far as the ground goes, 0.75 of the stride.
 WRIST_REACH = 0.75 * CRAWL_STRIDE * 16 / 2                               # texels each way, 0.51
@@ -74,18 +76,23 @@ def both(**right):
 SPREAD = both(wing_right=rot(0, 0, 80), wing_tip_right=rot(0, 0, -160), leg_right=rot(-80), ear_right=rot(35))
 # Hanging: the body turned head down about the hip, the feet up to the ceiling, all lifted by DROP;
 # the folded wings wrapped a little round the chest, the head bent back so the face looks out.
+# asleep each wing goes under the belly like a cloak, the arm across the flank, the hand over the belly.
 HANG = (Pose(body=rot(-90, about=HIP) + pos(0, DROP, 0), head=rot(35))
-        | both(leg_right=rot(-180, about=HIP) + pos(0, DROP, 0), wing_right=rot(0, 25, 0)))
-WRAPPED = HANG | Pose(head=rot(10)) | both(wing_right=rot(0, 45, 6), ear_right=rot(30))   # asleep
+        | both(leg_right=rot(-180, about=HIP) + pos(0, GRIP, 0), wing_right=pos(0, 0.6, 0),
+                wing_tip_right=rot(0, 0, -150)))
+WRAPPED = (HANG | Pose(head=rot(10)) | both(ear_right=rot(30))
+           | Pose(wing_right=rot(0, 0, -6) + pos(0, 0.6, 0), wing_tip_right=rot(0, 0, -246),
+                  wing_left=rot(0, 0, 2) + pos(0, 0.6, 0), wing_tip_left=rot(0, 0, 254)))
 BRAKE = Pose(body=rot(30) + pos(0, 1, 0)) | both(wing_right=rot(0, -35, 60), wing_tip_right=rot(0, 0, -150),
                                                   leg_right=rot(40) + pos(0, 1, 0), ear_right=rot(35))
 SWING = (Pose(body=rot(-110, about=HIP) + pos(0, DROP + 0.5, 0), head=rot(20))
-         | both(leg_right=rot(-200, about=HIP) + pos(0, DROP + 0.5, 0), wing_right=rot(0, 0, 60),
+         | both(leg_right=rot(-200, about=HIP) + pos(0, GRIP + 0.5, 0), wing_right=rot(0, 0, 60),
                 wing_tip_right=rot(0, 0, -110)))
 FALL = (Pose(body=rot(-50, about=HIP) + pos(0, DROP - 2, 0))
-        | both(leg_right=rot(-120, about=HIP) + pos(0, DROP - 2, 0), wing_right=rot(0, 0, 50),
+        | both(leg_right=rot(-120, about=HIP) + pos(0, GRIP - 2, 0), wing_right=rot(0, 0, 50),
                wing_tip_right=rot(0, 0, -90), ear_right=rot(35)))
-CROUCH = Pose(body=rot(-8) + pos(0, -0.4, 0)) | both(wing_right=rot(-15, 0, 10), leg_right=pos(0, -0.4, 0))
+# The chest sinks between the wrists, about the rump; the wings slide up by as much and stay on the ground.
+CROUCH = Pose(body=rot(-8, about=(0, 1, 2))) | both(wing_right=rot(-15, 0, 10) + pos(0, 0.7, 0))
 HOP = Pose(body=pos(0, 2, 0)) | both(wing_right=rot(0, 0, 120), wing_tip_right=rot(0, 0, -150),
                                      leg_right=rot(-60) + pos(0, 2, 0), ear_right=rot(35))
 TOUCH = Pose(body=rot(10)) | both(wing_right=rot(0, 0, 45), wing_tip_right=rot(0, 0, -90))
@@ -114,7 +121,7 @@ def walk(mob):
             f = phase(t)
             return np.where(f < d, 0.0, s * 12 * np.sin(np.pi * (f - d) / (1 - d)))
 
-        curve(anim, part, "rotation", x=lambda t: WRIST_SWING * shape(t), z=lift)
+        curve(anim, part, "rotation", x=lambda t: WRIST_OUT + WRIST_SWING * shape(t), z=lift)
         curve(anim, part, "position", z=lambda t: -WRIST_REACH * shape(t))
     gait.follow(anim, "head", "body", lag=0.08, scale=(0, 0, -0.6))
     return result
@@ -122,7 +129,7 @@ def walk(mob):
 
 def breathe(mob):
     """One breath in 0.6 s, 0 to 3.5 % wider: 0.14 texel on the 4-wide torso, a small animal's quick breath."""
-    anim = mob.animation("breathe", 1.2, "loop")
+    anim = mob.animation("breathe", 0.6, "loop")
     own_scale(anim, "body", x=1.0175 + wave(0.0175, 0.6))
 
 
@@ -133,7 +140,7 @@ def fly(mob):
     anim = mob.animation("fly", length, "loop")
     angle = lambda t: 2 * np.pi * np.asarray(t) / BEAT
     stroke = lambda t: -np.sin(angle(t))                       # +1 top, -1 bottom; down first
-    up = lambda t: (1 - np.cos(angle(t))) / 2 * (np.sin(angle(t)) < 0)   # the upstroke's half
+    up = lambda t: np.sin(angle(t)) ** 2 * (np.sin(angle(t)) < 0)   # the upstroke's half
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "rotation", z=lambda t, s=sign: s * (80 + 50 * stroke(t)))
         curve(anim, f"wing_tip_{side}", "rotation", z=lambda t, s=sign: s * (-160 - 30 * up(t)))
@@ -142,14 +149,15 @@ def fly(mob):
 
 
 def take_off(mob):
-    """From the crawl: a crouch on the wrists, a hop up as the wings open, two beats, into fly's first pose."""
-    anim = mob.animation("take_off", 1.0, "once")
+    """From the crawl: a crouch on the wrists, a hop up as the wings open, one beat, into fly's first pose."""
+    anim = mob.animation("take_off", 0.85, "once")
     t = Timeline(anim)
     tips = {"wing_tip_right": 0.05, "wing_tip_left": 0.05}
     t.at(0, REST).at(0.25, CROUCH, ease="in").at(0.5, HOP, ease="out", lag=tips)
-    t.at(0.95, SPREAD, lag=tips)
-    t.add("wing_right", "rotation", z=between(wave(40, 0.25), 0.5, 1.0, fade=0.1))
-    t.add("wing_left", "rotation", z=between(-wave(40, 0.25), 0.5, 1.0, fade=0.1))
+    t.at(0.78, SPREAD, lag=tips)
+    beat = lambda size: between(wave(size, 0.35, -0.5 / 0.35), 0.5, 0.85, fade=0.05)
+    t.add("wing_right", "rotation", z=beat(40))
+    t.add("wing_left", "rotation", z=beat(-40))
     t.write()
 
 
@@ -164,25 +172,24 @@ def land(mob):
     t.write()
 
 
-ROOST_LOOP = (2.5, 6.5)   # the card's [play]: two sleeping breaths of 2 s
+ROOST_LOOP = (2.5, 4.5)   # the card's [play]: one sleeping breath of 2 s
 
 
 def roost(mob):
     """From fly's first pose: the wings brake, the body and feet swing head down about the hip as the
     feet reach the ceiling, a little past and back; the wings wrap round the chest and the head tucks.
-    Asleep (the loop section): slow breathing, one ear twitch. Then the head looks round, the feet let go,
+    Asleep (the loop section): one slow breath. Then the head looks round, the feet let go,
     it falls head first and turns level as the wings open, into fly's first pose."""
-    anim = mob.animation("roost", 9.0, "once")
+    anim = mob.animation("roost", 7.0, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01, "scale": 0.001})
     tips = {"wing_tip_right": 0.05, "wing_tip_left": 0.05, "head": 0.05}
     t.at(0, SPREAD).at(0.25, BRAKE, ease="out", lag=tips).at(0.55, SWING, ease="in", lag=tips)
-    t.at(0.9, HANG, ease="out", lag=tips).at(2.1, WRAPPED, lag={"head": 0.2}).hold(until=7.0, lag={})
-    t.at(7.9, HANG).hold(until=8.2)
-    t.at(8.5, FALL, ease="in", lag={"wing_tip_right": 0.05, "wing_tip_left": 0.05})
-    t.at(9.0, SPREAD)
-    t.add("body", "scale", x=between(wave(0.02, 2.0), 2.3, 6.7, fade=0.2))
-    t.add("ear_right", "rotation", x=twitch(4.5, 12))
-    t.add("head", "rotation", y=between(wave(15, 1.0, -7.0), 7.0, 8.0, fade=0.2))   # looks round as it wakes
+    t.at(0.9, HANG, ease="out", lag=tips).at(2.1, WRAPPED, lag={"head": 0.2}).hold(until=5.0, lag={})
+    t.at(5.9, HANG).hold(until=6.2)
+    t.at(6.5, FALL, ease="in", lag={"wing_tip_right": 0.05, "wing_tip_left": 0.05})
+    t.at(7.0, SPREAD)
+    t.add("body", "scale", x=between(wave(0.02, 2.0, -2.5 / 2.0), 2.3, 4.7, fade=0.2))
+    t.add("head", "rotation", y=between(wave(15, 1.0), 5.0, 6.0, fade=0.2))   # looks round as it wakes
     t.write()
 
 
@@ -198,11 +205,12 @@ def build(form=None):
     torso = body.add(Box("torso", (4, 3, 4))).at((-2, 1, -2))
 
     head = body.add(Part("head", pivot=(0, 3, -2)))
-    skull = head.add(Box("skull", (4, 3, 2))).attach(torso, "front", align=["top"])
+    skull = head.add(Box("skull", (4, 3, 2))).attach(torso, "front", align=["top"], offset={"top": 1})
     head.add(Box("muzzle", (2, 2, 1))).attach(skull, "front", align=["bottom"])   # note 1: the face reads with a snout
     ear = head.add(Part("ear_right", rotation=EAR_TILT))
-    plane = ear.add(Box("ear_right", (2, 3, 0))).attach(skull, "top", align=["right", "front"], offset={"back": 1})
-    ear.pivot = plane.point("bottom")
+    shell = ear.add(Box("ear_right", (2, 3, 1)))   # its lowest row stands in the skull, so the tilt opens no gap
+    shell.attach(skull, "top", align=["right", "front"], offset={"back": 1, "bottom": 1})
+    ear.pivot = (1, 5, -3)   # on the skull's top, the middle of the ear's foot
     head.add(mirror(ear))
 
     wing = body.add(Part("wing_right", pivot=(2, SHOULDER, -2), rotation=FOLD))

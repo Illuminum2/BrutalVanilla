@@ -4,16 +4,16 @@ Ramps: badger_white (5 shades) for the white of the coat, skunk_black (6) for th
 the mane and the tail tuft, badger_dark (5) for the hooves and the eyes; the young form swaps the
 white and the black for squirrel_cream and squirrel_dark; the coat shadow's faint bands on the rump
 are squirrel_cream on the adult and squirrel_dark on the foal.
-White with bold near-black stripes drawn by hand (the lists below): upright bars on the barrel and
-straight across the back, diagonals leaning back over the rump and the haunch that meet in Vs over
-the black tail, rings round the neck into the mane, round the legs and round the head, a line down
-the forehead; a black muzzle and jaw, black ear tips, a black tail.
-Tops lighter, bottoms and backs darker, one shade darker where boxes meet.
+White with near-black stripes drawn by hand (the maps below): upright on the barrel, fanning out over
+the haunch and level on the legs, rings round the neck into the mane, lines down the forehead; dark
+lines along the spine and the belly that the stripes run into; a black nose, black ear tips, a black tail.
+Tops lighter, bottoms and backs darker; within the white and the black calm clumps of neighbouring shades.
 """
 
 import numpy as np
 
-from brutalvanilla.texture import Sheet, break_up, ramp
+from brutalvanilla.modelspace import hash_noise
+from brutalvanilla.texture import Sheet, ramp
 
 WHITE = ramp("badger_white")[1:]   # 4 steps; the darkest is kept for the shading's underside
 BLACK = ramp("skunk_black")[:3]    # 3 steps of the stripes, so a striped face stays at 7 colours
@@ -21,7 +21,9 @@ DARK = ramp("badger_dark")[:3]     # hooves and eyes
 CREAM = ramp("squirrel_cream")     # the young form's coat ground, a warm pale brown (4 steps)
 BROWN = ramp("squirrel_dark")      # the young form's brown-black stripes and the coat's shadow stripes
 
-LID = {False: ramp("badger_white"), True: CREAM}   # the shut eyelid's ramp, its darkest step: adult, foal
+SEED = 343          # picked over every form and coat for the smallest one-colour patches
+COATS = (None, "shadow")
+LID = {False: WHITE, True: CREAM}   # the shut eyelid's ramp, its darkest step: adult, foal
 
 
 def starts(p, *names):
@@ -30,9 +32,28 @@ def starts(p, *names):
 
 
 def light(p):
-    """Orientation and joints, for every part: tops lighter, bottoms and backs darker."""
-    return ((p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.9 - (np.abs(p.nx) > 0.5) * 0.2
-            - (p.nz > 0.5) * 0.5 - (p.joint < 1) * 0.7)
+    """Orientation, for every part: tops lighter, bottoms and backs darker. No shade where boxes meet: the neck slides
+    out of the chest to graze and the shins turn, and either would show it as a painted line."""
+    return (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.9 - (np.abs(p.nx) > 0.5) * 0.2 - (p.nz > 0.5) * 0.5
+
+
+def clumps(p, size=2.6):
+    """-1, 0 or 1 per texel: calm clumps of 2 to 6 texels with uneven edges, running on from box to box."""
+    at = np.stack([p.x, p.y, p.z]) / size
+    cell, best, tone = np.floor(at), np.full(len(p), np.inf), np.zeros(len(p))
+    for step in np.ndindex(3, 3, 3):
+        near = cell + np.array(step)[:, None] - 1
+        place = near + np.stack([hash_noise(SEED + axis, *near) for axis in range(3)])
+        distance = ((at - place) ** 2).sum(axis=0)
+        closer = distance < best
+        best = np.where(closer, distance, best)
+        tone = np.where(closer, np.floor(hash_noise(SEED + 3, *near) * 3) - 1, tone)
+    return tone
+
+
+def clumped(rule, top, low=-1, size=2.6):
+    """The rule on whole steps, at most `top`, moved up or down a step in clumps."""
+    return lambda p: np.clip(np.clip(np.round(rule(p)), 1, top) + np.maximum(clumps(p, size), low), 0, top)
 
 
 def white(p):
@@ -42,11 +63,11 @@ def white(p):
 
 
 def leg(p):
-    return starts(p, "front_leg", "hind_leg", "thigh")
+    return starts(p, "front_", "hind_")
 
 
 def head(p):
-    return starts(p, "skull", "muzzle", "jaw")
+    return starts(p, "skull", "muzzle")
 
 
 def unturn(y, z, pivot, angle):
@@ -64,10 +85,8 @@ class Frames:
     def __init__(self, model):
         self.neck = model.part("neck")
         self.head = model.part("head")
-        boxes = {b.name: b for b in model.part("body").children if hasattr(b, "from_")}
-        self.chest_front = boxes["chest"].from_[2]
-        self.rump_front = boxes["rump"].from_[2]
-        self.rump_length = boxes["rump"].size[2]
+        box = next(b for b in self.neck.children if b.name == "neck")
+        self.shorter = NECK_TOP - box.to[1]              # rows the foal's neck is shorter, taken off its foot
 
     def in_neck(self, p):
         return unturn(p.y, p.z, self.neck.pivot, self.neck.rotation[0])
@@ -81,47 +100,55 @@ class Frames:
         return min(box.from_[2] for box in self.head.children if getattr(box, "name", "") == "skull")
 
 
-# The stripes, drawn by hand on graph paper (the owner's round 3): few, bold, whole-texel bands,
-# about half black and half white, each 2 texels wide with 2 of white between. Every list below
-# names the dark texel rows or columns of a face in the coordinates it shares with its
-# neighbours, so a stripe meets its continuation at every edge. Left and right mirror.
+# The stripes, drawn by hand as maps of whole texels ("#" dark), in the coordinates neighbouring
+# faces share, so a stripe meets its continuation at every edge. Left and right mirror. As on the
+# animal: 1 to 3 texels wide, forking on the shoulder and the neck, upright on the barrel, then
+# fanning out over the haunch, wider and flatter towards the tail, until they lie level on the legs.
 
-# Barrel: upright bars, counted in texel columns from the chest's front, the same on both sides
-# and straight across the back.
-BARREL = (1, 2, 5, 6, 9, 10)
-# The chest's front face: two bars each side of the middle (x cells, 0 is just right of it).
-CHEST_FRONT = (-3, -2, 1, 2)
-# Rump, haunch and the rump's back: the bars lean back into diagonals, one texel forward for every
-# two down. One tile of the flank, rows from the back's edge (y 21) down, columns z 0..3 from the
-# rump's front, repeated; the back face carries it on round the corner, so the diagonals meet in
-# Vs over the tail.
-RUMP = (".##.",
-        ".##.",
-        "##..",
-        "##..",
-        "#..#",
-        "#..#",
-        "..##",
-        "..##")
-# The shadow coat's faint brown: the back texel of each white pair on the rump's flank.
-RUMP_SHADOW = ("...#",
-               "...#",
-               "..#.",
-               "..#.",
-               ".#..",
-               ".#..",
-               "#...",
-               "#...")
-# Legs: rings up from the hoof (rows 0 and 1, painted as the hoof), darker towards it.
-LEG = (3, 4, 7, 8, 11, 12)
-# Neck and mane: rings along the neck's own length (its rows, y 16 at its base).
-NECK = (18, 19, 22, 23, 26, 27)
-# Head: rings round the skull, counted in rows from its front (behind them the muzzle is black);
-# on the forehead a lengthwise line down the middle as well (x cells -1 and 0).
-FACE = (1, 2, 5, 6)
-# The eye, two texels long in the white between the head's rings, one texel below the skull's top:
-# (rows from the skull's front, texels down). The stripes stop a texel short of it all round, the
-# corners too, or the dark eye joins them in the game's side shade (#347).
+# The flank, seen from the side with the head to the left: rows y 21 down to 13, columns z -12 to 9
+# (chest and rump both read it; the foal's shorter boxes leave out its ends).
+FLANK = (".##..##..###" "...###..##",
+         ".##..##..###" "...###..##",
+         ".##..##..##." "..###..###",
+         ".##..##..##." "..###..###",
+         ".##..##..##." "..##..###.",
+         ".##.####.##." ".###..##..",
+         "##..#..#.##." ".##..###..",
+         "##.##..#.##." ".##..##..#",
+         "##.##..#.##." "##..###.##")
+FLANK_TOP, FLANK_FRONT = 21, -12
+# The breast, one half of the chest's front from its edge to the middle, rows y 21 down to 12:
+# chevrons that hang from the neck.
+BREAST = ("..###", "...##", "#....", "###..", ".####", "...##", "##...", "####.", "..###", ".....")
+# The buttocks, one half of the rump's back from its edge to the middle, rows y 21 down to 13: the
+# flank's bands go on round the corner and rise to the tail.
+BUTTOCK = ("#....", "##...", "#####", "#.###", ".....", "...##", "..###", "####.", "##...")
+# The legs from the side, front to back, rows y 12 down to the hoof (rows 1 and 0, painted there):
+# wide bands above, thin ones at the cannon. White on both sides of the knee (y 7) and the hock (y 9): a band there
+# would jump as the joint bends.
+FRONT_LEG = ("...", "...", ".##", "###", "...", "...", "...", "###", "...", "###", "...", "...", "...")
+HIND_LEG = ("###", ".##", "...", "...", "...", "###", "##.", "...", "...", "###", "...", "...", "...")
+# Neck: rings across its own length (its rows, up to NECK_TOP at the head), on the box and the mane alike. White
+# where the skull lies over it, as the back of the cheek, for the two change places when the head turns; the mane there is
+# black as the forelock.
+RINGS = (15, 16, 19, 20, 21, 24, 25)
+NECK_TOP = 30
+# Where the neck stands in the back, both are black: neck and mane on top up to this row, and the back behind it, or their stripes
+# would trade places at every nod.
+ROOT = 19
+WITHERS = (7, 8)     # columns of FLANK
+# The skull's side, front to back, top row first (". " round the eye, see EYE_RING), and its top,
+# front row first, from edge to edge: two lines that part on the forehead and meet under the mane.
+CHEEK = ("#.......",
+         "#.......",
+         "#.......",
+         "##...##.",
+         ".#...#..",
+         ".##.##..")
+FOREHEAD = ("#.##.#", ".#..#.", ".#..#.", ".#..#.", "..##..", "..##..", "#.##.#", "#.##.#")
+# The eye, two texels long, one texel below the skull's top: (rows from the skull's front, texels
+# down). The stripes stop a texel short of it all round, the corners too, or the dark eye joins
+# them in the game's side shade (#347).
 EYE = ((3, 4), (1,))
 EYE_RING = ((2, 5), (0, 1, 2))
 
@@ -130,70 +157,85 @@ def cell(v):
     return np.floor(v + 1e-6).astype(int)
 
 
-def tile(rows, z, y):
-    """The RUMP-style tile's dark texels at flank cells (z from the rump's front, y)."""
-    out = np.zeros(z.shape, dtype=bool)
-    for r, line in enumerate(rows):
-        for c, ch in enumerate(line):
-            if ch == "#":
-                out |= ((21 - y) % len(rows) == r) & (z % 4 == c)
-    return out
+def drawn(rows, row, column):
+    """The dark texels of a map at these rows and columns; beyond its edges the edge repeats."""
+    grid = np.array([[ch == "#" for ch in line] for line in rows])
+    return grid[np.clip(row, 0, grid.shape[0] - 1), np.clip(column, 0, grid.shape[1] - 1)]
 
 
-def flank(p, frames):
-    """Each rump or haunch texel as a cell of its flank: the back face folded out behind the rump's
-    last column, the top face at the back's edge."""
-    inside = lambda v, n: v - 0.5 * n                     # a face's texel to the cell behind it
-    x = cell(inside(p.x, p.nx))
-    z = cell(inside(p.z, p.nz) - frames.rump_front)
-    y = cell(inside(p.y, p.ny))
-    rump = starts(p, "rump")
-    edge = np.minimum(x + 4, 3 - x)                       # 0 at the back face's outer columns
-    z = np.where(rump & (p.face == "south"), frames.rump_length + edge, z)
-    y = np.where(rump & (p.face == "up"), 21, y)
-    return z, y
+def edge(p):
+    """Texels in from the flank: 0 at the body's sides, 4 beside its middle line."""
+    x = cell(p.x - 0.5 * p.nx)
+    return np.minimum(x + 5, 4 - x)
 
 
-def body_stripes(p, frames):
-    chest, rump, thigh = starts(p, "chest"), starts(p, "rump"), starts(p, "thigh")
-    bars = np.isin(cell(p.z - frames.chest_front), BARREL)
-    front = np.isin(cell(p.x), CHEST_FRONT)
-    z, y = flank(p, frames)
-    diagonal = tile(RUMP, z, y)
-    side = p.face != "down"                                # the belly stays white
-    return side & ((chest & np.where(p.face == "north", front, bars))
-                   | ((rump | thigh) & diagonal))
+def flank(p):
+    """Each body texel as a row and column of FLANK. On the rump's top the stripes turn a
+    texel towards the tail beside the spine."""
+    y, z = cell(p.y - 0.5 * p.ny), cell(p.z - 0.5 * p.nz)
+    z = np.where((p.face == "up") & (z >= 0) & (edge(p) >= 3), z - 1, z)
+    return FLANK_TOP - y, z - FLANK_FRONT
+
+
+def body_stripes(p):
+    """The barrel, the haunch and the breast, with the dark lines along the rump's spine and the belly."""
+    row, column = flank(p)
+    side = drawn(FLANK, row, column)
+    breast = drawn(BREAST, row, edge(p))
+    buttock = drawn(BUTTOCK, row, edge(p))
+    belly = np.where(edge(p) == 3, False, side | (edge(p) == 4))
+    return np.select([p.face == "up", p.face == "down", p.face == "north", p.face == "south"],
+                     [side | ((edge(p) == 4) & (p.z > 0)) | (np.isin(column, WITHERS) & (edge(p) > 1)), belly, breast, buttock], side)
 
 
 def neck_stripes(p, frames):
     along, _ = frames.in_neck(p)
-    return np.isin(cell(along), NECK)
+    row = cell(along - 0.5 * (p.face == "up")) + frames.shorter
+    return np.isin(row, RINGS) | starts(p, "forelock") | (starts(p, "mane") & (row > 26)) | ((starts(p, "mane") | (p.face == "south")) & (row < ROOT))
 
 
 def face_stripes(p, frames):
     _, along = frames.in_head(p)
-    rings = np.isin(cell(along - frames.head_front()), FACE)
-    line = np.abs(p.x) < 1
-    return np.where(p.face == "north", line, np.where(p.face == "up", rings | line, rings))
+    back = cell(along - frames.head_front())               # rows behind the skull's front
+    back = np.clip(back, 0, len(FOREHEAD) - 1)
+    x = cell(p.x - 0.5 * p.nx) + 3
+    front = np.where((p.fx == 0) | (p.fx == p.fw - 1), drawn(CHEEK, p.fy, 0),
+                     (p.fy == 0) & drawn(FOREHEAD, 0, x))
+    return np.select([p.face == "north", p.face == "up", p.face == "down"],
+                     [front, drawn(FOREHEAD, back, x), drawn(CHEEK, 5, back)], drawn(CHEEK, p.fy, back))
+
+
+def nose(p):
+    """The black of the muzzle; its hindmost row is still striped, as the face."""
+    behind = np.select([p.face == "up", p.face == "down"], [p.fy, p.fh - 1 - p.fy], 9)
+    behind = np.where(p.face == "east", p.fx, np.where(p.face == "west", p.fw - 1 - p.fx, behind))
+    return starts(p, "muzzle") & ((behind > 0) | ((p.face == "up") & (np.abs(p.x) < 1)))
 
 
 def leg_stripes(p):
-    return np.isin(cell(p.y), LEG)
+    front = starts(p, "front_")
+    column = np.zeros(len(p), dtype=int)
+    for legs in (front, ~front & leg(p)):
+        if legs.any():
+            column[legs] = cell(p.z - 0.5 * p.nz)[legs] - cell(p.z[legs].min())
+    row = 12 - cell(p.y - 0.5 * p.ny)
+    column = np.clip(column, 0, 2)
+    return np.where(front, drawn(FRONT_LEG, row, column), drawn(HIND_LEG, row, column))
 
 
 def stripes(p, frames):
     """The dark bands everywhere but the muzzle, the hooves, the ears and the tail."""
-    return np.where(starts(p, "front_leg", "hind_leg"), leg_stripes(p),
-                    np.where(starts(p, "neck", "mane"), neck_stripes(p, frames),
-                             np.where(head(p), face_stripes(p, frames),
-                                      body_stripes(p, frames))))
+    return np.select([leg(p), starts(p, "neck", "mane", "forelock"), starts(p, "skull"), starts(p, "muzzle")],
+                     [leg_stripes(p), neck_stripes(p, frames), face_stripes(p, frames), False], body_stripes(p))
 
 
-def shadow(p, frames):
-    """The coat shadow, on the rump's flanks only, as on the southern herds (Burchell's and
-    Chapman's zebra)."""
-    z, y = flank(p, frames)
-    return starts(p, "rump") & (np.abs(p.nx) > 0.5) & tile(RUMP_SHADOW, z, y)
+def shadow(p):
+    """The coat shadow, the hinder texel of the white bands on the haunch's sides only, as on the
+    southern herds (Burchell's and Chapman's zebra)."""
+    row, column = flank(p)
+    dark = lambda step: drawn(FLANK, row, column + step)
+    pale = ~dark(-1) & ~dark(0) & dark(1)
+    return starts(p, "rump") & (np.abs(p.nx) > 0.5) & (column > 11) & pale
 
 
 def hoof(p):
@@ -219,33 +261,27 @@ def eye_cells(p, frames, rows, down):
 
 
 def paint(model, blink=False, form=None, coat=None):
-    # The young form wears a warm pale brown ground with brown-black stripes and a fuzzier coat (a
-    # coarser break-up of the shade, more speckle), as the foals of the plains zebra do.
+    # The young form wears a warm pale brown ground with brown-black stripes, as the foals of the plains zebra do.
     foal = form == "young"
     ground = CREAM if foal else WHITE
     ink = BROWN if foal else BLACK
-    fuzz = dict(shift=0.8, scale=2, speckle=0.14) if foal else dict(shift=0.6, scale=3, speckle=0.0)
     frames = Frames(model)
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
     ground_shade = (lambda p: 1.7 + light(p) * 0.8 + np.clip((p.y - 12) / 16, -0.5, 0.7)) if foal else white
-    sheet.shade(ground, break_up(ground_shade, **fuzz))
+    sheet.shade(ground, clumped(ground_shade, top=3))
+    sheet.shade(ground, clumped(ground_shade, top=3, low=0), where=head)      # calm round the eye
     if coat == "shadow":
         # Subtle: the adult's a pale warm tan, the foal's a brown a little darker than its ground.
-        sheet.shade(BROWN if foal else CREAM, break_up(lambda p: (5.0 if foal else 0.6) + light(p) * 0.3,
-                                                       shift=0.3, speckle=0.0), where=lambda p: shadow(p, frames))
-    sheet.shade(ink, break_up(lambda p: 1.6 + light(p) * 0.8, shift=0.4, scale=2, speckle=0.0),
-                where=lambda p: stripes(p, frames))
-    sheet.shade(ink, break_up(lambda p: 1.5 + light(p) * 0.5, shift=0.4, speckle=0.0),
-                cubes=pick("muzzle", "jaw"))   # the black muzzle, all round
-    sheet.shade(ink, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.4, speckle=0.0),
-                cubes=pick("tail"))   # the black tail and its tuft
-    sheet.shade(ink, break_up(lambda p: 0.4 + light(p) * 0.3, shift=0.2, speckle=0.0), where=hoof)
-    sheet.shade(ink, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.3, speckle=0.0),
-                cubes=pick("ear"), where=ear)
-    sheet.shade(ground, break_up(lambda p: 2.6 + light(p) * 0.4, shift=0.3, speckle=0.0),
-                cubes=pick("ear"), where=ear_inside)
+        sheet.shade(BROWN if foal else CREAM, lambda p: (5.0 if foal else 1.2) + light(p) * 0.3, where=shadow)
+    # The black: every other clump a shade lighter, so a broad stripe is not one flat colour.
+    sheet.shade(ink, clumped(lambda p: 1.2 + light(p) * 0.6, top=2, low=0), where=lambda p: stripes(p, frames))
+    sheet.shade(ink, clumped(lambda p: 1.1 + light(p) * 0.5, top=2, size=1.8), where=nose)
+    sheet.shade(ink, clumped(lambda p: 1.2 + light(p) * 0.4, top=2, size=1.8), cubes=["tail", "tuft"])
+    sheet.shade(ink, lambda p: 0.4 + light(p) * 0.3, where=hoof)
+    sheet.shade(ink, lambda p: 1.4 + light(p) * 0.4, cubes=pick("ear"), where=ear)
+    sheet.shade(ground, lambda p: 2.6 + light(p) * 0.4, cubes=pick("ear"), where=ear_inside)
     sheet.shade(ground, lambda p: np.where(eye_cells(p, frames, *EYE_RING), 3.0, np.nan), cubes=pick("skull"))
     # Open near black, shut a lid in the coat's own shade: darker than the ring, far lighter than the eye.
     sheet.shade(LID[foal] if blink else DARK, lambda p: np.where(eye_cells(p, frames, *EYE), 0.0, np.nan),

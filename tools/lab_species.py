@@ -77,7 +77,7 @@ def write_forms(mob, kind, name, blink, forms, follows, client, textures, client
     main = java.load(bc.ROOT / folder / f"{mob}.bbmodel", None, java.Log(quiet=True), False)
 
     def arguments(form, texture, pair, model, clips):
-        return (f'"{form}", "{texture}", {str(pair).lower()}, {model}Model::createBodyLayer, {clips}, '
+        return (f'"{form}", "{texture}", {str(pair).lower()}, {model}Model::createBodyLayer, {model}Model.DRAW_ORDER, {clips}, '
                 f'{java.jfloat(drawn_scale(mob, form, follows))}, {java.jfloat(head_raise(mob, kind, form, follows))}')
 
     drawn = {"main": (mob, blink, name, f"{name}Animations.BY_NAME")}
@@ -174,6 +174,8 @@ def compile_any(mob):
         except ValueError as error:
             if mob == "bison":
                 raise
+            if kind == "Plan" and "movement" in bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml"):
+                raise ValueError(f"{mob}/behaviour.toml movement: needs a ground plan. {error}") from error
             reasons.append(str(error))
     # A plan the checker rejects fails every compiler alike.
     raise ValueError("; ".join(dict.fromkeys(reasons)))

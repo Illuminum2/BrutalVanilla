@@ -15,19 +15,19 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Slow hop while feeding: fore feet one after the other, both hind feet swing past together, back arching"
 run = "Dash away in a long bound, ears laid back, tail up showing the white scut"
-breathe = "The round body widens and narrows fast, about two breaths a second"
-graze = "Head down nibbling the grass, the jaw working fast (the loop), head up again"
-sleep = "Settles flat on the belly, legs tucked, ears laid back, breathing slowly (the loop); gets up and stretches"
-lookout = "Sits up tall on the haunches, forepaws at the chest, head turning in jerks (the loop); drops back down"
-alert = "Freezes low, head and ears up, drums both hind feet on the ground, then relaxes"
-ear_flick = "One long ear flicks back and returns"
-sniff = "The head lifts and the nose works the air in quick small nods"
+breathe = "The body widens and narrows fast, one breath a second"
+graze = "Head down to the grass, one bite (the loop), head up again"
+sleep = "Settles flat on the belly, legs under it, chin on the ground, ears laid back, breathing slowly (the loop); gets up, stretches and shakes its head once"
+lookout = "Sits up tall on the haunches, forepaws at the chest, the head turning to one side and the other (the loop); drops back down"
+alert = "Freezes low, head and ears up, thumps both hind feet on the ground once, listens (the loop), then relaxes"
+ear_flick = "One long ear flicks back once"
+sniff = "The head and nose lift once and settle"
 
 [play]
-graze = { loop = [0.6, 2.6], claims = ["head"], marks = { sound = 0.7 } }
-sleep = { loop = [1.8, 7.8], hurry = { from = 8.8, to = 9.5, least = 0.4 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-lookout = { loop = [0.55, 3.95], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-alert = { loop = [1.0, 2.0], claims = ["ear_right", "ear_left", "tail"], marks = { sound = 0.5 } }
+graze = { loop = [0.5, 1.5], claims = ["head"], marks = { sound = 0.6 } }
+sleep = { loop = [1.6, 3.6], hurry = { from = 4.8, to = 5.5, least = 0.4 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+lookout = { loop = [0.7, 3.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+alert = { loop = [0.7, 1.7], claims = ["ear_right", "ear_left", "tail"], marks = { sound = 0.6 } }
 ear_flick = { every = [3, 10] }
 sniff = { every = [6, 20] }
 

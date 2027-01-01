@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Brazilian three-banded armadillo (Tolypeutes tricinctus)"
 habitat = "Savanna and dry badlands with scrub"
-size = { length = 0.5, height = 0.38, width = 0.38 }   # blocks, standing; twice life (note 2)
+size = { length = 0.6, height = 0.38, width = 0.38 }   # blocks, standing; twice life (note 2)
 neighbours = ["armadillo", "rabbit"]
 stage = "animated"
 source = "script"
@@ -15,19 +15,19 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Quick short four-beat steps on the front claw tips, the shell rolling a little"
 run = "A fast scurrying trot on diagonals for fleeing"
-breathe = "The shell swells and settles a little"
+breathe = "The shell swells and settles a little, one breath a second"
 sway = "Small: the low head drifts to each side and nods"
-sniff = "The nose lifts and works the air in quick small nods"
-roll_up = "Legs in, shields down, head and tail plug the gap; held shut; a peek out, then unrolls"
-dig = "Nose down, the front claws scrape the ground in turn (the loop); up again"
-eat_ground = "Head down, licking up ants in quick small nods (the loop); head up again"
-sleep = "Rolls into a loose ball; slow breathing (the loop); unrolls, a stretch and a head shake"
+sniff = "The nose lifts into the air once and settles"
+roll_up = "Legs, head and tail drawn in, the shell drawn together to a ball on the ground; held shut (the loop); a peek out, then unrolls"
+dig = "Nose down, the front claws scrape the ground, once each (the loop); up again"
+eat_ground = "Head down, one slow lick at the ants (the loop); head up again"
+sleep = "Shuts into its ball; slow breathing (the loop); the snout comes out, it unrolls and shakes its head once"
 
 [play]
-roll_up = { loop = [0.7, 2.7], claims = ["body", "shell_front", "shell_rear", "head", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-dig = { loop = [1.0, 2.6], claims = ["head", "front_leg_right", "front_leg_left"], marks = { sound = 2.55 } }
-eat_ground = { loop = [0.6, 2.4], claims = ["head"], marks = { sound = 0.7 } }
-sleep = { loop = [1.8, 5.8], hurry = { from = 7.0, to = 8.2, least = 0.5 }, claims = ["body", "shell_front", "shell_rear", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+roll_up = { loop = [0.7, 1.7], claims = ["body", "head", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+dig = { loop = [0.6, 1.6], claims = ["head", "front_leg_right", "front_leg_left"], marks = { sound = 1.1 } }
+eat_ground = { loop = [0.6, 1.6], claims = ["head"], marks = { sound = 0.7 } }
+sleep = { loop = [1.6, 3.6], hurry = { from = 4.9, to = 6.0, least = 0.5 }, claims = ["body", "head", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 sniff = { every = [6, 20] }
 
 [forms]

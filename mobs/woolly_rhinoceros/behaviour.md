@@ -22,8 +22,7 @@ What the idea leaves open, or what the real animal does differently:
   head to the noise and snorts. The charge is `warn` (head low, a snort,
   a front foot stamps), the `charge`, then the `attack`, an upward hook
   of the horn. The `charge` differs from the `run`: the head is held
-  fixed and low with the horn level and pointing forward instead of
-  rising and falling with the stride, the ears flat.
+  fixed and low with the horn level and pointing forward, the ears flat.
 - No wallow: living rhinos wallow in warm mud; nothing shows the woolly
   rhino did on frozen steppe.
 - Sleep: down on the belly, front knees first, chin on the ground; up
@@ -35,7 +34,7 @@ What the idea leaves open, or what the real animal does differently:
 |---|---|---|
 | `walk` | moving | four legs; `body` bob and roll; `head` nod; `ear_left`, `ear_right`, `tail` follow |
 | `trot` | hurrying | four legs in diagonal pairs; `head` steadier, `tail` up |
-| `run` | chasing, fleeing | four legs gallop; `body` rocks; `head` rises and falls with the stride; ears back, `tail` up |
+| `run` | chasing, fleeing | four legs gallop; `body` heaves; the neck holds the `head` steady, one small nod a stride; ears back, `tail` up |
 | `charge` | the rush at a threat, after `warn` | four legs gallop; `body` rocks less; `head` fixed low, horn level; ears flat, `tail` up |
 | `breathe` | always (ambient) | `body` widens and settles, one breath in 2.5 s |
 | `sway` | always (ambient) | `head` drifts slowly side to side, low |
@@ -56,9 +55,9 @@ What the idea leaves open, or what the real animal does differently:
   1.5 blocks/s, trot to gallop near 4 blocks/s; the charge is the same
   gallop. The game sets its own.
 - The `run` gallop: hind feet down at 0.00 and 0.12, fore feet at 0.48 and
-  0.60, each down 28 % of the cycle, swing 26; 2.333 blocks per 0.32 s
-  (7.3 blocks per second, the plan speed; re-timed in #253). The `charge`
-  keeps its own timing (35 %, swing 21, 0.5 s).
+  0.60, each down 28 % of the cycle, swing 34, one stride in 0.4 s: near the
+  plan speed of 7.3 blocks per second at 2.4 strides a second. The `charge`
+  has the same strides, so its feet grip at that speed too.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

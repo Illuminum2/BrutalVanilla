@@ -23,15 +23,16 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.371
+      "stride": 0.375
     },
     "breathe": {
       "play": "ambient",
-      "length": 3.2,
+      "length": 1.6,
       "loops": true,
       "parts": [
         "body",
         "neck",
+        "ruff",
         "tail"
       ],
       "anchor": "body"
@@ -56,6 +57,7 @@
         "leg_left",
         "leg_right",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -76,9 +78,11 @@
       "loops": true,
       "parts": [
         "body",
+        "head",
         "leg_left",
         "leg_right",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -180,6 +184,7 @@
         "leg_left",
         "leg_right",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -204,6 +209,7 @@
         "leg_left",
         "leg_right",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -228,6 +234,7 @@
         "leg_left",
         "leg_right",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -243,12 +250,13 @@
     },
     "eat_ground": {
       "play": "action",
-      "length": 5.72,
+      "length": 4.6,
       "loops": false,
       "parts": [
         "body",
         "head",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right"
@@ -259,7 +267,7 @@
       ],
       "loop": [
         0.72,
-        3.12
+        1.92
       ],
       "with": [],
       "marks": {
@@ -268,7 +276,7 @@
     },
     "warn": {
       "play": "action",
-      "length": 3.6,
+      "length": 2.6,
       "loops": false,
       "parts": [
         "body",
@@ -276,6 +284,7 @@
         "leg_left",
         "leg_right",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -290,7 +299,7 @@
       ],
       "loop": [
         0.8,
-        2.8
+        1.8
       ],
       "with": [],
       "marks": {
@@ -299,12 +308,13 @@
     },
     "bask": {
       "play": "action",
-      "length": 8.6,
+      "length": 5.6,
       "loops": false,
       "parts": [
         "body",
         "head",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -319,18 +329,19 @@
       ],
       "loop": [
         1.4,
-        7.4
+        4.4
       ],
       "with": []
     },
     "sleep": {
       "play": "action",
-      "length": 19.3,
+      "length": 17.3,
       "loops": false,
       "parts": [
         "body",
         "head",
         "neck",
+        "ruff",
         "tail",
         "wing_left",
         "wing_right",
@@ -349,12 +360,12 @@
       ],
       "loop": [
         3.6,
-        9.6
+        7.6
       ],
       "with": [],
       "hurry": {
-        "from": 12.5,
-        "to": 13.3,
+        "from": 10.5,
+        "to": 11.3,
         "least": 0.4
       },
       "height": 0.8

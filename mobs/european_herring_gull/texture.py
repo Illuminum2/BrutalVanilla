@@ -1,15 +1,15 @@
 """The European herring gull's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps (all existing, none new):
-  badger_white (5, cool grey .. cream white)   head, breast, belly, tail
+  badger_white (5, cool grey .. cream white)   head, neck, breast, belly, tail; the winter coat's streaks; the chick's down
   heron_plumage (8, slate .. off-white)        the pale silver-grey back and wings (steps 3-5)
   skunk_black (6, near-black)                  the wing tips
   heron_bill (5, olive .. yellow)              the bill
   capercaillie_red (4)                         the red spot on the lower mandible
   crocodile_tongue (4, pink)                   legs and webbed feet
   heron_black (3)                              the eye
-  bear_muzzle (5, brown .. buff)               the juvenile coat's ground, the winter coat's streaks
-  bear_fur (7, dark brown)                     the juvenile coat's blotches and wing tips
+  bear_muzzle (5, brown .. buff)               the juvenile coat's ground
+  bear_fur (7, dark brown)                     the juvenile coat's feather centres and wing tips, the chick's spots
 Light from the top left; tops lighter, bottoms and backs darker; one step darker where boxes meet;
 break_up everywhere, sides differ.
 
@@ -36,13 +36,84 @@ HANDS = ["wing_tip_right", "wing_tip_left"]
 LEGS = ["leg_right", "leg_left"]
 FEET = ["foot_right", "foot_left"]
 
-# The skull's side (east/west face, 3 long x 3 high): the eye in the front column, top row
-# (face grid in build.py). The front column of the east face is its last.
+# The skull's side (east face, 3 long x 3 high, its last column is the front; mirrored to the west): the eye in the
+# front column, top row (face grid in build.py). Shut, the lid is a step darker than the head round it.
 EYE_SIDE = """
     .. .. e0
 """
 SHUT_SIDE = """
-    .. .. w2
+    .. .. l0
+"""
+
+# The juvenile's feathers: pale edges (b) round dark centres (d), in rows across the wing and the back.
+JUVENILE_WING = """
+    d3 b1 d2 b1
+    b2 d3 b1 d3
+    d2 b2 d3 b2
+    d3 d2 d2 d3
+"""
+JUVENILE_BACK = """
+    b2 d3 d3 b1
+    d3 b1 b2 d3
+    b2 d3 d3 b2
+    d3 b2 b1 d3
+    b2 b1 b2 b2
+"""
+JUVENILE_FLANK = """
+    b1 d3 b1 b2 b1
+    b2 b1 b2 d3 b2
+    b2 b2 b1 b2 b2
+    b2 b3 b2 b2 b3
+"""
+JUVENILE_CROWN = """
+    b1 b2 b1 b1
+    b2 b1 b2 b1
+    b2 b2 b2 b2
+"""
+JUVENILE_CHEEK = """
+    b2 b3 ..
+    b2 b3 b3
+    b2 b2 b3
+"""
+
+# The winter coat's fine grey streaks (s), drawn along the feathers: they run down the crown, nape and neck.
+WINTER_CROWN = """
+    s1 .. s2 ..
+    .. s2 .. s1
+    .. s1 .. ..
+"""
+WINTER_CHEEK = """
+    s1 .. ..
+    .. s1 ..
+    s1 .. ..
+"""
+WINTER_NAPE = """
+    .. s1 .. s1
+    s1 .. s2 ..
+    s1 .. s1 ..
+"""
+
+# The chick's dark spots (s) on its down: a few big ones on the head, smaller on the back.
+CHICK_CROWN = """
+    .. s1 .. ..
+    .. .. .. s1
+    s1 .. .. ..
+"""
+CHICK_CHEEK = """
+    .. .. ..
+    s1 .. ..
+    .. .. ..
+"""
+CHICK_BACK = """
+    .. s1 .. ..
+    .. .. .. s1
+    s1 .. .. ..
+    .. .. s1 ..
+"""
+CHICK_FLANK = """
+    .. s1 .. ..
+    .. .. .. ..
+    .. .. .. ..
 """
 
 
@@ -57,19 +128,19 @@ def lit(p):
 
 
 def white(p):
-    """The white head, breast, belly and tail: light, greyer underneath and where boxes meet."""
-    return 3.4 + lit(p) * 0.7 - (p.joint < 1) * 0.8
+    """The white head, neck, breast, belly and tail: calm and light, greyer underneath only."""
+    return 3.4 + (p.ny > 0.5) * 0.6 - (p.ny < -0.5) * 1.0
 
 
 def mantle(p):
     """The pale grey back: the torso's top only."""
-    return 4.4 + (p.nz < -0.5) * 0.3 - (p.joint < 1) * 0.6
+    return 4.4
 
 
 def wing(p):
     """The folded inner wing, pale grey; its trailing edge (the last chord row on the big faces, the
     folded wing's lower edge) is painted a darker grey on top of it."""
-    return 4.2 + (p.ny > 0.5) * 0.5 - (p.joint < 1) * 0.7
+    return 4.2 + (p.ny > 0.5) * 0.3
 
 
 def trailing_edge(p):
@@ -95,33 +166,58 @@ def gonys(p):
     return ((p.face == "east") & (p.fx == p.fw - 1)) | ((p.face == "west") & (p.fx == 0))
 
 
+def markings(sheet, cube, face, grid, ramps, mirror=False):
+    """A drawn map on a whole face, also where the folded wing or the neck covers it at rest: it shows in flight."""
+    known = len(sheet.warnings)
+    sheet.feature(cube, face, grid, ramps, mirror=mirror)
+    del sheet.warnings[known:]
+
+
 def juvenile(sheet):
-    """The juvenile coat: mottled brown all over, a buff ground with darker brown blotches, the wing
-    tips dark brown, the bill dark; no red spot (it comes with the adult bill)."""
-    body = ["torso", "skull", "tail"] + WINGS
-    sheet.shade(BUFF, within(break_up(lambda p: 2.4 + lit(p) * 0.7 - (p.joint < 1) * 0.8, shift=1.5), 1, 3), cubes=body)
-    sheet.shade(BROWN, within(break_up(lambda p: 2.6 + (p.ny > 0.5) * 0.5, shift=1.0), 2, 3), cubes=body,
-                where=lambda p: p.noise(1.5, seed=3) > 0.6)
+    """The juvenile coat: mottled brown all over, a buff ground with dark feather centres in rows, the head paler,
+    the wing tips dark brown, the bill dark; no red spot (it comes with the adult bill)."""
+    body = ["torso", "neck", "skull", "tail"] + WINGS
+    maps = {"b": BUFF, "d": BROWN}
+    sheet.shade(BUFF, within(break_up(lambda p: 2.4 + lit(p) * 0.5, shift=0.8, speckle=0.0), 1, 3), cubes=body)
+    for face in ("up", "down"):
+        markings(sheet, "wing_right", face, JUVENILE_WING, maps, mirror=True)
+    markings(sheet, "torso", "up", JUVENILE_BACK, maps)
+    markings(sheet, "torso", "east", JUVENILE_FLANK, maps, mirror=True)
+    markings(sheet, "skull", "up", JUVENILE_CROWN, maps)
+    markings(sheet, "skull", "east", JUVENILE_CHEEK, maps, mirror=True)
+    sheet.shade(BROWN, 2, cubes="tail", where=lambda p: np.isin(p.face, ["up", "down"]) & (p.fy == 0))   # the dark tail band
     sheet.shade(BROWN, within(break_up(lambda p: 1.4 + (p.fx < 1) * 0.6, shift=0.6, speckle=0.0), 1, 2), cubes=HANDS)
     sheet.shade(BLACK, 1, cubes=["beak", "bill"])
 
 
 def winter(sheet):
-    """The winter coat: grey-brown streaks on the white head and the front of the neck."""
-    streaks = lambda p: p.grain(seed=5) > 0.68   # single texels: fine streaks, not blotches
-    sheet.shade(BUFF, 1, cubes="skull", where=streaks)
-    sheet.shade(BUFF, 1, cubes="torso", where=lambda p: streaks(p) & (p.nz < -0.5) & (p.y > 4))
+    """The winter coat: grey streaks on the white head and neck."""
+    streak = {"s": WHITE}
+    markings(sheet, "skull", "up", WINTER_CROWN, streak)
+    markings(sheet, "skull", "east", WINTER_CHEEK, streak, mirror=True)
+    markings(sheet, "skull", "south", WINTER_NAPE, streak)
+    sheet.shade(WHITE, 1, cubes="neck", faces="up", where=lambda p: (p.fx + 2 * p.fy) % 4 == 1)
 
 
 def chick(sheet, blink):
-    """The young form: a downy chick, grey-buff down with dark spots all over, a dark bill, dull pink
+    """The young form: a downy chick, warm grey down, paler below, with a few dark spots, a dark bill, dull pink
     legs. A chick has its down whatever the coat, so every coat paints the same."""
-    body = ["torso", "skull", "tail"] + WINGS + HANDS
-    sheet.shade(GREY, within(break_up(lambda p: 4.6 + lit(p) * 0.8 - (p.joint < 1) * 0.8, shift=1.5), 3, 5), cubes=body)
-    sheet.shade(BLACK, 2, cubes=body, where=lambda p: p.grain(seed=7) > 0.85)   # small single spots
-    sheet.shade(BLACK, 1, cubes=["beak", "bill"])
+    body = ["torso", "neck", "skull", "tail"] + WINGS + HANDS
+    spot = {"s": BROWN[1:]}
+    sheet.shade(WHITE, within(break_up(lambda p: 1.5 + (p.ny > 0.5) * 0.3 - (p.ny < -0.5) * 0.8, shift=0.6, speckle=0.0), 0, 2), cubes=body)
+    sheet.shade(WHITE, 1, cubes=["torso", "neck", "skull"], faces=["east", "west"])
+    markings(sheet, "skull", "up", CHICK_CROWN, spot)
+    markings(sheet, "skull", "east", CHICK_CHEEK, spot, mirror=True)
+    markings(sheet, "torso", "up", CHICK_BACK, spot)
+    markings(sheet, "torso", "east", CHICK_FLANK, spot, mirror=True)
+    sheet.shade(BLACK, 3, cubes="beak")
+    sheet.shade(BLACK, 1, cubes="bill")
     sheet.shade(PINK, break_up(lambda p: 1.6 + lit(p) * 0.4, shift=0.6, speckle=0.0), cubes=LEGS + FEET)
-    sheet.feature("skull", "east", SHUT_SIDE if blink else EYE_SIDE, {"e": EYE, "w": GREY}, at=(0, 0), mirror=True)
+    eyes(sheet, blink, WHITE[0])
+
+
+def eyes(sheet, blink, lid):
+    sheet.feature("skull", "east", SHUT_SIDE if blink else EYE_SIDE, {"e": EYE, "l": [lid]}, mirror=True)
 
 
 def paint(model, blink=False, coat=None, form=None):
@@ -129,15 +225,11 @@ def paint(model, blink=False, coat=None, form=None):
     if form == "young":
         chick(sheet, blink)
         return finish(sheet)
-    sheet.shade(WHITE, within(break_up(white, shift=1.0), 2, 4), cubes=["torso", "skull", "tail"])
-    sheet.shade(GREY, within(break_up(mantle, shift=1.0), 3, 5), cubes="torso", where=lambda p: p.ny > 0.5)
-    # The back of the neck: white on the back's front row, fading through mid grey (note 2). The top
-    # face's rows run from the tail (row 0) to the neck (row 4, under the skull).
-    sheet.shade(WHITE, 3, cubes="torso", faces="up", where=lambda p: (p.fy == 3) & (p.fx >= 1) & (p.fx <= 2))
-    sheet.shade(GREY, 4, cubes="torso", faces="up",
-                where=lambda p: ((p.fy == 3) & ((p.fx == 0) | (p.fx == 3))) | ((p.fy == 2) & (p.fx >= 1) & (p.fx <= 2)))
-    sheet.shade(GREY, within(break_up(wing, shift=1.0), 3, 5), cubes=WINGS + HANDS)
-    sheet.shade(GREY, 2, cubes=WINGS, where=trailing_edge)   # the darker grey lower edge of the folded wing (note 2)
+    sheet.shade(WHITE, within(break_up(white, shift=0.6, speckle=0.0), 2, 4), cubes=["torso", "neck", "skull", "tail"])
+    sheet.shade(WHITE, 3, cubes=["neck", "skull"], faces=["east", "west"])   # one shade where they overlap: no seam, no flicker
+    sheet.shade(GREY, within(break_up(mantle, shift=0.6, speckle=0.0), 4, 5), cubes="torso", where=lambda p: p.ny > 0.5)
+    sheet.shade(GREY, within(break_up(wing, shift=0.6, speckle=0.0), 4, 5), cubes=WINGS + HANDS)
+    sheet.shade(GREY, 3, cubes=WINGS, where=trailing_edge)   # the darker grey lower edge of the folded wing (note 2)
     sheet.shade(BLACK, within(break_up(tip, shift=0.5, speckle=0.0), 1, 2), cubes=HANDS)
     sheet.shade(WHITE, 3, cubes=HANDS, where=mirror_spot)
     # The bill is smooth horn: a small shift; the lower mandible a step darker, the red gonys spot
@@ -150,8 +242,10 @@ def paint(model, blink=False, coat=None, form=None):
         juvenile(sheet)
     elif coat == "winter":
         winter(sheet)
-    lid = BUFF if coat == "juvenile" else WHITE
-    sheet.feature("skull", "east", SHUT_SIDE if blink else EYE_SIDE, {"e": EYE, "w": lid}, at=(0, 0), mirror=True)
+    # The neck stands a hair wider than the skull: its front end is dark at the sides,
+    # or it draws a pale line down the cheek.
+    sheet.shade(BUFF if coat == "juvenile" else WHITE, 1, cubes="neck", faces="north", where=lambda p: np.abs(p.x) > 1)
+    eyes(sheet, blink, BROWN[3] if coat == "juvenile" else WHITE[1])
     return finish(sheet)
 
 
