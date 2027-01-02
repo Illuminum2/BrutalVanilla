@@ -43,11 +43,13 @@ public final class FlierSignalsGameTest {
 	private static final int PAD_SIZE = 25, SECOND = 20;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 40;
-	/** Where a hunter goes that has left its kill: further than the 10 blocks at which a bird flees it. */
+	/** Where the hyena waits before it comes to take the kill. */
 	private static final Vec3 AWAY = new Vec3(23.5, 2, 1.5);
 	private static final long DAWN = 23500;
 	private static final String WARNING = "threat";
 	private static final BlockPos CARCASS = new BlockPos(8, 2, 12), LEDGE = new BlockPos(18, 4, 12);
+	/** Within 32 blocks of the kill, away from the flight in from the ledge. */
+	private static final BlockPos RETREAT = CARCASS.west(29);
 
 	/** The lighter eagle leaves its kill to the vulture, which eats its fill there. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 56, skyAccess = true)
@@ -88,7 +90,11 @@ public final class FlierSignalsGameTest {
 						"came with the lynx at it: " + vulture.trace))
 				.thenExecute(() -> lynx.atIt(false))
 				.thenWaitUntil(() -> helper.assertTrue(vulture.eats(), "does not eat: " + vulture.trace))
-				.thenExecute(() -> helper.assertTrue(lynx.routine.needs().kill() != null, "took it from the heavier one"))
+				.thenExecute(() -> {
+					helper.assertTrue(lynx.mob.isAlive() && lynx.mob.blockPosition().equals(helper.absolutePos(RETREAT)),
+							"lost the hunter at " + helper.relativeVec(lynx.mob.position()));
+					helper.assertTrue(lynx.routine.needs().kill() != null, "took it from the heavier one");
+				})
 				.thenSucceed();
 	}
 
@@ -332,7 +338,10 @@ public final class FlierSignalsGameTest {
 			routine = new GroundRoutine(plan, mob, Marks.SITE, FlierSignalsGameTest::profile, 1);
 			routine.restore(new Needs(0.9, 0, 0, new Needs.Kill(kill.x, kill.y, kill.z, GroundSite.GROUND, 1, atIt)));
 			if (!atIt) {
-				Vec3 away = helper.absoluteVec(AWAY);
+				// Leaving it beneath the bird's circle can provoke a second flight from the lynx.
+				// This spot lies inside the loaded margin but beyond the grass of the pad.
+				helper.setBlock(RETREAT.below(), Blocks.GRASS_BLOCK);
+				Vec3 away = Vec3.atBottomCenterOf(helper.absolutePos(RETREAT));
 				mob.teleportTo(away.x, away.y, away.z);
 			}
 		}

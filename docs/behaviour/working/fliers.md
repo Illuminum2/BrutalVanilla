@@ -64,7 +64,9 @@ its site. To a kill another is still at it
 comes by [the `food` signal](carrion-and-fishing.md#the-food-signal), as a ground animal does. What it eats from
 draws others by the same signal, and a heavier one drives it off. Birds of its
 own kind, which it has a `squabble` with, share a carcass and leave it to each
-other only by that (`FlierSignalsGameTest`). The signal reaches 16 blocks in
+other only by that (`FlierSignalsGameTest`). A bird pushed out of reach
+breaks off its bite immediately. It has to come back and finish a meal
+before its hunger clears (`YoungFliersGameTest`). The signal reaches 16 blocks in
 sight, so it draws a bird on the ground, on its ledge or low over the kill, not
 one that soars at the vulture's 40.
 

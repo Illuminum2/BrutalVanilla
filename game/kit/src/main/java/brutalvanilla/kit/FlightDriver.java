@@ -1134,6 +1134,13 @@ public final class FlightDriver implements AnimalRoutine {
 
 	/** A bout under way: ended when its routine chooses otherwise, or at the end of its hold. */
 	private void hold(long dayTime, @Nullable String near) {
+		// A neighbour can push it out of reach between decisions, even on the last tick of a bite.
+		if (current == Choice.FEED && food != null && at(food).distanceTo(mob.position()) > FlightRoutine.AT_FOOD) {
+			mob.cut();
+			chooseAfresh();
+			reason = "stopped feeding: out of reach";
+			return;
+		}
 		boolean hurry = routine.rest().hurry();
 		if (current == Choice.REST && (mob.isHeld() || hurry)) {
 			String woken = recovery.woken();
