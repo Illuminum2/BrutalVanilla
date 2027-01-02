@@ -43,11 +43,41 @@ public final class FlierSignalsGameTest {
 	private static final int PAD_SIZE = 25, SECOND = 20;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 40;
-	/** Where a hunter goes that has left its kill: further than the 10 blocks at which a bird flees it. */
+	/** Where the hyena waits before it comes to take the kill. */
 	private static final Vec3 AWAY = new Vec3(23.5, 2, 1.5);
 	private static final long DAWN = 23500;
 	private static final String WARNING = "threat";
 	private static final BlockPos CARCASS = new BlockPos(8, 2, 12), LEDGE = new BlockPos(18, 4, 12);
+	/** Within 32 blocks of the kill, away from the flight in from the ledge. */
+	private static final BlockPos RETREAT = CARCASS.west(29);
+
+	/** Remove the meal on the very tick that would satisfy hunger, between ordinary decisions. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 56, skyAccess = true)
+	public void aVultureCannotFinishAMissingMeal(GameTestHelper helper) {
+		stage(helper, true);
+		var plan = GriffonVultureFlight.PLAN;
+		var routine = plan.routine();
+		var feed = routine.feed();
+		var bite = new GroundPlan.Action(feed.action().name(), feed.action().clip(), new GroundPlan.Duration(1, 1));
+		var shortFeed = new FlightRoutine.Feed(bite, feed.hungerAbove(), feed.carcassWithin(), feed.zones(), feed.comes());
+		var shortMeal = new FlightRoutine(routine.soar(), shortFeed, routine.flyTo(), routine.rest(), routine.watch());
+		Grazer bird = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, Vec3.atBottomCenterOf(CARCASS.east()));
+		bird.manual();
+		var driver = new FlightDriver(shortMeal, plan.times(), plan.soar(), plan.fly(), plan.walk(), bird,
+				helper.absolutePos(LEDGE), (level, from, within) -> Marks.SITE.carcasses(level, from, within).stream()
+						.map(s -> new Vec3(s.x(), s.y(), s.z())).findFirst().orElse(null), 1);
+		driver.drives(0.9, 0);
+		helper.onEachTick(() -> {
+			if (bird.isHeld() && bird.action().name().equals(bite.clip())) {
+				helper.setBlock(CARCASS, Blocks.AIR);
+				driver.tick(LabAnimal.DAY);
+				helper.assertTrue(driver.needs().hunger() > 0.8, "got credit for a carcass that was gone");
+				helper.succeed();
+				return;
+			}
+			driver.tick(LabAnimal.DAY);
+		});
+	}
 
 	/** The lighter eagle leaves its kill to the vulture, which eats its fill there. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 56, skyAccess = true)
@@ -88,7 +118,11 @@ public final class FlierSignalsGameTest {
 						"came with the lynx at it: " + vulture.trace))
 				.thenExecute(() -> lynx.atIt(false))
 				.thenWaitUntil(() -> helper.assertTrue(vulture.eats(), "does not eat: " + vulture.trace))
-				.thenExecute(() -> helper.assertTrue(lynx.routine.needs().kill() != null, "took it from the heavier one"))
+				.thenExecute(() -> {
+					helper.assertTrue(lynx.mob.isAlive() && lynx.mob.blockPosition().equals(helper.absolutePos(RETREAT)),
+							"lost the hunter at " + helper.relativeVec(lynx.mob.position()));
+					helper.assertTrue(lynx.routine.needs().kill() != null, "took it from the heavier one");
+				})
 				.thenSucceed();
 	}
 
@@ -332,7 +366,10 @@ public final class FlierSignalsGameTest {
 			routine = new GroundRoutine(plan, mob, Marks.SITE, FlierSignalsGameTest::profile, 1);
 			routine.restore(new Needs(0.9, 0, 0, new Needs.Kill(kill.x, kill.y, kill.z, GroundSite.GROUND, 1, atIt)));
 			if (!atIt) {
-				Vec3 away = helper.absoluteVec(AWAY);
+				// Leaving it beneath the bird's circle can provoke a second flight from the lynx.
+				// This spot lies inside the loaded margin but beyond the grass of the pad.
+				helper.setBlock(RETREAT.below(), Blocks.GRASS_BLOCK);
+				Vec3 away = Vec3.atBottomCenterOf(helper.absolutePos(RETREAT));
 				mob.teleportTo(away.x, away.y, away.z);
 			}
 		}

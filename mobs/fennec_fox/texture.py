@@ -35,7 +35,7 @@ EYE = """
     c3
 """
 LID = """
-    f4
+    f2
     f1
     c3
 """
@@ -44,17 +44,33 @@ NOSE = """
     d0 d1
     c3 c2
 """
+GRAIN = 20   # the seed of the clumps, the one with the smallest plain patches
+
+
+def clumps(p):
+    """The coat's grain: calm clumps of 2-5 texels a step darker or lighter, over seams and parts alike."""
+    n = p.noise(2.0, seed=GRAIN)
+    return 1.0 * (n > 0.6) - 1.0 * (n < 0.4)
+
+
+def nape(p):
+    """The hindmost column of the skull's sides: it lies in one plane with the chest and the neck, so it is painted
+    as they are."""
+    return (p.cube == "skull") & (np.abs(p.nx) > 0.5) & (p.z > -3)
+
+
 def fur(p, mottle=0.6, paler=0.0):
     """The sandy coat everywhere: orientation, height, joints; paler lifts it for the kit's lighter, softer coat."""
-    base = 3.6 + paler
+    base = 3.6 + paler * np.where(p.ny > 0.5, 0.6, 1.0)
     base += (p.ny > 0.5) * 1.0                       # tops
     base -= (p.ny < -0.5) * 1.5                      # bottoms
-    base -= (np.abs(p.nx) > 0.5) * 0.3               # sides a little down
+    base += (np.abs(p.nx) > 0.5) * 0.5               # flanks pale: the desert coat has little contrast
     base -= (p.nz > 0.5) * 0.8                       # backs
     base += (p.y - 6) / 6                            # lighter along the back, darker towards the belly
-    base -= (p.joint < 1) & (p.y > 1)                # occlusion where boxes meet (not at the feet)
+    trunk = np.isin(p.cube, BODY + ["neck", "skull"])    # one calm coat; the neck's hidden end slides out of the chest
+    base -= 0.5 * ((p.joint < 1) & (p.y > 1) & ~trunk)   # occlusion where boxes meet (not at the feet)
     base += mottle * (p.noise(4.0, seed=3) - 0.5)    # soft mottling, broad clouds
-    return base
+    return base + 0.8 * clumps(p)
 
 
 def cream_area(p):
@@ -64,16 +80,17 @@ def cream_area(p):
     bottom = np.where(p.cube == "chest", 3, 4)       # each body box's lowest y
     belly = body & ((p.ny < -0.5) | ((p.y < bottom + 1) & (np.abs(p.nx) > 0.5)))
     throat = (p.cube == "chest") & (p.nz < -0.5) & (p.y < 6)
-    legs = np.isin(p.cube, LEGS) & ((p.y < 2.5 + p.noise(1.5, seed=5)) | (p.nz < -0.5) & (p.y < 3.5))
+    legs = np.isin(p.cube, LEGS) & (p.y < np.where(p.z < 0, 2, 3))     # the front ones lower: they come through the breast in the run
+    neck = (p.cube == "neck") & ((p.ny < -0.5) | ((p.nz < -0.5) & (p.y < 5)))
     skull = p.cube == "skull"
-    face = skull & (((p.nz < -0.5) & (p.y < 7)) | (p.ny < -0.5) | ((np.abs(p.nx) > 0.5) & (p.y < 6)))
+    face = skull & (((p.nz < -0.5) & (p.y < 7)) | (p.ny < -0.5) | ((np.abs(p.nx) > 0.5) & (p.y < 6) & ~nape(p)))
     muzzle = (p.cube == "muzzle") & (p.ny < 0.5)
     under_tail = np.isin(p.cube, ["tail", "tail_tip"]) & (p.ny < -0.5)
-    return belly | throat | legs | face | muzzle | under_tail
+    return belly | throat | neck | legs | face | muzzle | under_tail
 
 
 def cream(p):
-    return np.clip(2.6 + (p.ny > 0.5) - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.5 + (p.y - 4) / 8, 1.0, 4.0)
+    return np.clip(2.6 + (p.ny > 0.5) - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.5 + (p.y - 4) / 8 + 0.7 * clumps(p), 1.0, 4.0)
 
 
 def tail_dist(p):
@@ -120,15 +137,15 @@ def paint(model, blink=False, pink_ears=PINK_EARS, form=None):
     skin inside the ear instead of the sandy rim and pale hairs."""
     sheet = Sheet(model.read())
     young = form == "young"
-    paler = 0.6 if young else 0.0                     # the kit's coat: paler and softer (kit.jpg)
-    sheet.shade(FUR, break_up(lambda p: fur(p, paler=paler), shift=0.8 if young else 1.0))
+    paler = 1.0 if young else 0.0                     # the kit's coat: paler and softer (kit.jpg)
+    sheet.shade(FUR, break_up(lambda p: fur(p, mottle=0.4, paler=paler), shift=0.3))
     # The face carries the features' colours: its fur varies less.
-    sheet.shade(FUR, break_up(lambda p: fur(p, mottle=0.0, paler=paler), shift=0.8, speckle=0.0), cubes="skull",
-                faces=["north", "east", "west"])
-    sheet.shade(CREAM, break_up(cream, shift=0.6, speckle=0.03), where=cream_area)
+    sheet.shade(FUR, break_up(lambda p: fur(p, mottle=0.0, paler=paler), shift=0.3, speckle=0.0), cubes="skull",
+                faces=["north", "east", "west"], where=lambda p: ~nape(p))
+    sheet.shade(CREAM, break_up(cream, shift=0.3, speckle=0.0), where=cream_area)
     sheet.shade(FUR, break_up(1.2, shift=0.4, speckle=0.0), where=stripe)
     sheet.shade(DARK, break_up(lambda p: 1.2 + (p.ny > 0.5) * 0.8, shift=0.5, speckle=0.0), where=tail_tip)
-    sheet.shade(DARK, 2, where=gland)                 # one flat step: a small patch
+    sheet.shade(FUR, 0, where=gland)                  # one flat step: a small patch
     if pink_ears:
         sheet.shade(CREAM, break_up(lambda p: 3.4 + (p.y - 9) / 4, shift=0.4, speckle=0.0), where=ear_rim)
         sheet.shade(PINK, break_up(lambda p: 2.4 + (p.y - 9) / 2, shift=0.4, speckle=0.0), where=ear_skin)

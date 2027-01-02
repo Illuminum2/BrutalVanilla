@@ -14,9 +14,9 @@
 Inspired by the Gothic goblins, our own design:
 
 - Thin, wiry arms and legs, a small pot belly, a bald head too big for
-  the body with large ears sweeping out and back.
+  the body with large pointed ears sweeping out and back.
 - Big yellow eyes under a heavy brow, a wide mouth with a few teeth.
-- A brown leather loincloth (a thin box on `body`) and a rough wooden
+- A brown leather belt and loincloth (a thin box on `body`) and a rough wooden
   club, thicker at the end.
 - Skin a dull olive green-grey, lighter on the belly; the black coat
   near-black grey with the same eyes.
@@ -47,7 +47,7 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | `leg_left`, `leg_right`; arms swing opposite the legs; `body` bob and sway; `head` nod; `ear_left`, `ear_right` follow |
-| `run` | charging or fleeing | as `walk`, wider and faster; `body` leans further forward; arms pump bent |
+| `run` | charging or fleeing | as `walk`, wider and faster; `body` leans further forward; `head` held level over its bob; ears laid back |
 | `stalk` | alone, near the player | as `walk`, short and slow; `body` leans 15 degrees further, `head` stays up |
 | `breathe` | always (ambient) | `body` widens 0 to 2.5 % and deepens half as much, one breath in 1.75 s; `loincloth` swells with it; `head` and arms keep their size and place |
 | `sway` | always (ambient) | `head` drifts 4 degrees to each side over 6 s and nods 1.5 over 3 s |
@@ -74,7 +74,8 @@ looks round.
 
 With the step: the body dips onto each footfall and sways a little to the
 standing leg, the arms swing opposite the legs and late, the head nods
-after each footfall and the ears flap after it. The run: each foot down
+after each footfall and the ears flap after it (in the run the head stays
+level). The run: each foot down
 30 % of the cycle and a 48 degree swing give a 2.0 block stride per 0.34 s
 cycle, so the clip travels the plan's 5.8 blocks/s at 2.9 strides a second
 (#253).

@@ -24,10 +24,10 @@ trim_stall = "The wing of that side drops and the body twists after it"
 trim_strain = "Under load the wings bend up"
 trim_push = "Just off the ground the legs still hang from the push"
 land = "Rears up with the tail fanned and wings braking, feet swung forward; touches down and folds its wings"
-eat_held = "Stands on one foot and holds the food to the bill with the other, biting and turning it (the loop)"
+eat_held = "Stands on one foot and holds the food to the bill with the other, one bite and one turn of it (the loop)"
 preen = "Bill through the chest, under a wing and along the tail (the loop), then a rousing shake"
-sleep = "Perched on one leg, feathers puffed, the head turned back onto the back; slow breathing (the loop); wakes with a wing-and-leg stretch and a shake"
-dance = "Bobs its head to the beat and sways side to side, stepping in place (the loop)"
+sleep = "Standing settled on its legs, feathers puffed, the head drawn into the shoulders; slow breathing (the loop); wakes with a wing-and-leg stretch and a shake"
+dance = "One sway to each side, stepping in place, with one bob of the head (the loop)"
 perch = "On a player's shoulder: upright, feet together, the tail hanging straight down, breathing (the loop)"
 
 [play]
@@ -35,11 +35,11 @@ land = { marks = { touch = 0.75 } }
 brake = { claims = ["body", "wing_right", "wing_left"] }
 glide = { claims = ["body", "wing_right", "wing_left"] }
 fly = { claims = ["body", "wing_right", "wing_left"], marks = { sound = 0.0 } }
-eat_held = { loop = [0.6, 2.6], claims = ["head", "leg_left"], marks = { sound = 0.75 } }
+eat_held = { loop = [0.6, 1.6], claims = ["head", "leg_left"], marks = { sound = 0.75 } }
 preen = { loop = [0.5, 4.1], claims = ["head"] }
-sleep = { loop = [2.2, 6.2], hurry = { from = 8.0, to = 9.6, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
-dance = { loop = [0.3, 4.3], claims = ["body", "head"] }
-perch = { loop = [0.6, 3.0], claims = ["body", "tail", "leg_right", "leg_left"] }
+sleep = { loop = [2.2, 4.2], hurry = { from = 6.0, to = 7.6, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+dance = { loop = [0.3, 1.3], claims = ["body", "head"] }
+perch = { loop = [0.6, 1.8], claims = ["body", "tail", "leg_right", "leg_left"] }
 take_off = { marks = { sound = 0.7, leave = 0.4 } }
 
 [planned]

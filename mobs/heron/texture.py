@@ -22,15 +22,19 @@ BILL = ramp("heron_bill")
 # The head's side (4 long, 3 high) as seen from the mob's right (`ascii --cube skull --face
 # east`: the front is on the right): the black stripe from above the eye back to the plume, the
 # yellow iris, the black pupil in front (note 6). Mirrored onto the left side. The blink shuts
-# both under the white lid.
+# both under a lid a shade darker than the cheek.
 FACE = """
     k0 k1 k0 ..
     .. .. b3 k0
 """
 FACE_BLINK = """
     k0 k1 k0 ..
-    .. .. p6 p6
+    .. .. p5 p5
 """
+# The front of the neck, down over its two boxes: soft grey dashes (1) on the white, in low contrast (note 2).
+# The rows on both sides of the bend and at the ends are mostly hidden.
+STREAKS = {"neck_upper": np.array([[0, 0], [0, 0], [0, 1], [0, 1], [1, 0]]),
+           "neck_lower": np.array([[1, 0], [1, 0], [0, 1], [0, 0], [0, 0]])}
 
 
 def has(p, word):
@@ -72,26 +76,14 @@ def shoulder(p):
     return (side & (p.fy >= 1) & (along(p) < np.where(p.fy == 1, 2, 1)) & (p.fy < 3)) | ((p.nz < -0.5) & (p.fy >= 1) & (p.fy < 3))
 
 
-def neck(p):
-    """White neck, the sides a step greyer, the back greyer still."""
-    return 6.2 + (p.y - 12.5) / 10 + orient(p, top=-0.6, side=-0.6, bottom=0, back=-0.9)
-
-
-def streak(p):
-    """The streaks down the front of the neck: soft grey dashes, left and right in turn (low
-    contrast: note 2)."""
-    front = p.nz < -0.5
-    return front & ((p.fy + (p.fx == 1) * 2) % 4 < 2)
-
-
 def head(p):
     return 6.5 + orient(p, top=0.6, side=-0.4, back=-0.6, bottom=-1.2)
 
 
 def bill(p):
-    """The beak: yellow, darker along its underside, lighter on top. A bare, smooth
-    material: little noise."""
-    return 3.0 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 1.2 - (np.abs(p.nx) > 0.5) * 0.3
+    """The beak: yellow, darker along its underside and where it comes out of the face, lighter on top.
+    A bare, smooth material: no noise."""
+    return 3 + (p.ny > 0.5) - (p.ny < -0.5) * (1 + (p.z > -8)) - ((np.abs(p.nx) > 0.5) & (p.z > -6))
 
 
 def leg(p):
@@ -113,15 +105,14 @@ def toes(p):
 def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(PLUMAGE, break_up(body, shift=1.2, speckle=0.05), cubes="torso")
+    sheet.shade(PLUMAGE, break_up(lambda p: body(p) + (p.noise(2.0, 5) - 0.5) * 2 * (p.ny < -0.5), shift=1.2, speckle=0.05), cubes="torso")
     sheet.shade(PLUMAGE, break_up(lambda p: 2.4 + orient(p) - (p.joint < 1) * 0.6, shift=1.0), cubes="tail")
-    sheet.shade(PLUMAGE, break_up(neck, shift=0.4, speckle=0.01), cubes=["neck_lower", "neck_upper"])
-    # The neck's two boxes cross at the bend, their sides in one plane: one even shade there.
-    sheet.shade(PLUMAGE, 6, cubes=["neck_lower", "neck_upper"], faces=["east", "west"])
-    sheet.shade(PLUMAGE, break_up(lambda p: np.where(streak(p), 4.5, np.nan), shift=0.4, speckle=0),
-                cubes=["neck_lower", "neck_upper"])
+    # The neck one even white: its two boxes cross at the bend, and any patch there reads as a loose piece.
+    sheet.shade(PLUMAGE, 6, cubes=list(STREAKS))
+    for half, streaks in STREAKS.items():
+        sheet.shade(PLUMAGE, 5, cubes=half, faces="north", where=lambda p, m=streaks: m[p.fy.astype(int), p.fx.astype(int)] > 0)
     sheet.shade(PLUMAGE, break_up(head, shift=0.6, speckle=0.03), cubes="skull")
-    sheet.shade(BILL, break_up(bill, shift=0.4, speckle=0.02), cubes="bill")
+    sheet.shade(BILL, bill, cubes="bill")
 
     coverts, tips = ["wing_right", "wing_left"], ["wing_tip_right", "wing_tip_left"]
     sheet.shade(PLUMAGE, break_up(wing, shift=1.2, speckle=0.05), cubes=coverts)
@@ -136,8 +127,8 @@ def paint(model, blink=False, variant=None):
     sheet.shade(PLUMAGE, break_up(lambda p: 4.6 + orient(p), shift=0.8), where=lambda p: has(p, "shank") & (p.y > 4))
     sheet.shade(BILL, toes, cubes=["foot_right", "foot_left"])
 
-    # The plume one even black (note 11): a thin plane of a single black feather, too small to shade.
-    sheet.shade(BLACK, 1, cubes=["plume", "plume_tip"])
+    # The plume one even black (note 11), too thin to shade.
+    sheet.shade(BLACK, 1, cubes="plume")
     sheet.shade(BLACK, lambda p: p.fx % 2, cubes="skull", faces="south", where=lambda p: p.fy == 0)
     ramps = {"b": BILL, "k": BLACK, "p": PLUMAGE}
     sheet.feature("skull", "east", FACE_BLINK if blink else FACE, ramps, at=(0, 0), mirror=True)

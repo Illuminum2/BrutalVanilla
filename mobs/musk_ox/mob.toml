@@ -13,7 +13,7 @@ authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
 [forms]
-female = "The cow: smaller, thinner horns with hair between them, no boss"
+female = "The cow: smaller, thinner horns from a small boss with hair between its halves"
 young = "The calf: no boss, horn buds, a short dark coat, a larger head and longer legs"
 
 [coats]
@@ -30,9 +30,9 @@ walk = "Slow lateral four-beat walk, the head nodding with each forefoot, the ha
 run = "Gallop for fleeing, chasing and the charge's rush: head low, the skirt swinging back"
 breathe = "The body swells and settles, one breath in 2 s; the skirt with it"
 sway = "The head drifts slowly to each side and nods, the throat hair after it"
-graze = "Head down to the grass, chewing nods (the loop), up again"
-sleep = "Lies down as cattle do, on its folded legs breathing slowly (the loop), gets up hind end first"
-warn = "Rubs its face down a foreleg, lowers the head and paws with the other forefoot (the loop)"
+graze = "Head down to the grass, one slow tug at it (the loop), up again"
+sleep = "Lies down as cattle do, on its folded legs one slow breath (the loop), gets up hind end first"
+warn = "Rubs its face down a foreleg, lowers the head and paws once with the other forefoot (the loop)"
 attack = "A head-low butt: the head dips, drives forward and the horns hook up; over standing or any gait"
 
 [planned]
@@ -40,7 +40,7 @@ trot = "Diagonal trot, for hurrying"
 dig = "Scrapes snow away with the forefeet in turn, nose down, to graze under it"
 
 [play]
-graze = { loop = [1.35, 3.75], hit = { head = { along = 0.95, bottom = 0, top = 0.9, length = 1 } }, claims = ["head"], marks = { sound = 1.7 } }
-warn = { loop = [0.5, 4.55], hit = { head = { bottom = 0.15, top = 1.05 } }, claims = ["head"], marks = { sound = 3.05 } }
+graze = { loop = [1.35, 2.75], hit = { head = { along = 0.95, bottom = 0, top = 0.9, length = 1 } }, claims = ["head"], marks = { sound = 1.7 } }
+warn = { loop = [0.5, 3.0], hit = { head = { bottom = 0.15, top = 1.05 } }, claims = ["head"], marks = { sound = 2.2 } }
 attack = { marks = { hit = 0.5 }, travel = { forward = 1.0, from = 0.2, to = 0.5 } }
-sleep = { loop = [4.0, 10.0], height = 1.0, hit = { head = { along = 0.95, bottom = 0.1, top = 0.75, length = 1 } }, hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "beard", "skirt_right", "skirt_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.0, 8.0], height = 1.0, hit = { head = { along = 0.95, bottom = 0.1, top = 0.75, length = 1 } }, hurry = { from = 10.8, to = 14.6, least = 1.2 }, claims = ["body", "neck", "head", "beard", "skirt_right", "skirt_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }

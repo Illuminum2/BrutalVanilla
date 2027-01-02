@@ -42,12 +42,13 @@ source = "lichen"               # estimate: moss and low plants under snow
 feed = { action = "graze", gait = "walk" }   # the snow sweep: the horn swings left and right, then crops
 
 [behaviours.alert]
-watch = { action = "alert" }    # head up, ears forward, tail up, two snorts
+watch = { action = "alert" }    # head up, ears forward, tail up, a snort
 
 [behaviours.warn]
 display = { action = "warn" }   # head low, a snort, the forefoot stamps
 
 [behaviours.defend]
+sweep = true
 move = { gait = "charge" }      # head fixed and low, horn level: not the run
 strike = { action = "attack", gait = "charge" }   # the horn hook at the end of the charge
 bluff = 0.4                     # estimate, from living rhinos
@@ -65,7 +66,7 @@ other = "alert"                 # short-sighted: lifts its head to any noise and
 
 [sounds]
 call    = { how = "A deep huffing grunt" }   # estimate, from living rhinos
-alarm   = { how = "Two snorts", clip = "alert" }
+alarm   = { how = "A snort", clip = "alert" }
 threat  = { how = "A snort and a stamp", clip = "warn" }
 contact = { how = "A soft squeak between cow and calf" }   # estimate
 hurt    = { how = "A hoarse squeal" }

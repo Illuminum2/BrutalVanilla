@@ -24,7 +24,7 @@ What the idea leaves open, or the real animal does differently:
 - Trumpeting is part of `warn` now; a `trumpet` of its own and dusting
   with snow (as the elephant's `douse`) are planned.
 - Sleep as the elephant: mostly standing, lying on its side now and then;
-  `sleep` is the lying one.
+  `sleep` is the lying one, on the belly as the other large animals.
 - The herd closing round the calves is the mod's AI. The hair skirt,
   ears, trunk tip and tail follow the body late. Blinking is a texture
   swap.
@@ -43,7 +43,7 @@ What the idea leaves open, or the real animal does differently:
 | `sniff` | at random, a player or predator near | `trunk_*` rises in an S and works the air; `head` lifts a little |
 | `warn` | player or predator close | `ear_left`, `ear_right` out; `head` up; `trunk_*` thrown up; a step forward, head shake (the loop) |
 | `attack` | the hit | `head` drops, then hooks the tusks forward and up; `trunk_*` curls away |
-| `sleep` | resting | `body` sinks onto its side, legs out; slow breathing (the loop); rocks onto the chest, front up first |
+| `sleep` | resting | `body` sinks hind end first onto its belly, trunk out on the ground; slow breathing (the loop); front up first |
 
 ## Gait
 

@@ -177,7 +177,12 @@ public final class AnimPlayer {
 	 * its crouch; null lets go. A gait its way of moving does not have is not held.
 	 */
 	public void holdGait(@Nullable Clip gait) {
-		speeds.hold(gait);
+		holdGait(gait, false);
+	}
+
+	/** If by distance, use a timed gait's planned speed and cycle length as its stride. */
+	public void holdGait(@Nullable Clip gait, boolean byDistance) {
+		speeds.hold(gait, byDistance);
 	}
 
 	/** From the next frame {@code source} weighs the gaits: it takes over from the speed over {@link #GAIT_FADE}. */

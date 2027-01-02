@@ -38,7 +38,7 @@ What the idea leaves open, or the real shark does differently:
 | `swim` | moving (the idea's cruise) | `tail` and `tail_fin` sweep, late; `body` a little yaw; `fin_right`, `fin_left` held out, small tilt. Claims tail, tail fin and pectorals |
 | `breathe` | always (ambient) | `head` widens a hair at the gills, `jaw` opens up to 4 degrees, one beat in 2 s |
 | `charge` | rushing at prey | `tail`, `tail_fin` wide fast beats; `fin_right`, `fin_left` swept back; `jaw` opening towards the end. Claims body, tail, tail fin, pectorals |
-| `attack` | the bite | `head` lifts, `jaw` drops and snaps (the hit), then `head` and `body` shake side to side twice |
+| `attack` | the bite | `head` lifts, `jaw` drops and snaps (the hit), then `head` and `body` saw once to each side |
 | `warn` | a rival or a player close | `body` hunched (head and tail down), `fin_right`, `fin_left` dropped, `jaw` slowly open, then back |
 
 ## Gait

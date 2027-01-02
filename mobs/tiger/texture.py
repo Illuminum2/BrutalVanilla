@@ -1,8 +1,8 @@
 """The tiger's texture, painted by rules in model space (docs/texturing.md).
 
-The boxes are few; the tiger is in the paint: the black stripes running down the flanks from the
-back, closer on the rump, bands on the outside of the legs and rings on the tail with a black tip;
-the white belly, throat, inner legs, cheeks, cheek ruffs, chin and the spots over the eyes; the
+The boxes are few; the tiger is in the paint: the black stripes, drawn by hand as maps, running down
+the flanks from the back, forking and breaking off, closer on the rump, bands on the thighs and rings
+on the tail with a black tip; the white belly, throat, inner legs, cheeks, cheek ruffs, chin and the spots over the eyes; the
 black ear backs with their white spot.
 
 Ramps: tiger_fur (7 shades, 0 dark .. 6 light) for the orange coat, lynx_dark (4, warm near-black)
@@ -11,7 +11,7 @@ for the eyes, crocodile_tongue (4) for the pink nose pad.
 
 Forms and coats (build.py, BODY and COATS): every rule reads the model's measures from G, so it fits
 the old tiger and the cub. The old tiger: the coat on lynx_fur (greyer, faded), hip bones and a
-hollow flank, pale scars on the face, the belly skin white. The cub: a looser, fluffier coat. The
+hollow flank, pale scars on the face. The cub: a looser, fluffier coat. The
 pale coat (the white tiger): lynx_cream fur, panda_brown stripes, heron_plumage blue-grey eyes. The
 snow coat (the Amur tiger): the orange a step paler, the stripes wider apart and shorter, the long
 cheek and throat fringe (coat_snow_ruff) white with a ragged edge. Light from the top left; tops lighter,
@@ -42,13 +42,14 @@ BLUE = ramp("heron_plumage")[1:4]   # 454c59 5b6371 707b89: the white tiger's gr
 # width, the chest's and the rump's undersides, the skull's front and underside, the tail's pivot
 # (y, z) and its segments' pivot-to-pivot lengths.
 ADULT = dict(back=15, half=5, belly=7, rump_belly=8, skull_front=-16, skull_bottom=8, tail_pivot=(13, 9),
-             tail_steps=(6, 5, 5), neck=11)
+             tail_steps=(5, 5, 5), fore_front=-10, hind_front=5)
+ADULT_FRONT = -11            # the adult chest's front: the stripe maps' first column
 G = dict(ADULT)
 STYLE = dict(form=None, coat=None)
 
-# The tail's segments in the rest pose (build.py: pivots, and pitches 65, -30, -35): each segment's
+# The tail's segments in the rest pose (build.py: pivots, and pitches 60, -25, -25): each segment's
 # pivot in model space, its direction, and the arc length along the tail where it starts.
-_DIRS = [65, 35, 0]                    # each segment's total pitch, degrees
+_DIRS = [60, 35, 10]                   # each segment's total pitch, degrees
 
 
 def _segments():
@@ -62,9 +63,6 @@ def _segments():
 
 SEGMENTS = _segments()
 
-
-def _tail_length():
-    return float(sum(G["tail_steps"]))
 
 # The face: the left half of the skull's front (columns 0..3, rows y 13..8, top first), mirrored to
 # the right. f the coat, d black, c white, e the amber eye; '..' is left as the rule painted it
@@ -101,13 +99,23 @@ EAR_BACK = """
 """
 
 
+GRAIN = 7   # the seed of the clumps, the one with the smallest plain patches
+
+
+def clumps(p):
+    """The coat's grain: calm clumps of 2-6 texels a step darker or lighter, over seams and parts alike."""
+    n = p.noise(2.3, seed=GRAIN)
+    return 1.0 * (n > 0.6) - 1.0 * (n < 0.4)
+
+
 def fur(p):
     """The orange coat everywhere: orientation, height, joints."""
     base = 3.6
     base += (p.ny > 0.5) * 0.6                       # tops (calm, so the stripes read: note 5)
     base -= (p.ny < -0.5) * 1.5                      # bottoms
     base -= (np.abs(p.nx) > 0.5) * 0.3               # sides a little down
-    base -= (p.nz > 0.5) * 0.8                       # backs
+    nape = (p.cube == "skull") & (p.nz > 0.5)       # bared when the head goes down: as the rest of the head
+    base -= (p.nz > 0.5) * 0.8 * ~nape               # backs
     base += (p.y - G["back"] * 2 / 3) / (G["back"] * 0.6)   # lighter along the back, darker towards the paws
     if STYLE["coat"] == "snow":
         base += 0.7                                  # the Amur's paler orange
@@ -117,8 +125,8 @@ def fur(p):
         base += 0.8 * ((p.cube == "rump") & (np.abs(p.x) > G["half"] - 2) & (p.y > G["back"] - 2)
                        & (np.abs(p.z - 3) < 1.5))    # the hip bones, under the skin
         base += 0.6 * ((p.ny > 0.5) & np.isin(p.cube, ["chest", "rump"]) & (np.abs(p.x) < 1))   # the spine
-    base -= (p.joint < 1) & (p.y > 2)                # occlusion where boxes meet (not at the feet)
-    base += 0.7 * (p.noise(5.0, seed=3) - 0.5)       # broad soft clouds
+    base -= (p.joint < 1) & (p.y > 2) & ~nape                # occlusion where boxes meet (not at the feet)
+    base += 0.8 * clumps(p)
     return base
 
 
@@ -133,91 +141,160 @@ def white_area(p):
                 & (p.y < (G["belly"] + 1) * 5 / 8))
     skull = p.cube == "skull"
     cheeks = skull & (np.abs(p.nx) > 0.5) & (p.y < G["skull_bottom"] + 3)  # the lower sides of the head
+    if STYLE["form"] == "young":
+        cheeks &= p.z < G["skull_front"] + 3         # the back of the cub's crosses the shoulder at a meal
     chin = skull & (p.ny < -0.5)
     muzzle = (p.cube == "muzzle") & (np.abs(p.nx) > 0.5)
     return (belly | throat | inner_leg | leg_back | cheeks | chin | muzzle
-            | np.isin(p.cube, RUFFS + ["jaw", "belly", FRINGE]))
+            | np.isin(p.cube, RUFFS + ["jaw", FRINGE]))
 
 
 def white(p):
-    value = 2.6 + (p.ny > 0.5) - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.6 + (p.y - 8) / 10
+    value = 2.6 + (p.ny > 0.5) - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.6 + (p.y - 8) / 10 + 0.7 * clumps(p)
     if STYLE["form"] == "old":
         value -= 0.5                                 # greyer with age
     return value
 
 
-def _hash(k, seed):
-    """A fixed random number in [0, 1) per stripe index."""
-    return (np.sin(k * 12.9898 + seed * 78.233) * 43758.5453) % 1
+# The stripes, drawn by hand as maps of whole texels ("#" dark), in the coordinates neighbouring faces
+# share, so a stripe meets its continuation at every edge. As on the animal: one or two texels wide,
+# few on the shoulder, close on the haunch, forking, breaking off and tapering towards the belly.
+# Columns run from the breast (z -11) to the rump (z 9); the cub's shorter body reads a slice of them.
+
+# The flank, from the back line down.
+FLANK = ("..#...##...#..##..#.#",
+         "..#...##..##..##..#.#",
+         "..##...#..#..#.#..#.#",
+         "...#...#..#..#.#.##.#",
+         "...#..##..#..#..#.#..",
+         "......#...##....#.##.",
+         "......#....#..#.#..#.")
+# The back from above, from the right edge (which is the flank's top row) to the left.
+BACK = ("..#...##...#..##..#.#",
+        "..#...#....#..#...#.#",
+        "..#...#...##..#..##.#",
+        ".##...#...#...#..#..#",
+        ".#....#...#..##..#..#",
+        ".#.......##..#...#..#",
+        "..#...#..#...##..##.#",
+        "..#...#..##...#...#.#",
+        "..#...##..##..#...#.#",
+        "..#...##...#..##..#.#")
+# The Amur's: wider apart, thinner, shorter.
+SNOW_FLANK = ("..#....#...#...#...#.",
+              "..#....#...#...##..#.",
+              ".......#..##....#..#.",
+              ".......#..#.....#.##.",
+              "..........#...#...#..",
+              "..............#......",
+              ".....................")
+SNOW_BACK = ("..#....#...#...#...#.",
+             "..#....#...#...#...#.",
+             "..#...##...#..##...#.",
+             "......#....#..#...##.",
+             "..#...#...##..#...#..",
+             "..#.......#...#...#..",
+             ".##....#..#...##..#..",
+             ".#.....#..##...#..##.",
+             "..#....#...#...#...#.",
+             "..#....#...#...#...#.")
+# One buttock on the rump's back, from its edge to the tail: the last flank stripe goes on round the corner.
+BUTTOCK = ("#....", "#....", "##...", "..##.", ".....", "##...", ".....")
+# The legs, going round from the inner front corner: front face, outer side (front to back), back face.
+# The thighs are banded, the forelegs nearly plain.
+FRONT_LEG = ("............",
+             "............",
+             "............",
+             ".#.......##.",
+             "......####..")
+HIND_LEG = ("............",
+            "...###......",
+            ".....####...",
+            "............",
+            "..####....#.",
+            "............",
+            "......###...")
+# The skull's side from its front, and its top, front row first, from edge to edge.
+CHEEK = ("..#..#",
+         "..##.#",
+         "....##",
+         "...##.",
+         "#.....",
+         "......")
+CROWN = (".#.##.#.",
+         "........",
+         "##....##",
+         "..####..",
+         "........",
+         "........")
+# The cheek ruff's outer side, front to back: an orange root and back edge (which crosses the shoulder when the
+# head goes down), the black crescent on the white.
+RUFF = ("f#f", ".#f", ".#f", "..f")
+# The tail's rings: the dark texels along its 15, the last ones the black tip.
+RINGS = (1, 4, 5, 9, 10, 12, 13, 14, 15)     # one over each joint, so that nothing shows where two segments cross
+
+
+def cell(v):
+    return np.floor(v + 1e-6).astype(int)
+
+
+def drawn(rows, row, column, mark="#"):
+    """The marked texels of a map at these rows and columns; nothing beyond its edges."""
+    grid = np.array([[ch == mark for ch in line] for line in rows])
+    inside = (row >= 0) & (row < grid.shape[0]) & (column >= 0) & (column < grid.shape[1])
+    return inside & grid[np.clip(row, 0, grid.shape[0] - 1), np.clip(column, 0, grid.shape[1] - 1)]
 
 
 def body_stripes(p):
-    """The flank stripes (note 5): clean bands, one texel wide and three apart, that run from the
-    spine over the back and down the flanks, leaning a little forward as they go down, with a gentle
-    wave. Each stripe has a length of its own: it ends 8 to 10 texels high, just above the white belly.
-    Across the back they run straight, so no band steps a row at the back's edges (note 6)."""
-    body = np.isin(p.cube, ["chest", "rump"]) & (p.nz < 0.5) & (p.nz > -0.5)   # sides and top, not the ends
-    # The distance round the body from the spine (across the top, then down the flank), so a stripe
-    # runs on unbroken from one flank over the back to the other (note 3).
-    half, gap = G["half"], 4.0 if STYLE["coat"] == "snow" else 3.0   # the Amur's stripes wider apart
-    around = np.where(p.ny > 0.5, np.abs(p.x), half + (G["back"] - p.y))
-    down = np.maximum(around - half, 0)              # 0 at the back's edge, 7 at the belly
-    # Curved like ribs (note 8): nearly straight down from the back, sweeping forward towards the
-    # belly, about 3 texels in all; straight across the back.
-    wave = 0.8 * (p.noise(6.0, seed=11) - 0.5) * np.minimum(down / 2, 1)   # none across the back: no steps
-    t0 = p.z + 0.065 * down ** 2 + wave                                     # there (notes 9, 11)
-    t = t0 + 0.35 * np.sin(t0 * 0.83)                # slightly uneven gaps between the bands, 2.5 to 3.5 texels
-    stretch = 1 + 0.35 * 0.83 * np.cos(t0 * 0.83)    # dt/dz: how much the gaps are squeezed here
-    k = np.floor(t / gap)
-    # Each band 1.05 texels wide along the body wherever the gaps are squeezed or stretched: one texel
-    # on every row and every column, no holes (note 7) and no double rows (note 9).
-    band = (t / gap) % 1 < 1.05 * stretch / gap
-    # 'around' 10..12 on the adult: down to 10 to 8 texels high, near the white belly (note 7); the
-    # Amur's 2 shorter
-    ends = half + (G["back"] - G["belly"]) - 3 + 2 * _hash(k, 1) - 2 * (STYLE["coat"] == "snow")
-    return body & band & (around < ends)
+    """The flanks, the back and the buttocks, down to a texel above the white belly."""
+    flank, over = (SNOW_FLANK, SNOW_BACK) if STYLE["coat"] == "snow" else (FLANK, BACK)
+    row, column = G["back"] - 1 - cell(p.y), cell(p.z) - ADULT_FRONT
+    in_from_edge = G["half"] - 1 - cell(np.abs(p.x))
+    across = np.where(p.x > 0, in_from_edge, len(over) - 1 - in_from_edge)
+    marks = np.select([np.abs(p.nx) > 0.5, p.ny > 0.5, p.nz > 0.5],
+                      [drawn(flank, row, column), drawn(over, across, column), drawn(BUTTOCK, row, in_from_edge)], False)
+    front = p.z.min(where=p.cube == "chest", initial=0)
+    side = np.abs(p.nx) > 0.5
+    collar = (p.z < front + 2 + side) & (side | (np.abs(p.x) < G["half"] - 1))   # where skull and ruffs cross
+    return np.isin(p.cube, ["chest", "rump"]) & marks & (p.y > G["belly"] + 1) & ~collar
 
 
 def leg_stripes(p):
-    """Bands round the outside of the legs, more and longer on the hind legs' thighs."""
-    legs = np.isin(p.cube, LEGS) & (p.nx * np.sign(p.x) > -0.5) & (p.ny < 0.5) & (p.ny > -0.5)
+    """Broken bands round the outside of the legs: the thighs' run on into the haunch's stripes."""
     hind = p.z > 0
-    k = (G["belly"] + 1) / 8                         # the legs' length against the adult's
-    t = p.y / k + 1.2 * p.noise(3.0, seed=21)
-    band = (t / np.where(hind, 2.6, 3.4)) % 1 < 0.33
-    return legs & band & (p.y > np.where(hind, 3, 4) * k) & ~(p.joint < 1)
+    top = np.where(hind, G["rump_belly"], G["belly"])
+    out = cell(np.abs(p.x)) - (G["half"] - 4)
+    side = cell(p.z) - np.where(hind, G["hind_front"], G["fore_front"])
+    outer = p.nx * np.sign(p.x) > 0.5
+    column = np.select([p.nz < -0.5, outer, p.nz > 0.5], [out, 4 + side, 11 - out], -1)
+    row = top - cell(p.y)
+    return np.isin(p.cube, LEGS) & np.where(hind, drawn(HIND_LEG, row, column), drawn(FRONT_LEG, row, column))
 
 
 def head_stripes(p):
-    """Two dark lines on each side of the head running back from the eye, and the stripes over the
-    crown."""
+    """The lines over the crown and down the cheeks, and the crescent on the ruffs."""
     skull = p.cube == "skull"
-    yb, zf = p.y - G["skull_bottom"], p.z - G["skull_front"]   # above the skull's underside, behind its front
-    side = skull & (np.abs(p.nx) > 0.5) & (yb >= 2)
-    slope = yb - zf * 0.5                            # lower towards the back of the head
-    lines = side & ((np.abs(slope - 4.5) < 0.5) | (np.abs(slope - 2.5) < 0.5))
-    crown = skull & (p.ny > 0.5) & (((zf + 0.5 * np.abs(p.x)) % 2.5) < 0.8) & (np.abs(p.x) < 3.5)
-    ruff = np.isin(p.cube, RUFFS) & (np.abs(p.nx) > 0.5) & (np.abs(yb - zf * 0.5 + 2.5) < 0.5)
-    return lines | crown | ruff
+    down, back = G["skull_bottom"] + 5 - cell(p.y), cell(p.z) - G["skull_front"]
+    side = np.abs(p.nx) > 0.5
+    skull &= (STYLE["form"] != "young") | (back < 3)     # none at the back of the cub's, which lies against the chest
+    ruff = np.isin(p.cube, RUFFS) & side & drawn(RUFF, down - 2, back - 2)
+    return ((skull & side & drawn(CHEEK, down, back)) | ruff
+            | (skull & (p.ny > 0.5) & drawn(CROWN, back, cell(p.x) + 4)))
 
 
-def tail_arc(p):
-    """The texel's distance along the tail from its root, from the segments' rest pose."""
-    arc = np.full(p.y.shape, np.nan)
+def ruff_root(p):
+    """The coat's orange running out over the ruff's upper edge."""
+    down, back = G["skull_bottom"] + 5 - cell(p.y), cell(p.z) - G["skull_front"]
+    return np.isin(p.cube, RUFFS) & ((p.ny > 0.5) | ((np.abs(p.nx) > 0.5) & drawn(RUFF, down - 2, back - 2, "f")))
+
+
+def tail_stripes(p):
+    """Rings of uneven width, and the black tip."""
+    arc = np.full(p.y.shape, -1.0)
     for cube, (pivot, d, start) in SEGMENTS.items():
-        on = p.cube == cube
         s = (p.y - pivot[0]) * d[0] + (p.z - pivot[1]) * d[1]
-        arc = np.where(on, start + s, arc)
-    return arc
-
-
-def tail_rings(p):
-    arc = tail_arc(p)
-    return np.isin(p.cube, TAIL) & (((arc + 0.4 * p.noise(2.0, seed=31)) / 2.4) % 1 < 0.4)
-
-
-def tail_tip(p):
-    return np.isin(p.cube, TAIL) & (tail_arc(p) > _tail_length() - 3)
+        arc = np.where(p.cube == cube, start + s, arc)
+    return np.isin(p.cube, TAIL) & np.isin(cell(arc * sum(ADULT["tail_steps"]) / sum(G["tail_steps"])), RINGS)
 
 
 def scars(p):
@@ -229,6 +306,21 @@ def scars(p):
     muzzle = (p.cube == "muzzle") & (p.nx > 0.5) & (np.abs(p.z - G["skull_front"] + 1.5) < 0.5)
     brow = (p.cube == "skull") & (p.ny > 0.5) & (np.abs(p.x - 2) < 0.5) & (zf < 3)
     return cheek | muzzle | brow
+
+
+def same_tone(sheet, where, source, at):
+    """Each texel of `where` takes the colour of the texel of the boxes `source` that looks the same way and lies nearest
+    to at(x, y, z) of its own place. Swinging legs come before and behind the body's faces and each other's: where both
+    have one colour, that does not show."""
+    p = sheet.texels
+    places = np.stack([p.x, p.y, p.z], axis=1)
+    own = np.flatnonzero(np.isin(p.cube, source))
+    colours = sheet.pixels[p.v, p.u].copy()
+    for i in np.flatnonzero(where(p)):
+        there = own[p.face[own] == p.face[i]]
+        nearest = there[np.argmin(np.linalg.norm(places[there] - at(*places[i]), axis=1))]
+        sheet.pixels[p.v[i], p.u[i]] = colours[nearest]
+
 
 
 def paint(model, geo=None, form=None, coat=None, blink=False):
@@ -248,15 +340,16 @@ def paint(model, geo=None, form=None, coat=None, blink=False):
     eye = BLUE if coat == "pale" else EYE_RAMP
     steps = len(fur_ramp) - 1
     on_ramp = lambda rule: (lambda p: rule(p) * steps / 6)   # fur() is written for 7 shades
-    shift = 1.3 if form == "young" else 1.0         # the cub's fluffier coat
+    shift = 0.5 if form == "young" else 0.3         # the cub's fluffier coat
 
     sheet = Sheet(model.read())
-    sheet.shade(fur_ramp, break_up(on_ramp(fur), shift=shift))
+    sheet.shade(fur_ramp, break_up(on_ramp(fur), shift=shift, speckle=0.0))
     # The flanks a little calmer: with the stripes and the white belly edge they stay within 7 colours.
     sheet.shade(fur_ramp, break_up(on_ramp(fur), shift=0.9 * shift, speckle=0.0), cubes=["chest", "rump"],
                 faces=["east", "west"])
-    sheet.shade(WHITE, break_up(white, shift=0.5, speckle=0.0), where=white_area)
-    stripe = lambda p: (body_stripes(p) | leg_stripes(p) | head_stripes(p) | tail_rings(p) | tail_tip(p))
+    sheet.shade(WHITE, break_up(white, shift=0.3, speckle=0.0), where=white_area)
+    sheet.shade(fur_ramp, break_up(on_ramp(fur), shift=0.5, speckle=0.0), where=ruff_root)
+    stripe = lambda p: body_stripes(p) | leg_stripes(p) | head_stripes(p) | tail_stripes(p)
     # The stripes are one flat step on the sides and one lighter on tops: thin bands, the coat varies around them.
     sheet.shade(dark, lambda p: 1 + (p.ny > 0.5), where=stripe)
     sheet.shade(dark, break_up(1.4, shift=0.5, speckle=0.0), cubes=["ear_right", "ear_left"],
@@ -272,6 +365,11 @@ def paint(model, geo=None, form=None, coat=None, blink=False):
                   {"e": eye, "d": dark, "c": WHITE, "f": fur_ramp if steps == 6 else _seven(fur_ramp)}, mirror=True)
     sheet.feature("muzzle", "north", NOSE, {"c": WHITE, "d": dark, "n": NOSE_RAMP})
     sheet.match_flush()                 # legs' top rows lie in the body's sides: same colours, no flicker
+    same_tone(sheet, lambda p: (p.cube == "skull") & (p.ny > 0.5) & (p.z > sheet.cube("skull").to[2] - 2), ["chest"],
+              lambda x, y, z: (x, y, z))     # the back of the head, which goes into the shoulders in the bite
+    if coat != "snow":                  # above the forelegs, which swing through; the snow coat's white fringe hangs there
+        same_tone(sheet, lambda p: (p.cube == "chest") & (p.nz < -0.5) & (p.y < G["belly"] + 2) & (np.abs(p.x) > 1),
+                  ["front_leg_right", "front_leg_left"], lambda x, y, z: (x, y, z))
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
     return sheet.image

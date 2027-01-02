@@ -59,13 +59,13 @@ What the idea leaves open:
   the same side), like all cats. Running: a trot at middle speed and a
   bounding gallop when chasing. The trot is left out; `run` is the bound
   (hind feet landing almost together, then the fore feet one after the
-  other, each foot down 25 % of the cycle; from memory of cats bounding,
+  other, each foot down 24 % of the cycle; from memory of cats bounding,
   not checked against references).
 - Speeds: a lynx walks about 1 m/s and sprints about 15 m/s over a few
   bounds (general knowledge, not measured). The game sets its own speeds.
-  The clips' natural speeds: `walk` 0.478 blocks per 1.0 s, `run` 1.845
-  blocks per 0.217 s (8.5 blocks per second, swing 30; re-timed to the
-  plan speed in #253).
+  The clips' natural speeds: `walk` 0.478 blocks per 1.0 s, `run` 2.636
+  blocks per 0.31 s (8.5 blocks per second, swing 42; the plan speed of
+  #253 at a calmer 3.2 bounds a second).
 - `stalk` is played by time: its feet match the ground at 0.21 blocks per
   second only (stride 0.334 blocks per 1.6 s).
 

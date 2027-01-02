@@ -8,7 +8,7 @@ size = { length = 0.7, height = 0.4, width = 0.35 }   # blocks, standing
 neighbours = ["panda", "parrot", "ocelot"]
 stage = "animated"
 source = "script"
-palettes = ["marmot_fur", "lynx_cream", "lynx_dark", "lynx_fur_grey", "squirrel_fur"]
+palettes = ["marmot_fur", "lynx_cream", "lynx_dark", "badger_grey", "squirrel_fur"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
@@ -25,9 +25,9 @@ breathe = "The round body swells slowly, one breath in 3 s"
 sway = "The head drifts very slowly to each side"
 climb = "Up or down a tree trunk, flat on the bark: one limb reaches ahead at a time, slowly"
 hang = "Back down under a branch, flat on it as in climb: the slack body sinks from it at the ends of the limbs, hangs by all four claws with the head turning slowly (the loop), and draws itself up again"
-browse = "One arm reaches out and pulls leaves to the mouth, chewing in small nods (the loop: two pulls)"
+browse = "One arm reaches out and pulls leaves to the mouth, one chew (the loop: one pull); down again"
 swim = "A slow front crawl of the long arms, the head held up"
-sleep = "Curls into a ball, head tucked and arms over it; asleep, breathing slowly (the loop); uncurls and stretches one arm"
+sleep = "Chin on the ground, the arms drawn in round the head; asleep, one slow breath (the loop); lifts the head and stretches one arm"
 attack = "A slow sweep of one foreclaw, the head raised"
 
 [planned]
@@ -36,6 +36,6 @@ scratch = "A long slow sweep of one claw over the body"
 
 [play]
 hang = { loop = [3.4, 11.4], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-browse = { loop = [1.6, 7.6], claims = ["front_leg_right", "head"], marks = { sound = 2.7 } }
-sleep = { loop = [3.0, 9.0], hurry = { from = 9.3, to = 14.0, least = 1.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+browse = { loop = [1.6, 4.6], claims = ["front_leg_right", "head"], marks = { sound = 2.7 } }
+sleep = { loop = [2.0, 5.0], hurry = { from = 5.3, to = 9.0, least = 1.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 attack = { claims = ["front_leg_right", "head"], marks = { hit = 1.0 } }

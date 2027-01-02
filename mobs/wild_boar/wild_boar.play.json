@@ -33,7 +33,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.24,
+      "length": 0.37,
       "loops": true,
       "parts": [
         "body",
@@ -53,7 +53,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.736
+      "stride": 2.691
     },
     "charge": {
       "play": "gait",
@@ -81,7 +81,7 @@
     },
     "breathe": {
       "play": "ambient",
-      "length": 4.0,
+      "length": 2.0,
       "loops": true,
       "parts": [
         "body",
@@ -140,7 +140,7 @@
     },
     "tail_swish": {
       "play": "gesture",
-      "length": 0.8,
+      "length": 0.5,
       "loops": false,
       "parts": [
         "tail"
@@ -172,7 +172,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 3.3,
+      "length": 2.5,
       "loops": false,
       "parts": [
         "body",
@@ -190,7 +190,7 @@
       ],
       "loop": [
         0.7,
-        2.7
+        1.9
       ],
       "with": [],
       "marks": {
@@ -223,7 +223,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 15.3,
+      "length": 13.3,
       "loops": false,
       "parts": [
         "body",
@@ -250,19 +250,19 @@
       ],
       "loop": [
         2.8,
-        8.8
+        6.8
       ],
       "with": [],
       "hurry": {
-        "from": 10.4,
-        "to": 13.5,
+        "from": 8.4,
+        "to": 11.5,
         "least": 1.2
       },
-      "height": 0.7
+      "height": 0.65
     },
     "wallow": {
       "play": "action",
-      "length": 8.65,
+      "length": 8.05,
       "loops": false,
       "parts": [
         "body",
@@ -288,13 +288,13 @@
         "ear_left"
       ],
       "loop": [
-        3.0,
-        5.4
+        3.4,
+        4.8
       ],
       "with": [],
       "hurry": {
-        "from": 5.55,
-        "to": 7.65,
+        "from": 4.95,
+        "to": 7.05,
         "least": 1.0
       },
       "height": 0.85

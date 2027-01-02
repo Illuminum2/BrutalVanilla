@@ -7,8 +7,8 @@
 //
 // Faces of two cubes that lie in one plane and overlap (a flat plane on a cube's face, two flush boxes)
 // fight in the depth buffer: the two cubes' matrices round their depths differently, so the winner
-// changes from pixel to pixel and with every turn of the camera. The game shows such faces fighting
-// too, and `check` reports them; the viewer only keeps the picture stable. Each cube is pushed back by
+// changes from pixel to pixel and with every turn of the camera. `check` reports such faces; the game
+// keeps the picture stable in an order of its own (the kit's `DrawOrder`). Here each cube is pushed back by
 // a few steps of the depth buffer per place in the model's order, so of two faces in one plane the
 // cube earlier in the model wins, as in the server's renderer, which keeps the face drawn first on a tie.
 //

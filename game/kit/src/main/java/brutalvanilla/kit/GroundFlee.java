@@ -80,6 +80,7 @@ public final class GroundFlee {
 	private Plan plan;
 	private final AnimatedMob mob;
 	private final Random random;
+	private final @Nullable ThreatMemory memory;
 	/** Null without one in the plan. */
 	private final @Nullable GroundRefuge refuge;
 	/** Where it runs over the open ground. */
@@ -126,6 +127,7 @@ public final class GroundFlee {
 		this.plan = plan;
 		this.mob = mob;
 		this.random = random;
+		memory = mob.groundActions == null ? null : mob.groundActions.observations;
 		escape = new EscapeRun(mob, refuge);
 		this.refuge = refuge == null ? null : new GroundRefuge(refuge, mob, site, plan.speed(), random);
 	}
@@ -208,9 +210,12 @@ public final class GroundFlee {
 			return false;
 		}
 		plan = run;
+		if (memory != null && threat != null && !known(threat)) {
+			threat = null;
+		}
 		double distance = threat == null ? Double.POSITIVE_INFINITY : GroundRoutine.countsAt(threat, mob);
 		LivingEntity attacker = mob.getLastHurtByMob();
-		boolean hit = attacker != null && attacker.isAlive() && plan.starts(Double.POSITIVE_INFINITY, sinceHurt());
+		boolean hit = attacker != null && known(attacker) && plan.starts(Double.POSITIVE_INFINITY, sinceHurt());
 		if (threat != null && plan.starts(distance, NEVER)) {
 			from = threat;
 			reason = String.format(Locale.ROOT, "%s at %.1f, within %s", name(threat), distance, plan.threatWithin());
@@ -246,6 +251,15 @@ public final class GroundFlee {
 
 	/** Its own flight senses the threat now: what its group sees of the danger is up to date again. */
 	public void sensed(LivingEntity threat) {
+		if (memory != null) {
+			var sight = memory.of(threat);
+			if (sight != null) {
+				from = threat;
+				show(new Seen(Flight.DIRECT, sight.feet(), sight.when(),
+						threat instanceof AnimatedMob hunter && hunter.staysOffLand()));
+			}
+			return;
+		}
 		show(Seen.from(threat));
 	}
 
@@ -317,7 +331,7 @@ public final class GroundFlee {
 			}
 			return true;
 		}
-		boolean gone = from != null && !from.isAlive();
+		boolean gone = from != null && !known(from);
 		double distance = gone ? Double.POSITIVE_INFINITY : mob.position().distanceTo(danger());
 		// On its way to a shelter it goes on to it, and there it waits until the threat has gone, within reason.
 		boolean waits = !gone && escape.sheltering() && ran < limit + LONGEST_STILL
@@ -368,8 +382,8 @@ public final class GroundFlee {
 	/** The nearest of what is after it that comes on within its flight's distance, null with none. */
 	private @Nullable LivingEntity comesOn() {
 		return Stream.concat(Stream.ofNullable(from), others.stream())
-				.filter(o -> nearby(o) && comesOn(EscapeRun.threat(o), mob.position()))
-				.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+				.filter(o -> nearby(o) && comesOn(motion(o), mob.position()))
+				.min(Comparator.comparingDouble(this::distanceSquared)).orElse(null);
 	}
 
 	/** Whether one of what is after it takes prey in the water. */
@@ -378,8 +392,21 @@ public final class GroundFlee {
 				.anyMatch(o -> nearby(o) && o instanceof AnimatedMob hunter && hunter.takesIn(GroundRefuge.Plan.WATER));
 	}
 
+	private boolean known(LivingEntity other) {
+		return memory == null ? other.isAlive() : memory.of(other) != null;
+	}
+
+	private Threat motion(LivingEntity other) {
+		return memory == null ? EscapeRun.threat(other) : memory.of(other).forecast(mob.level().getGameTime());
+	}
+
+	private double distanceSquared(LivingEntity other) {
+		return memory == null ? mob.distanceToSqr(other) : mob.position().distanceToSqr(memory.of(other).feet());
+	}
+
 	private boolean nearby(LivingEntity threat) {
-		return threat.isAlive() && mob.distanceTo(threat) < plan.distance();
+		return memory == null ? threat.isAlive() && mob.distanceTo(threat) < plan.distance()
+				: known(threat) && distanceSquared(threat) < plan.distance() * plan.distance();
 	}
 
 	private static boolean comesOn(Threat threat, Vec3 at) {
@@ -466,7 +493,10 @@ public final class GroundFlee {
 		Vec3 to = null;
 		// The points are random: in a pen or on an island the far ones nearly all miss, so then nearer ones.
 		for (int range = (int) Math.ceil(distance); to == null && range >= NEAREST; range /= 2) {
-			to = LandRandomPos.getPosAway(mob, range, CLIMB, danger);
+			// The vanilla sampler reads blocks while selecting its point. Restrict the entire possible draw.
+			if (mob.groundActions == null || mob.groundActions.corridor(mob.position(), mob.position(), range * 2 + 1)) {
+				to = LandRandomPos.getPosAway(mob, range, CLIMB, danger);
+			}
 		}
 		return to;
 	}
@@ -493,8 +523,9 @@ public final class GroundFlee {
 	/** What it runs from first, then what else is after it. */
 	private List<Threat> threats() {
 		Vec3 danger = danger();
-		Threat first = from != null ? EscapeRun.threat(from) : new Threat(danger.x, danger.y, danger.z, 0, 0, 1);
-		return Stream.concat(Stream.of(first), others.stream().filter(o -> o != from && o.isAlive()).map(EscapeRun::threat))
+		Threat first = from != null && (memory == null || known(from)) ? motion(from)
+				: new Threat(danger.x, danger.y, danger.z, 0, 0, 1);
+		return Stream.concat(Stream.of(first), others.stream().filter(o -> o != from && known(o)).map(this::motion))
 				.toList();
 	}
 
@@ -524,6 +555,10 @@ public final class GroundFlee {
 		}
 		Vec3 way = middle.subtract(danger()).horizontal().normalize();
 		if (mob.position().subtract(danger()).dot(way) <= 0) {
+			return null;
+		}
+		if (mob.groundActions != null && !mob.groundActions.corridor(mob.position(), mob.position(),
+				plan.distance() * 2 + 1)) {
 			return null;
 		}
 		Vec3 ahead = danger().add(way.scale(2 * plan.distance())).subtract(mob.position());
@@ -556,7 +591,7 @@ public final class GroundFlee {
 
 	/** Where it runs from: its threat, or the place its group fled from. */
 	private Vec3 danger() {
-		return from != null ? from.position() : danger;
+		return from != null && memory == null ? from.position() : danger;
 	}
 
 	/** Ticks since a hit no flight has answered yet; NEVER without one. */

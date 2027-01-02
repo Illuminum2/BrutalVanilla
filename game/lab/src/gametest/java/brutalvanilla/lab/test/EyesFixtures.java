@@ -58,13 +58,13 @@ public final class EyesFixtures implements ClientModInitializer {
 	public void onInitializeClient() {
 		pipistrelle = register("common_pipistrelle", CommonPipistrellePlay.RIG,
 				BodyShape.of(CommonPipistrellePlay.SIZE, CommonPipistrellePlay.HIT, CommonPipistrellePlay.CLIPS),
-				CommonPipistrelleModel::createBodyLayer, CommonPipistrelleAnimations.BY_NAME,
+				CommonPipistrelleModel::createBodyLayer, CommonPipistrelleModel.DRAW_ORDER, CommonPipistrelleAnimations.BY_NAME,
 				id("textures/entity/common_pipistrelle.png"), id("textures/entity/common_pipistrelle_blink.png"),
 				Set.of("roost"));
 		orca = register("orca", OrcaPlay.RIG, BodyShape.of(OrcaPlay.SIZE, OrcaPlay.HIT, OrcaPlay.CLIPS),
-				OrcaModel::createBodyLayer, OrcaAnimations.BY_NAME, id("textures/entity/orca.png"),
-				id("textures/entity/orca_blink.png"), Set.of());
-		unpaired = register("unpaired", BisonPlay.RIG, Bison.SHAPE, BisonModel::createBodyLayer,
+				OrcaModel::createBodyLayer, OrcaModel.DRAW_ORDER, OrcaAnimations.BY_NAME,
+				id("textures/entity/orca.png"), id("textures/entity/orca_blink.png"), Set.of());
+		unpaired = register("unpaired", BisonPlay.RIG, Bison.SHAPE, BisonModel::createBodyLayer, BisonModel.DRAW_ORDER,
 				BisonAnimations.BY_NAME, LabMod.id("textures/entity/bison.png"), null, Set.of("sleep"));
 	}
 
@@ -73,8 +73,8 @@ public final class EyesFixtures implements ClientModInitializer {
 	}
 
 	private static EntityType<Fixture> register(String name, AnimRig rig, BodyShape shape,
-			Supplier<LayerDefinition> model, Map<String, AnimationDefinition> keyframes, Identifier texture,
-			@Nullable Identifier blink, Set<String> sleepActions) {
+			Supplier<LayerDefinition> model, Map<String, int[]> drawOrder, Map<String, AnimationDefinition> keyframes,
+			Identifier texture, @Nullable Identifier blink, Set<String> sleepActions) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
 		EntityType<Fixture> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
 				EntityType.Builder.<Fixture>of((t, level) -> new Fixture(t, level, rig, shape), MobCategory.CREATURE)
@@ -83,7 +83,8 @@ public final class EyesFixtures implements ClientModInitializer {
 		ModelLayerLocation layer = new ModelLayerLocation(id(name), "main");
 		ModelLayerRegistry.registerModelLayer(layer, model::get);
 		EntityRendererRegistry.register(type, context -> new AnimatedMobRenderer<>(context, rig,
-				Map.of(AnimatedMob.MAIN, new FormModel(layer, model, keyframes, texture, blink, 1, 0)), sleepActions, shape.side() / 2));
+				Map.of(AnimatedMob.MAIN, new FormModel(layer, model, drawOrder, keyframes, texture, blink, 1, 0)), sleepActions,
+				shape.side() / 2));
 		return type;
 	}
 }

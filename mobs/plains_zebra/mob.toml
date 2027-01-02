@@ -17,15 +17,15 @@ head = { along = 0.9, bottom = 1.25, top = 1.9, width = 0.5, length = 1.2 }
 rump = { along = -0.5, bottom = 0.8, top = 1.4, width = 0.6, length = 0.5 }
 
 [animations]
-walk = "Four-beat lateral-sequence walk, head level; head, mane and tail follow late"
+walk = "Four-beat lateral-sequence walk, head level; ears and tail follow late"
 run = "The herd's bolt: a gallop with the head stretched forward and low, tail up, ears back"
-graze = "Head down to the grass, a pull and chewing (the loop), stepping on while it grazes"
-breathe = "The barrel widens and narrows, one breath in 1.75 s"
-sway = "The head drifts slowly a little to each side and nods"
+graze = "Head down to the grass, one tug (the loop), stepping on while it grazes"
+breathe = "The barrel widens and narrows, one breath in 2.5 s"
+sway = "The head drifts slowly once to each side"
 ear_flick = "An ear flicks back and out"
 tail_swish = "The tufted tail swishes to the side, against flies"
 alert = "Freezes with the head up and the ears forward, still and listening (the loop), then relaxes or bolts"
-sleep = "Stands dozing: head low, one hind hoof rested, ears drooping, breathing slowly (the loop); wakes with a shake"
+sleep = "Stands dozing: head low, one hind hoof rested, ears drooping, one slow breath (the loop); then the head comes up"
 
 [planned]
 trot = "Diagonal trot for covering ground between walk and bolt"
@@ -33,9 +33,9 @@ attack = "A bite and a kick with the hind hooves at a threat"
 wallow = "Rolling in dust to groom the coat"
 
 [play]
-graze = { loop = [1.5, 3.5], hit = { head = { along = 1, bottom = 0.25, top = 0.9, length = 1 } }, claims = ["head"], marks = { sound = 2.2 } }
+graze = { loop = [1.35, 2.75], hit = { head = { along = 1, bottom = 0.25, top = 0.9, length = 1 } }, claims = ["head"], marks = { sound = 1.9 } }
 alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"], marks = { sound = 0.3 } }
-sleep = { loop = [2.0, 10.0], hurry = { from = 11.4, to = 12.4, least = 0.6 }, hit = { head = { along = 1, bottom = 0.85, top = 1.55, length = 1 } }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "hind_leg_right"] }
+sleep = { loop = [2.0, 6.0], hit = { head = { along = 1, bottom = 0.85, top = 1.55, length = 1 } }, claims = ["body", "neck", "head", "tail", "ear_right", "ear_left", "hind_leg_right", "hind_shin_right"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

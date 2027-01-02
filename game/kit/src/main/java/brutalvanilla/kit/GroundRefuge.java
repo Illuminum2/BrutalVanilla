@@ -268,7 +268,8 @@ public final class GroundRefuge {
 	}
 
 	private boolean refuge(BlockPos pos) {
-		return inWater() ? deep(mob, pos) : plan.passes(site.place(mob.level(), pos));
+		return (mob.groundActions == null || mob.groundActions.available(pos))
+				&& (inWater() ? deep(mob, pos) : plan.passes(site.place(mob.level(), pos)));
 	}
 
 	private boolean inWater() {
@@ -298,6 +299,9 @@ public final class GroundRefuge {
 		BlockPos feet = mob.blockPosition();
 		int reach = (int) Math.min(blocks, SEARCH);
 		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(feet, reach, LAYERS, reach)) {
+			if (mob.groundActions != null && !mob.groundActions.available(pos)) {
+				continue;
+			}
 			GroundRestPlace.Observation seen = site.place(mob.level(), pos);
 			if (seen != null && place.equals(seen.place()) && pos.distSqr(feet) <= blocks * blocks) {
 				return true;
@@ -362,7 +366,9 @@ public final class GroundRefuge {
 			if (most >= OUT) {
 				break;
 			}
-			if (deep(mob, pos) && pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger)) {
+			Vec3 centre = Vec3.atCenterOf(pos);
+			if ((mob.groundActions == null || mob.groundActions.corridor(centre, centre, OUT))
+					&& deep(mob, pos) && pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger)) {
 				int blocks = fromBank(pos);
 				if (blocks > most) {
 					most = blocks;

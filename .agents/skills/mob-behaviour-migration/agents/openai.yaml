@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mob behaviour migration"
+  short_description: "Migrate and verify one existing mob across its daily life"
+  default_prompt: "Use $mob-behaviour-migration to migrate one claimed mob in BrutalVanilla and report evidence for each action."

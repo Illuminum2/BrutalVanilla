@@ -11,6 +11,7 @@ from pathlib import Path
 
 import air_escape_plan
 import behaviour_check as bc
+import body_heights
 import call_plan
 import ground_season
 import ground_time
@@ -489,7 +490,7 @@ def compile_plan(root, mob):
                     f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"
                     f"{f', {custom}' if custom else ''}){refuge}")))
             else:
-                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff", "behind", "harmless"])
+                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff", "behind", "harmless", "sweep"])
                 bluff = b.get("bluff", 0)
                 own, custom, _, _, hurt = threat_starts(kind, 0)
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
@@ -511,6 +512,17 @@ def compile_plan(root, mob):
                         way = ".onTheRun()"
                     else:
                         deferred.append(f"{name}.strike.gait (it stops to strike)")
+                if b.get("sweep"):
+                    hit = clips[strike].get("marks", {}).get("hit")
+                    require(not b.get("behind") and hit and not clips[strike].get("travel"), "sweep",
+                            "requires a forward strike with a hit mark and no clip travel")
+                    poses = body_heights.strike_sweep(folder, strike, hit)
+                    require("main" in poses, "sweep", "no horns or tusks on the head at the hit mark")
+                    forms = []
+                    for form, samples in poses.items():
+                        tips = [f"new Tip({', '.join(f'{v:.5f}F' for v in pose)})" for pose in samples]
+                        forms.append(f"{quote(form)}, new Sweep({', '.join(tips)})")
+                    way += f".sweeping({quote(b['move']['gait'])}, java.util.Map.of({', '.join(forms)}))"
                 charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
                 if custom:
                     threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){way}"
@@ -971,6 +983,23 @@ def compile_plan(root, mob):
         routines.pop("calls", None)
     if climb:
         routines["climb"] = climb
+    if "movement" in plan:
+        leap = plan["movement"].get("leap")
+        if leap and not climb:
+            raise ValueError(f"{folder}/behaviour.toml movement.leap: needs a compiled ground climb")
+        crossing = (f"new GroundMovement.Leap({leap['span']}, {leap['rise']}, {leap['ticks']})"
+                    if leap else "null")
+        feeds = plan["movement"].get("ground_feeds", [])
+        if feeds:
+            measured = body_heights.eating(mob, feeds)
+            for clip in feeds:
+                key = f"{folder}/behaviour.toml movement.ground_feeds"
+                if not any(n in ran and b.get("feed", {}).get("action") == clip for n, b in behaviours.items()):
+                    raise ValueError(f"{key}: {clip!r} needs a compiled ground feed")
+                if clip not in measured or measured[clip][0].height > 0.15 or measured[clip][0].ahead <= 0:
+                    raise ValueError(f"{key}: {clip!r} needs a measured mouth within 0.15 blocks of the ground ahead")
+        ground = f", {java_set(feeds)}" if feeds else ""
+        routines["wander"] += f".withMovement(new GroundMovement({crossing}{ground}))"
     return routines, deferred
 
 
@@ -1030,7 +1059,7 @@ package {package};
 
 {escape}{"import brutalvanilla.kit.ChangeMode;" + chr(10) if modes else ""}{'import brutalvanilla.kit.GroundClimb;' + chr(10) if climbs else ''}import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
-import brutalvanilla.kit.GroundPastimes;
+{"import brutalvanilla.kit.GroundMovement;" + chr(10) if ".withMovement(" in args else ""}import brutalvanilla.kit.GroundPastimes;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
 import brutalvanilla.kit.GroundRefuge;

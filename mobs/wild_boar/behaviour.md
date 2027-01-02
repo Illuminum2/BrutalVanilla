@@ -4,7 +4,7 @@
 
 - A stocky, front-heavy wild boar that forages busily, roots with its snout and charges when crowded.
 - First version: walk, idle, rooting (`graze`) and charge, from the idea; the first update adds the run, the attack, sleep and the wallow, and moves standing to the ambients `breathe` and `sway` with the gestures `ear_flick`, `tail_swish` and `sniff`.
-- Reads from far by the big wedge head carried low, the high bristle ridge over the shoulders and the small rump on thin legs.
+- Reads from far by the big wedge head carried low, the high bristle ridge over the shoulders and the small rump.
 - Tail flicks, ears twitch and the bristle ridge rises in the charge; the rest follows the body.
 - Walk: a quick lateral four-beat walk, short steps, about 20 degrees of leg swing; the charge is a fast trot.
 
@@ -41,12 +41,12 @@ What the idea leaves open:
 | `breathe` | always (ambient) | `body` widens and settles, one breath in 2 s |
 | `sway` | always (ambient) | `head` drifts a little to each side and nods |
 | `ear_flick` | now and then (gesture) | one ear back and out, `ear_flick_right` and `ear_flick_left` |
-| `tail_swish` | now and then (gesture) | `tail` flicks to one side and the other |
+| `tail_swish` | now and then (gesture) | `tail` flicks to one side |
 | `sniff` | now and then (gesture) | `head`: the snout lifts, quick small nods |
-| `graze` | foraging | `head` down, snout pushes (the loop section: four shoves); front legs braced; `body` rocks with each push |
+| `graze` | foraging | `head` down, snout pushes (the loop section: one shove); front legs braced; `body` rocks with each push |
 | `attack` | hitting | `head` dips, then tosses up and to its left; ears and tail; legs and body are the gait's |
-| `sleep` | night | front legs fold (kneeling), then the hind legs; `body` rolls onto its right side, `head` last; asleep (the loop section): `body` breathes, `ear_left` flicks, upper legs twitch; `head` up and a look round, onto the belly, front legs up first, then the rump; a shake from `head` to `tail` |
-| `wallow` | at mud | down as for sleep; `body` rolls towards its back and rocks, legs kick (the loop section); up and a short shake |
+| `sleep` | night | front legs fold (kneeling), then the hind legs; onto the belly, the chin on the ground last; asleep (the loop section): `body` breathes once; `head` up, front legs up first, then the rump; a shake from `head` to `tail` |
+| `wallow` | at mud | down as for sleep; `body` rolls towards its back and rocks once, legs kick (the loop section); up and a short shake |
 
 ## Gait
 
@@ -65,19 +65,19 @@ What the idea leaves open:
 | `hind_leg_right` | 0.50 | 0.60 |
 | `front_leg_right` | 0.75 | 0.60 |
 
-The gallop (`run`; each foot down 25 % of the cycle, all four in the air
-after the second front foot; a stride of 1.74 blocks in 0.24 s, about 4
+The gallop (`run`; each foot down 20 % of the cycle, all four in the air
+after the second front foot; a stride of 2.69 blocks in 0.37 s, under 3
 strides a second at the plan's 7.3 blocks/s, #253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.25 |
-| `hind_leg_right` | 0.12 | 0.25 |
-| `front_leg_left` | 0.45 | 0.25 |
-| `front_leg_right` | 0.57 | 0.25 |
+| `hind_leg_left` | 0.00 | 0.20 |
+| `hind_leg_right` | 0.12 | 0.20 |
+| `front_leg_left` | 0.45 | 0.20 |
+| `front_leg_right` | 0.57 | 0.20 |
 
 Lying down and getting up follow the pig family: down on the knees first,
 the rump after; up on the front legs first (sitting), the rump after.
 
 With the step: the body dips on each front foot, the heavy head nods
-after it, the tail swings a little and the ears bounce late.
+after it, the tail and the ears swing once a cycle.

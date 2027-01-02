@@ -17,14 +17,14 @@ What the idea leaves open, or the real animal does differently:
   so it can curve, not only swing as one stick.
 - Eating: giraffes browse; they almost never eat from the ground, so the
   idea's `eat_ground` becomes `browse` (neck and head up into a tree,
-  tugging leaves; the jaw chews in the loop). Lowering the head to the
+  one tug at the leaves in the loop). Lowering the head to the
   ground is drinking, a new motion `drink`.
-- Drink: forelegs step out wide (`front_leg_*` roll outward, `front_shin_*`
-  keep the hooves flat), the neck lowers in one long arc, a few sips, then
+- Drink: forelegs step out wide (`front_leg_*` roll outward), the neck
+  lowers in one long line, one sip in the loop, then
   the head swings up quickly (a real giraffe is vulnerable there).
 - Sleep: it folds the forelegs under, then the hind legs, and rests with the
   neck upright; in the loop it now and then curls the neck back and lays
-  the head on its rump for a short deep sleep. It gets up rump first.
+  the head beside its rump for a short deep sleep. It gets up rump first.
 - Ears and the long tufted tail follow the body late; the tail swishes flies.
 - Blinking is a texture swap (`reticulated_giraffe_blink`).
 
@@ -32,15 +32,15 @@ What the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs and shins, same-side pairs nearly together; `body` rolls to the stepping side; `neck` and `neck_upper` pump forward and back with each front step; `tail` late |
+| `walk` | moving | four legs and shins, same-side pairs nearly together; `body` rolls to the stepping side; `neck` and `neck_upper` go forward and back once a stride; `tail` late |
 | `breathe` | always (ambient) | `body` widens and narrows |
-| `sway` | always (ambient) | `neck_upper` and `head` drift and nod; ears late |
+| `sway` | always (ambient) | `neck_upper` and `head` drift to each side; ears late |
 | `ear_flick` | now and then (gesture) | one ear flicks |
-| `tail_swish` | now and then (gesture) | `tail` swings to the side, tuft late |
-| `run` | fleeing | four legs at a gallop, shins fold high; `neck` pumps strongly forward and back with the stride; `tail` curled up |
-| `browse` | eating | `neck` and `neck_upper` stretch up and forward, `head` tilts up; tugs, then `jaw` chews (the loop) |
-| `drink` | at water; at a low shrub with no leaves overhead near | front legs splay, `neck` and `neck_upper` lower in an arc, `head` dips (the loop); fast rise |
-| `sleep` | going to sleep, asleep, waking | forelegs and shins fold, then hind; `body` down; `neck` upright; neck curls back, `head` on the rump (the loop); rump up first, stretch |
+| `tail_swish` | now and then (gesture) | `tail` swings once to the side, tuft late |
+| `run` | fleeing | four legs at a gallop, shins fold high; `neck` rocks forward and back once a stride; `tail` curled up |
+| `browse` | eating | `neck` and `neck_upper` stretch up and forward, `head` tilts up; one tug (the loop) |
+| `drink` | at water; at a low shrub with no leaves overhead near | front legs splay, `neck` and `neck_upper` lower in one line, `head` dips once (the loop); fast rise |
+| `sleep` | going to sleep, asleep, waking | forelegs and shins fold, then hind; `body` down; `neck` upright; neck curls back, `head` beside the rump, one slow breath (the loop); rump up first, then the front |
 
 ## Gait
 
@@ -59,8 +59,7 @@ What the idea leaves open, or the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.70 |
 | `front_leg_right` | 0.62 | 0.70 |
 
-With the step: the neck swings forward as each front foot leaves the ground
-and back as it lands, the body rolls a little, the tail swings late.
+With the step: the neck swings forward and back once a stride, the body rolls a little, the tail swings late.
 
 ## Forms and coats
 

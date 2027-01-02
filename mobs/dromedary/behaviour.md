@@ -38,15 +38,15 @@ What the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs, knees folding a little in the air; `body` rolls to the side of the planted pair; `neck` swings forward and back; `head` stays level; `tail`, ears late |
-| `run` | hurrying, fleeing, ridden at speed | the pace: same-side pairs together, a short flight; strong `body` roll; `neck` stretched forward; `tail` up a little |
+| `walk` | moving | four legs, knees and hocks folding a little in the air; `body` rolls to the side of the planted pair; `neck` swings once a stride; `head` stays level; `tail`, ears late |
+| `run` | hurrying, fleeing, ridden at speed | the pace: same-side pairs together, a short flight; `body` rolls; `neck` stretched forward; `tail` up a little |
 | `breathe` | always (ambient) | `body` widens and settles |
 | `sway` | always (ambient) | `neck` and `head` drift slowly and nod |
 | `ear_flick` | at random (gesture) | one ear back and out |
 | `tail_swish` | at random (gesture) | `tail` to one side and back |
-| `browse` | at shrubs, leaves | `neck` up and out; `head` tips; `jaw` grinds sideways (the loop) |
-| `graze` | at low shrubs, grass | `neck` and `neck_upper` hang down in front of the forelegs; `head` tears off mouthfuls; `jaw` grinds sideways (the loop) |
-| `kneel` | told to sit, or resting awake | front legs kneel (`front_shin_*` fold back), hind legs fold (`hind_shin_*` forward), `body` sinks onto the chest; held: `jaw` chews (the loop); up: hind end first, then front |
+| `browse` | at shrubs, leaves | `neck` up and out; `head` pulls one mouthful; `jaw` grinds it once, sideways (the loop) |
+| `graze` | at low shrubs, grass | `neck` turns down at the withers, `neck_upper` hangs on in the same line; `head` tears off one mouthful; `jaw` grinds it once, sideways (the loop) |
+| `kneel` | told to sit, or resting awake | front legs kneel (`front_shin_*` fold back), then the hind legs fold under the rump, hocks behind; `body` sinks onto the chest; held: `jaw` chews (the loop); up: hind end first, then front |
 | `sleep` | night | as `kneel` down, then `neck` and `head` laid forward on the ground; slow breathing (the loop); up as `kneel` |
 | `dash` | ridden, the game's dash | `body` crouches on the hind legs, then one long bound: front legs reach, hind legs push; `neck` forward |
 
@@ -72,10 +72,10 @@ What the idea leaves open, or the real animal does differently:
 | `front_leg_right` | 0.62 | 0.65 |
 
 With the step: the body rolls towards the side whose legs are planted
-(the camel's sway), the neck swings a little forward and back with
-each pair, the head stays steady, and the tail swings late. The run
+(the camel's sway), the neck swings a little forward and back once
+a stride, the head stays steady, and the tail swings late. The run
 uses the tool's `PACE` table (same-side pairs at 0 and 0.5, duty 0.45):
-a stride of 2.74 blocks in 0.397 s, 2.5 strides a second at the plan's
+a stride of 3.35 blocks in 0.488 s, 2 strides a second at the plan's
 6.9 blocks/s (#253).
 
 ## Forms and coats

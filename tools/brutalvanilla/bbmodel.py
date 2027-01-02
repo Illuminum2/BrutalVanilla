@@ -31,6 +31,7 @@ class Cube:
     mirror: bool = False
     box_uv: bool = True
     faces: dict = field(default_factory=dict)   # face name -> texture index, or None
+    grown: float = field(default=0.0, compare=False)   # the file's inflate, for the game only (planes.growth)
     parent: "Group | None" = field(default=None, repr=False, compare=False)
 
     @property
@@ -147,24 +148,30 @@ def _cube(e: dict, default_box_uv: bool) -> Cube:
         faces[name] = face.get("texture") if isinstance(face, dict) else None
     return Cube(
         name=e.get("name", ""), uuid=e.get("uuid", ""), type=e.get("type", "cube"),
-        from_=_vec(e.get("from")), to=_vec(e.get("to")), inflate=float(e.get("inflate", 0)),
+        from_=_vec(e.get("from")), to=_vec(e.get("to")), grown=float(e.get("inflate", 0)),
         origin=_vec(e.get("origin")), rotation=_vec(e.get("rotation")),
         uv_offset=_vec(e.get("uv_offset"), 2), mirror=bool(e.get("mirror_uv", False)),
         box_uv=bool(e.get("box_uv", default_box_uv)), faces=faces)
 
 
 def _keyframe(k: dict, legacy: bool) -> Keyframe:
+    channel = k.get("channel", "")
+    is_rot = channel == "rotation"
+    convert = legacy and (is_rot or channel == "position")
     points = []
-    for p in k.get("data_points") or []:
-        x, y, z = (_number(p.get(a, 0)) for a in "xyz")
+    for p in k.get("data_points") or ():
+        x = _number(p.get("x", 0))
+        y = _number(p.get("y", 0))
+        z = _number(p.get("z", 0))
         # Before format 5.0 Blockbench stored Bedrock-style values: position X and
         # rotation X/Y have the opposite sign. Convert to the 5.0 convention.
-        if legacy and k.get("channel") in ("rotation", "position"):
-            x = -x if isinstance(x, float) else x
-            if k["channel"] == "rotation":
-                y = -y if isinstance(y, float) else y
+        if convert:
+            if isinstance(x, float):
+                x = -x
+            if is_rot and isinstance(y, float):
+                y = -y
         points.append((x, y, z))
-    return Keyframe(channel=k.get("channel", ""), time=float(k.get("time", 0)),
+    return Keyframe(channel=channel, time=float(k.get("time", 0)),
                     interpolation=k.get("interpolation", "linear"), points=points)
 
 

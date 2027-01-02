@@ -17,20 +17,20 @@ walk = "Slow four-beat waddle on land; played faster when hurrying"
 run = "Clumsy gallop to the water: hind feet, then front feet, the tail bouncing"
 breathe = "The round body widens and narrows, one breath in 2 s"
 sway = "The head drifts a little to each side and nods"
-eat_held = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth (the loop: three bursts with pauses)"
-fell = "Standing on the hind legs at a trunk, gnawing it in bursts with the head tilted to one side, then the other (the loop: both bursts)"
+eat_held = "Sitting up on the hind feet and gnawing, front paws at the mouth (the loop: one bite)"
+fell = "Standing on the hind legs at a trunk, gnawing it with the head tilted to one side (the loop: one bite)"
 swim = "Swimming low: hind feet paddle in turn, the tail steers"
 tail_slap = "Alarm: the tail rises, slaps the water flat, the body tips into a dive"
-sleep = "Sinks onto its belly and curls up; asleep, breathing slowly with an ear twitch (the loop); uncurls, looks round, gets up, stretches and shakes"
-sniff = "The nose lifts and nods twice, scenting the air"
-ear_flick = "A small ear flicks back, rarely"
+sleep = "Sinks onto its belly and lays the chin on the ground; asleep, breathing slowly (the loop); looks round, gets up, stretches and shakes"
+sniff = "The nose lifts once, scenting the air"
+ear_flick = "A small ear flicks back once, rarely"
 
 [play]
-eat_held = { loop = [1.3, 5.7], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"], marks = { sound = 1.45 } }
-fell = { loop = [1.1, 4.5], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+eat_held = { loop = [1.2, 2.2], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"], marks = { sound = 1.35 } }
+fell = { loop = [1.5, 2.5], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 swim = { claims = ["tail"] }
 tail_slap = { claims = ["tail"], marks = { sound = 0.5 } }
-sleep = { loop = [3.0, 9.0], hurry = { from = 11.0, to = 12.2, least = 0.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [3.0, 6.0], hurry = { from = 7.6, to = 8.8, least = 0.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 sniff = { every = [6, 20] }
 ear_flick = { every = [10, 30] }
 

@@ -33,9 +33,13 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "neck_upper",
         "tail",
@@ -52,7 +56,7 @@
         "hind_shin_left",
         "hind_shin_right"
       ],
-      "stride": 1.78
+      "stride": 1.779
     },
     "run": {
       "play": "gait",
@@ -64,9 +68,13 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "neck_upper",
         "tail",
@@ -83,7 +91,7 @@
         "hind_shin_left",
         "hind_shin_right"
       ],
-      "stride": 6.155
+      "stride": 6.137
     },
     "breathe": {
       "play": "ambient",
@@ -108,9 +116,10 @@
         "ear_left",
         "ear_right",
         "head",
+        "neck",
         "neck_upper"
       ],
-      "anchor": "neck_upper"
+      "anchor": "neck"
     },
     "ear_flick_right": {
       "of": "ear_flick",
@@ -148,7 +157,7 @@
     },
     "tail_swish": {
       "play": "gesture",
-      "length": 1.4,
+      "length": 1.1,
       "loops": false,
       "parts": [
         "tail",
@@ -166,23 +175,21 @@
     },
     "browse": {
       "play": "action",
-      "length": 5.6,
+      "length": 4.4,
       "loops": false,
       "parts": [
         "head",
-        "jaw",
         "neck",
         "neck_upper"
       ],
       "claims": [
         "neck",
         "neck_upper",
-        "head",
-        "jaw"
+        "head"
       ],
       "loop": [
         1.4,
-        4.2
+        3.0
       ],
       "with": [
         "walk",
@@ -203,14 +210,12 @@
     },
     "drink": {
       "play": "action",
-      "length": 7.2,
+      "length": 6.4,
       "loops": false,
       "parts": [
         "body",
         "front_leg_left",
         "front_leg_right",
-        "front_shin_left",
-        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
@@ -229,7 +234,7 @@
       ],
       "loop": [
         3.0,
-        5.4
+        4.6
       ],
       "with": [],
       "hit": {
@@ -244,12 +249,10 @@
     },
     "sleep": {
       "play": "action",
-      "length": 20.0,
+      "length": 14.2,
       "loops": false,
       "parts": [
         "body",
-        "ear_left",
-        "ear_right",
         "front_leg_left",
         "front_leg_right",
         "front_shin_left",
@@ -261,7 +264,8 @@
         "hind_shin_right",
         "neck",
         "neck_upper",
-        "tail"
+        "tail",
+        "tail_tuft"
       ],
       "claims": [
         "body",
@@ -271,6 +275,7 @@
         "ear_right",
         "ear_left",
         "tail",
+        "tail_tuft",
         "front_leg_right",
         "front_leg_left",
         "front_shin_right",
@@ -281,13 +286,13 @@
         "hind_shin_left"
       ],
       "loop": [
-        6.0,
-        12.0
+        5.6,
+        8.6
       ],
       "with": [],
       "hurry": {
-        "from": 14.4,
-        "to": 17.6,
+        "from": 11.0,
+        "to": 14.0,
         "least": 1.6
       },
       "height": 1.25,

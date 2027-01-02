@@ -23,15 +23,16 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.377
+      "stride": 0.488
     },
     "breathe": {
       "play": "ambient",
-      "length": 2.4,
+      "length": 1.2,
       "loops": true,
       "parts": [
         "body",
         "head",
+        "neck",
         "tail"
       ],
       "anchor": "body"
@@ -62,6 +63,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -84,6 +86,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -109,6 +112,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -131,6 +135,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
         "wing_left",
         "wing_right",
@@ -231,6 +236,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "neck",
         "tail",
         "wing_left",
         "wing_right",
@@ -246,12 +252,13 @@
     },
     "eat_ground": {
       "play": "action",
-      "length": 3.6,
+      "length": 3.2,
       "loops": false,
       "parts": [
         "bill",
         "body",
         "head",
+        "neck",
         "tail"
       ],
       "claims": [
@@ -259,21 +266,22 @@
       ],
       "loop": [
         0.25,
-        1.45
+        1.25
       ],
       "with": [],
       "marks": {
-        "sound": 0.85
+        "sound": 0.8
       }
     },
     "call": {
       "play": "action",
-      "length": 3.6,
+      "length": 2.6,
       "loops": false,
       "parts": [
         "bill",
         "body",
         "head",
+        "neck",
         "tail"
       ],
       "claims": [
@@ -282,7 +290,7 @@
       ],
       "loop": [
         0.95,
-        2.95
+        1.95
       ],
       "with": [],
       "marks": {
@@ -297,6 +305,8 @@
         "body",
         "head",
         "leg_left",
+        "leg_right",
+        "neck",
         "tail",
         "wing_left"
       ],

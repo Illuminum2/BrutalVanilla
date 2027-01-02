@@ -23,7 +23,7 @@ What the idea leaves open, or the real animal does differently:
 - Seals swallow small fish whole and shake and tear bigger ones; on land
   `eat_ground` is a grab, a shake of the head and a toss to swallow.
 - It sleeps lying on its belly or side, head down, eyes shut; waking it
-  yawns and stretches.
+  yawns.
   The eyes shut by the blink texture: `[play]` marks `eyes_shut` (2.0 s)
   and `eyes_open` (8.8 s) in `sleep` tell the game when to hold
   `grey_seal_blink` (note 7).
@@ -36,12 +36,12 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving on land | `hips` arch while planted, `body` lunges nose up; `front_leg_right`, `front_leg_left` lift and reach in the lunge; `neck` holds the head level; `hind_leg_right`, `hind_leg_left` held up |
 | `run` | fleeing on land | the same, with longer heaves and a higher lunge |
 | `swim` | in water | `hips`, `hind_leg_right`, `hind_leg_left` sweep side to side (claimed); `body` sways a little against them; fore flippers against the body; `neck`, `head` steady |
-| `breathe` | always (ambient) | `body` swells and settles, irregularly as seals breathe |
-| `sway` | standing still (ambient) | `neck`, `head` drift and nod |
-| `flipper_scratch` | at random (gesture) | one fore flipper forward to the throat and chest, three strokes, back; `head` tilts towards it |
+| `breathe` | always (ambient) | `body` swells and settles, one slow breath |
+| `sway` | standing still (ambient) | `neck`, `head` drift and dip |
+| `flipper_scratch` | at random (gesture) | one fore flipper forward to the throat and chest, one stroke, back; `head` tilts towards it |
 | `eat_ground` | food on the ground | `neck`, `head`, `jaw` grab, shake, toss and swallow (the loop section) |
 | `bask` | resting on a rock | `body` rolls onto its side; `neck`, `head` and the hind flippers rise into the banana pose (the loop: slow breaths); back down |
-| `sleep` | tired | `body` settles flat; `neck`, `head` down; only slow breathing (the loop); a yawn (`jaw`), a stretch, up |
+| `sleep` | tired | `body` settles flat; `neck`, `head` down; only slow breathing (the loop); a yawn (`jaw`), up |
 
 ## Gait
 
@@ -74,8 +74,8 @@ What the idea leaves open, or the real animal does differently:
 | part on the ground | touch-down (0-1) | duty factor (walk / run) |
 |---|---|---|
 | `front_leg_left`, `front_leg_right` | 0.00 | 0.60 / 0.50 |
-| `body` (chest belly) and `hips` (pelvis belly) | 0.00 | 0.60 / 0.50 |
-| `hind_leg_left`, `hind_leg_right` | held up, riding on the planted pelvis | 0.60 / 0.50 |
+| `body` (chest belly) and `hips` (loin belly) | 0.00 | 0.60 / 0.50 |
+| `hind_leg_left`, `hind_leg_right` | held up, riding on the planted loin | 0.60 / 0.50 |
 
 With the heave: the chest rises 1.5 (walk) or 2.5 (run) texels and 7 or
 10 degrees nose up; the neck turns against it, so the head stays nearly

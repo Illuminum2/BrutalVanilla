@@ -8,7 +8,8 @@ ear tips), 33 long without the tail.
 
 Part list (texels, w x h x l):
   body              chest 10x9x12 (y 9..18), rump 10x8x11 (y 10..18: the belly tucked up 1 at the
-                    loins); chest_mane 12x11x7 over the shoulders and down the chest (y 9..20)
+                    loins); chest_mane 12x10x7 over the shoulders and down the chest (y 9..19): the
+                    mane steps down onto the back
     head            skull 8x7x6 (y 12..19), muzzle 6x3x3 (the broad nose), carried low at the shoulder line
       jaw           the lower jaw, a plane 4x3 under the muzzle (note 9: a plane, not a box); opens
                     for roar, bite and yawn, the inside of the mouth dark
@@ -18,11 +19,10 @@ Part list (texels, w x h x l):
       ear_right/left  2x2x1 round ears on the skull's top corners, in front of the mane
     front_leg_right/left  plain columns 4x10x4, flush with the body's sides
     hind_leg_right/left   plain columns 4x11x4 (1 into the tucked rump)
-    tail            2x2x8, hanging back and down from the rump's top back edge
-      tail_tip      2x2x8, 2 into the tail and bending further down about the middle of that
-                    overlap, so the bend shows no gap (note 2); the dark tuft 2x3x4 at its end,
+    tail            2x2x8 from a texel inside the rump, at the back's height, hanging down 62 deg
+      tail_tip      2x2x6, 20 deg back up, turning about its lower edge; the dark tuft 2x3x4 at its end,
                     as wide as the tail and 1 fuller below (note 4: the 4x4x3 tuft looked bulky)
-  16 boxes, as the bear.
+  16 boxes.
 
 Proportion sheet (against the body length 23 = chest 12 + rump 11; the closest mobs: bear, lynx):
   head 9 long (skull 6 + muzzle 3) = 0.39 of the body (bear 0.38, lynx 0.58); skull 8 wide on the 10-wide body
@@ -54,28 +54,29 @@ import texture
 # The body per form, as names (texels, w x h x l). belly: the chest's underside; front: the chest's
 # front face; pivot: the body's; head: the head's pivot; skull_y: the skull's underside; mane: the
 # mane box and its underside and front (y, z), or None; neck: the neck box in the part "mane" where
-# there is no mane (it keeps the rig's parts and the animations the same for every form); k: the
+# there is no mane, half inside the chest (it keeps the rig's parts and the animations the same for every form); k: the
 # form's leg length against the male's, which scales the poses' positions.
 MALE = dict(chest=(10, 9, 12), rump=(10, 8, 11), belly=9, front=-12, pivot=(0, 14, 0), head=(0, 16, -12),
             fore=(4, 10, 4), hind=(4, 11, 4), skull=(8, 7, 6), skull_y=12, muzzle=(6, 3, 3), jaw=(4, 0, 3),
-            mane=((12, 12, 5), 8, -16), chest_mane=((12, 11, 7), 9, -13), neck=None, ear=((2, 2, 1), 2),
-            tail=(2, 2, 8), tip=(2, 2, 8), tuft=(2, 3, 4), droop=48, bend=12, root_drop=2, k=1.0,
+            mane=((12, 12, 5), 8, -16), chest_mane=((12, 10, 7), 9, -13), neck=None, ear=((2, 2, 1), 2),
+            tail=(2, 2, 8), tip=(2, 2, 6), tuft=(2, 3, 4), droop=62, bend=-20, k=1.0,
+            run_swing=35,
             beard=(6, 4))
 # The lioness: no mane, a body a texel lower (back 17 against 18), a smaller head (6 wide against 8)
 # on a neck of its own; legs and tail as the male's, so her poses are his.
 FEMALE = {**MALE, **dict(chest=(10, 8, 12), rump=(10, 7, 11), head=(0, 15, -12), skull=(6, 7, 6), skull_y=11, muzzle=(4, 3, 3),
-                         mane=None, chest_mane=None, neck=((6, 6, 4), 11, -14), beard=None)}
+                         mane=None, chest_mane=None, neck=((8, 6, 5), 10, -14), beard=None)}
 # The old male: a fuller mane, a texel higher (to 21 against 20).
-OLD = {**MALE, **dict(mane=((12, 13, 5), 8, -16), chest_mane=((12, 12, 7), 9, -13))}
+OLD = {**MALE, **dict(mane=((12, 13, 5), 8, -16), chest_mane=((12, 10, 7), 9, -13))}
 # The cub of a few months: the back 12 high (0.67 of the male's 18), the body 14 long (against 23),
 # 6 wide; a large head for it (skull 6x6x5 on a body 6 high), legs 7 and 8 long (0.7 of the male's,
 # the poses' positions scale by that), round ears, a short tail with only a dark tip; no mane.
 YOUNG = dict(chest=(6, 6, 7), rump=(6, 5, 7), belly=6, front=-7, pivot=(0, 9, 0), head=(0, 10, -7),
              fore=(2, 7, 2), hind=(2, 8, 2), skull=(6, 6, 5), skull_y=8, muzzle=(4, 2, 2), jaw=(2, 0, 2),
-             mane=None, chest_mane=None, neck=((4, 4, 3), 9, -9), ear=((2, 2, 1), 1),
-             tail=(2, 2, 4), tip=(2, 2, 5), tuft=(2, 2, 2), droop=40, bend=12, root_drop=1, k=0.7, beard=None)
+             mane=None, chest_mane=None, neck=((4, 4, 4), 7, -9), ear=((2, 2, 1), 1),
+             tail=(2, 2, 4), tip=(2, 2, 3), tuft=(2, 2, 2), droop=55, bend=-20, k=0.7, run_swing=30, beard=None)
 BODY = {None: MALE, "female": FEMALE, "old": OLD, "young": YOUNG}
-TIP_OVERLAP = 2   # texels of the tip inside the tail: the bend's pivot is in the middle of them (note 2)
+TUFT_OVERLAP = 2  # texels of the tail tip inside the fuller tuft
 COATS = (None, "pale")   # the card's [coats]: textures painted by texture.paint(coat=...)
 
 
@@ -136,14 +137,15 @@ def build(form=None):
         body.add(mirror(leg))
 
     tail = body.add(Part("tail", rotation=(g["droop"], 0, 0)))
-    root = tail.add(Box("tail", g["tail"])).attach(rump, "back", align=["top"], inset=1,
-                                                   offset={"bottom": g["root_drop"]})
-    tail.pivot = root.point("top", "front")
+    # The root begins a texel inside the rump at the back's height and turns about its bottom edge there, so it
+    # neither lifts off nor comes through the back; the tip turns about its bottom edge too, the outside of the bend.
+    root = tail.add(Box("tail", g["tail"])).attach(rump, "back", align=["top"], inset=1)
+    tail.pivot = root.point("bottom", "front")
     tip = tail.add(Part("tail_tip", rotation=(g["bend"], 0, 0)))
-    tip_box = tip.add(Box("tail_tip", g["tip"])).attach(root, "back", inset=TIP_OVERLAP)
-    end = tip_box.point("front")
-    tip.pivot = (end[0], end[1], end[2] + TIP_OVERLAP // 2)
-    tip.add(Box("tuft", g["tuft"])).attach(tip_box, "back", align=["top"], inset=TIP_OVERLAP)   # note 4
+    tip_box = tip.add(Box("tail_tip", g["tip"])).attach(root, "back", align=["top"])
+    tip.pivot = tip_box.point("bottom", "front")
+    tip.add(Box("tuft", g["tuft"])).attach(tip_box, "back", align=["top"],   # note 4
+                                           inset=TUFT_OVERLAP if g["tuft"][1] > g["tip"][1] else 0)
 
     for animate in (walk, run, stalk, breathe, sway, gestures, roar, attack, pounce, eat_ground, sleep):
         animate(mob)
@@ -167,7 +169,7 @@ LION_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": 
 # The run, a rotary gallop: the hind feet one after the other, then the fore feet the other way
 # round (right, then left), each down 30 %; it begins with the left hind foot like the walk.
 GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}
-WALK_T, RUN_T = 1.2, 0.28   # seconds per cycle; the run's with swing 30 a 2.39 block stride, the plan's 8.5 blocks/s (#253)
+WALK_T, RUN_T = 1.2, 0.33   # seconds per cycle; the run's with a 2.77 block stride, the plan's 8.5 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_LEGS = ("hind_leg_right", "hind_leg_left")
@@ -195,6 +197,17 @@ def make_poses(g):
     hind_hips = (0, g["belly"] + 2, back - 1 - g["hind"][2] // 2)                     # the hind legs' pivots
     front_hips = (0, g["belly"] + 1, g["front"] + 1 + g["fore"][2] // 2)              # the front legs' pivots
     middle = g["pivot"]
+    belly = g["belly"]
+    tail_root = (0, belly + g["chest"][1] - 2, back - 1)                              # the tail's pivot
+
+    def lay_tail(height, pitch=0, yaw=0):
+        """The tail down on the ground behind and along it: the root goes down from `height`, the tip half as
+        steeply. `pitch` is the body's."""
+        angles = np.radians(np.linspace(0, 80, 161))
+        reach = g["tail"][2] * np.sin(angles) + (g["tip"][2] + 1) * np.sin(angles / 2)
+        steep = np.degrees(np.interp(max(height, 0), reach, angles))
+        return Pose(tail=rot(steep - pitch - g["droop"], yaw, 0), tail_tip=rot(-steep / 2 - g["bend"], yaw, 0))
+
     poses = {}
     # Roar: the head lowered and pushed forward, the ears back a little, the belly drawn in.
     poses["roaring"] = Pose(head=rot(-12) + pos(0, -0.6 * k, -0.8 * k), jaw=rot(-14), mane=rot(-3), ear_right=rot(12),
@@ -202,43 +215,52 @@ def make_poses(g):
     # Attack: up on the hind legs, forepaws raised and reaching, the mouth open; then down hard, paws and bite.
     poses["rear_up"] = Pose(body=rot(26, about=hind_hips), head=rot(-8),   # head up a little: the paws pass under the beard
                             jaw=rot(-22), mane=rot(4), ear_right=rot(20),
-                            ear_left=rot(20), tail=rot(-15)) | legs(front=rot(55))
+                            ear_left=rot(20), tail=rot(-30)) | legs(front=rot(55))
     poses["strike"] = Pose(body=rot(-4, about=hind_hips), head=rot(-22) + pos(0, -0.5 * k, -1 * k), jaw=rot(-26),
-                           ear_right=rot(22), ear_left=rot(22), tail=rot(-8)) | legs(front=rot(22))
+                           ear_right=rot(22), ear_left=rot(22), tail=rot(-15)) | legs(front=rot(22))
     poses["bite"] = Pose(body=rot(-4, about=hind_hips), head=rot(-26) + pos(0, -0.8 * k, -1.2 * k), jaw=rot(-2),
-                         ear_right=rot(22), ear_left=rot(22), tail=rot(-8)) | legs(front=rot(18))
+                         ear_right=rot(22), ear_left=rot(22), tail=rot(-15)) | legs(front=rot(18))
     # Pounce (the lynx's, scaled to legs 10 long instead of 7): gather low, the legs drawn up into the
     # body as bent knees; push off; fly with the forelegs reaching; land on the forepaws.
     poses["crouch"] = Pose(body=pos(0, -2.2 * k, 1 * k), head=rot(4) + pos(0, -1.2 * k, 0), ear_right=rot(-10),
-                           ear_left=rot(-10), tail=rot(12)) | legs(rot(6.5) + pos(0, 2.4 * k, 0), rot(6.5) + pos(0, 2.4 * k, 0))
+                           ear_left=rot(-10), tail=rot(0)) | legs(rot(6.5) + pos(0, 2.4 * k, 0), rot(6.5) + pos(0, 2.4 * k, 0))
     poses["leap"] = Pose(body=rot(16, about=hind_hips), head=rot(-12), ear_right=rot(15), ear_left=rot(15),
-                         tail=rot(-25), tail_tip=rot(-10)) | legs(rot(55), rot(-30))
+                         tail=rot(-38), tail_tip=rot(8)) | legs(rot(55), rot(-30))
     poses["air"] = Pose(body=rot(4, about=middle), head=rot(-8), ear_right=rot(15), ear_left=rot(15),
-                        tail=rot(-30), tail_tip=rot(-12)) | legs(rot(50), rot(-35))
+                        tail=rot(-42), tail_tip=rot(8)) | legs(rot(50), rot(-35))
     poses["reach"] = Pose(body=rot(-8, about=middle), head=rot(4), jaw=rot(-14), ear_right=rot(12), ear_left=rot(12),
-                          tail=rot(-20), tail_tip=rot(-8)) | legs(rot(32), rot(-28))
+                          tail=rot(-32), tail_tip=rot(5)) | legs(rot(32), rot(-28))
     poses["land"] = Pose(body=rot(-7, about=front_hips), head=rot(-8), jaw=rot(-10), ear_right=rot(8), ear_left=rot(8),
-                         tail=rot(5)) | legs(rot(8), rot(-12))
-    # Eating: crouched over the kill, the front low, the head down at it. The mane swings forward
+                         tail=rot(-5)) | legs(rot(8), rot(-12))
+    # Eating: crouched over the kill, the front low (the more the body tilts, the less the
+    # mane folds against the chest), the head down at it. The mane swings forward
     # against the head tilt and the head reaches further out (note 6), so the lower edge of the mane
     # and the skull stay clear of the chest and the forelegs.
-    poses["feeding"] = Pose(body=pos(0, -2 * k, 0) + rot(-6, about=hind_hips), head=rot(-40) + pos(0, -1.5 * k, -2 * k),
-                            mane=rot(12), ear_right=rot(6), ear_left=rot(6), tail=rot(8)) | legs(pos(0, 2 * k, 0), pos(0, 2 * k, 0))
-    # Sleep: down onto the belly (the forelegs forward, the hind legs folded forward along the flanks),
-    # then rolled onto the left side with the legs out to the right; up again through the belly pose.
+    poses["feeding"] = Pose(body=pos(0, -2 * k, 0) + rot(-9, about=hind_hips), head=rot(-28) + pos(0, -0.2 * k, 0 if g["mane"] else -2 * k),
+                            mane=rot(26 if g["mane"] else 0) + pos(0, 0, 0.4 if g["mane"] else 0), ear_right=rot(6), ear_left=rot(6), tail=rot(-5)) | legs(pos(0, 2 * k, 0), pos(0, 2 * k, 0))
+    # Sleep, lying like a cat: sitting on the way, then on the belly like a sphinx, the forelegs straight forward
+    # (behind the beard), the hind legs folded forward along the flanks (half a texel out, so no faces are flush),
+    # the tail down on the ground behind; the chin sinks onto the forepaws.
+    fore_flat, hind_flat = g["fore"][2] // 2 - 1, g["hind"][2] // 2 - (hind_hips[1] - belly)
+    chin = max(0, g["fore"][2] - (g["skull_y"] - belly))
     poses["look_down"] = Pose(head=rot(-14))
-    poses["lying"] = Pose(body=pos(0, -g["belly"], 0), head=rot(4),   # chin up: the beard clears the forepaws
-                          tail=rot(30, 30, 0)) | legs(
-        rot(90) + pos(0, 1 * k, 0), rot(90) + pos(0, 1 * k, 0))
-    poses["on_side"] = Pose(body=pos(0, -g["belly"], 0) + rot(0, 0, 78), head=rot(-6, 0, -8), tail=rot(20, 0, 30),
-                            tail_tip=rot(10), ear_right=rot(6), ear_left=rot(6)) | legs(rot(18), rot(-14))
-    poses["sleeping"] = poses["on_side"] | Pose(head=rot(-8, 0, -12), jaw=rot(-1))
-    poses["stretch"] = Pose(body=rot(-14, about=hind_hips), head=rot(16), jaw=rot(-30), ear_right=rot(14), ear_left=rot(14),
-                            tail=rot(-25)) | legs(rot(70), rot(12))
+    a = np.radians(25)
+    sit_height = front_hips[1] + (tail_root[1] - front_hips[1]) * np.cos(a) - (tail_root[2] - front_hips[2]) * np.sin(a)
+    poses["sit"] = Pose(body=rot(25, about=front_hips), head=rot(-18)) | lay_tail(sit_height, pitch=25) | legs(
+        rot(-25), rot(60) + pos(0, 1 * k, 1.5 * k))
+    paws = Pose(front_leg_right=rot(90) + pos(-0.5, fore_flat, 2 if g["beard"] else 0),
+                hind_leg_right=rot(90) + pos(0.5, hind_flat, 0))
+    poses["lying"] = Pose(body=pos(0, -belly, 0), head=pos(0, chin + 1, 0)) | paws | paws.mirrored() | lay_tail(
+        tail_root[1] - belly, yaw=20)
+    poses["sleeping"] = poses["lying"] | Pose(head=pos(0, chin, 0), ear_right=rot(8), ear_left=rot(8))
+    poses["yawn"] = poses["lying"] | Pose(head=rot(20) + pos(0, chin + 1.5, 0), jaw=rot(-30), ear_right=rot(14),
+                                          ear_left=rot(14))
+    poses["stretch"] = Pose(body=rot(-14, about=hind_hips), head=rot(16), ear_right=rot(14), ear_left=rot(14),
+                            tail=rot(-35)) | legs(rot(70), rot(12))
     return poses
 
 
-LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 6, 2.0, 2.5   # texels (the male's), seconds
+LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 6, 1.55, 2.05   # texels (the male's), seconds
 
 
 def _warn(name, result):
@@ -256,42 +278,52 @@ def walk(mob):
     result = gait.walk(mob, anim, LION_WALK, swing=18,
                        body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3, surge=0.3, sway=0.2))
     half = WALK_T / 2
-    curve(anim, "head", "rotation", x=wave(-0.8, half, -0.05) + wave(1.0, half, -0.15), y=wave(3, WALK_T, -0.1),
+    curve(anim, "head", "rotation", x=wave(-0.8, half, -0.05), y=wave(3, WALK_T, -0.1),
           z=wave(-1, WALK_T, -0.05))
-    curve(anim, "mane", "rotation", x=wave(2, half, -0.2))
-    curve(anim, "tail", "rotation", z=wave(6, WALK_T, -0.25), x=wave(3, half, -0.25))
-    curve(anim, "tail_tip", "rotation", z=wave(8, WALK_T, -0.4))
+    curve(anim, "mane", "rotation", x=wave(2, WALK_T, -0.2))
+    curve(anim, "tail", "rotation", z=wave(6, WALK_T, -0.25))
+    curve(anim, "tail_tip", "rotation", y=wave(8, WALK_T, -0.4))
     _warn("walk", result)
     return result
 
 
+def landing_jolt(mob, footfalls, swing, cycle):
+    """How far stiff legs push the body up and down at each landing, over a cycle: taken off the heave, the
+    body rides on one smooth bound and the legs give way instead."""
+    legs = {role: gait.leg(mob, name) for role, name in gait.roles(mob).items()}
+    longest = max(footfalls, key=lambda role: legs[role].length)
+    stride = gait.stride_from_swing(legs[longest], footfalls[longest][1], swing)
+    phase = np.linspace(0, 1, 201)
+    height = np.mean([gait.cycle(legs[role], *footfalls[role], stride, 1.0, phase)[1] for role in footfalls], axis=0)
+    return lambda s: np.interp(np.asarray(s) / cycle % 1, phase, height)
+
+
 def run(mob):
-    """The rotary gallop: head low and forward, ears back, the tail streaming out behind, its tip
-    whipping; head and mane rock with the bounds."""
+    """The rotary gallop: head low and forward and held steady against the body's one rock a stride, ears back,
+    the tail streaming out behind."""
     anim = mob.animation("run", RUN_T, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.25))
-    half = RUN_T / 2
-    curve(anim, "head", "rotation", x=-8 + wave(-4, half, -0.05))
-    curve(anim, "mane", "rotation", x=wave(4, half, -0.2))
+    rock, jolt = wave(1.2, RUN_T, 0.05), landing_jolt(mob, GALLOP, G["run_swing"], RUN_T)
+    result = gait.walk(mob, anim, GALLOP, swing=G["run_swing"],
+                       body=gait.body_motion(pitch=rock, heave=lambda s: (-0.4 + wave(0.25, RUN_T, 0.85)(s)) * G["k"] - jolt(s)))
+    curve(anim, "head", "rotation", x=lambda s: -6 - 1.3 * rock(s))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=18 + wave(3, half, -0.15))
-    curve(anim, "tail", "rotation", x=-28 + wave(6, half, -0.2))
-    curve(anim, "tail_tip", "rotation", x=-10 + wave(10, half, -0.35))
+        curve(anim, ear, "rotation", x=18)
+    curve(anim, "tail", "rotation", x=-42 + wave(4, RUN_T, -0.2))
+    curve(anim, "tail_tip", "rotation", x=10 + wave(4, RUN_T, -0.35))
     _warn("run", result)
     return result
 
 
 def stalk(mob):
     """Low and slow: short placed steps, the body lower and nose down, the head below the shoulders
-    and forward, the tail low with its tip twitching, the ears forward."""
+    and forward, the tail low, only its tip moving, the ears forward."""
     anim = mob.animation("stalk", 2.0, "loop")
     result = gait.walk(mob, anim, LION_WALK, swing=12,
                        body=gait.body_motion(roll=0.6, pitch=lambda t: -1.0, heave=lambda t: -0.3))
     _warn("stalk", result)
     curve(anim, "head", "position", y=-1.5 * G["k"])   # down only: forward would open a gap at the chest mane
-    curve(anim, "head", "rotation", x=-3 + wave(-0.4, 1.0, -0.05))
-    curve(anim, "tail", "rotation", x=10 + wave(1, 1.0, -0.2))
-    curve(anim, "tail_tip", "rotation", z=wave(10, 0.5, -0.3))
+    curve(anim, "head", "rotation", x=-3)
+    curve(anim, "tail_tip", "rotation", y=wave(10, 2.0, -0.3))
     for ear in EARS:
         curve(anim, ear, "rotation", x=-10)
 
@@ -299,7 +331,7 @@ def stalk(mob):
 def breathe(mob):
     """Breathing (the Ambients table's large row): the body widens 0 to 2 % and rises a third as much,
     one breath in 2.5 s; the mane rocks a little with it."""
-    anim = mob.animation("breathe", 5.0, "loop")
+    anim = mob.animation("breathe", 2.5, "loop")
     own_scale(anim, "body", x=1.01 + wave(0.01, 2.5), y=1.003 + wave(0.003, 2.5))
     curve(anim, "mane", "rotation", x=wave(0.8, 2.5, -0.1))
 
@@ -307,35 +339,35 @@ def breathe(mob):
 def sway(mob):
     """Standing at ease: the heavy head drifts a little to each side and nods, the mane after it."""
     anim = mob.animation("sway", 8.0, "loop")
-    curve(anim, "head", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(5, 8.0) + wave(1, 2.0, 0.3), z=wave(1, 8.0, 0.05))
-    curve(anim, "mane", "rotation", x=wave(1, 4.0, 0.0), z=wave(1, 8.0, -0.05))
+    curve(anim, "head", "rotation", x=wave(1.5, 8.0, 0.3), y=wave(5, 8.0), z=wave(1, 8.0, 0.05))
+    curve(anim, "mane", "rotation", x=wave(1, 8.0, 0.2), z=wave(1, 8.0, -0.05))
 
 
 def gestures(mob):
     """Short flicks from rest to rest, played at random: a round ear flicks back and out; the tail
-    swishes to one side and back, the tufted tip later and wider."""
+    swishes once to one side and back, the tufted tip after it."""
     for side, sign in (("right", -1), ("left", 1)):
         anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
         curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 16), z=twitch(0.05, 10 * sign))
-    anim = mob.animation("tail_swish", 1.4, "once")
-    curve(anim, "tail", "rotation", z=twitch(0.05, 18, length=0.6) + twitch(0.75, -10, length=0.5))
-    curve(anim, "tail_tip", "rotation", z=twitch(0.2, 28, length=0.6) + twitch(0.85, -16, length=0.5))
+    anim = mob.animation("tail_swish", 1.0, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 16, length=0.7))
+    curve(anim, "tail_tip", "rotation", y=twitch(0.15, 20, length=0.7))
 
 
 def roar(mob):
-    """The roar: the head goes low and forward, the belly drawn in (the way in); then the roaring
-    grunts, the jaw opening wide on each, the belly pumping and the head pushing with it (the loop
-    section, five grunts); the jaw closes and the head comes back up (the way out)."""
-    anim = mob.animation("roar", 3.6, "once")
+    """The roar: the head goes low and forward, the belly drawn in (the way in); then one long roaring
+    grunt, the jaw opening wide, the belly pumping and the head pushing with it (the loop section); the
+    jaw closes and the head comes back up (the way out)."""
+    anim = mob.animation("roar", 2.3, "once")
     t = Timeline(anim, planted=LEGS, tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.42, P["roaring"], lag={"mane": 0.06, "ear_right": 0.05, "ear_left": 0.05})   # all there by 0.48
-    t.hold(until=3.0, lag={})
-    t.at(3.5, REST, ease="in_out", lag={"mane": 0.06, "ear_right": 0.05, "ear_left": 0.05})
-    grunts = lambda f: between(f, 0.4, 3.1, fade=0.1)   # full strength over the whole loop 0.5..3.0
-    t.add("jaw", "rotation", x=grunts(wave(-12, 0.5, 0.0) - 12))
-    t.add("head", "rotation", x=grunts(wave(-3, 0.5, -0.05)))
-    t.add("body", "scale", x=grunts(wave(-0.02, 0.5, 0.05)))
-    t.add("mane", "rotation", x=grunts(wave(-2, 0.5, -0.15)))
+    t.hold(until=1.7, lag={})
+    t.at(2.2, REST, ease="in_out", lag={"mane": 0.06, "ear_right": 0.05, "ear_left": 0.05})
+    grunt = lambda amount: between(lambda s: amount * (1 - np.cos(2 * np.pi * (s - 0.5) / 1.2)), 0.5, 1.7)
+    t.add("jaw", "rotation", x=grunt(-12))
+    t.add("head", "rotation", x=grunt(-2))
+    t.add("body", "scale", x=grunt(-0.015))
+    t.add("mane", "rotation", x=grunt(-1.5))
     return t.write()
 
 
@@ -360,60 +392,59 @@ def arc(s):
 
 
 def pounce(mob):
-    """The end of a stalk: gather low, the hind end treading (the loop section), push off, fly with
+    """The end of a stalk: gather low, one wiggle of the hind end (the loop section), push off, fly with
     the forelegs reaching, land on the forepaws, settle back to rest."""
-    anim = mob.animation("pounce", 3.3, "once")
+    anim = mob.animation("pounce", 2.9, "once")
     t = Timeline(anim, ground=True, loose=("tail", "tail_tip"), tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.5, P["crouch"], lag={"ear_right": 0.04, "ear_left": 0.04, "tail": 0.05, "tail_tip": 0.08})   # all there by 0.58
-    t.hold(until=1.8, lag={})
+    t.at(0, REST).at(0.45, P["crouch"], lag=LATE)
+    t.hold(until=1.35, lag={})
     t.at(TAKEOFF, P["leap"], ease="in", lag={"tail": 0.05, "tail_tip": 0.08})   # the push: fast out of the crouch
-    t.at(2.2, P["air"], lag={}).at(2.38, P["reach"], lag={})
+    t.at(1.75, P["air"], lag={}).at(1.93, P["reach"], lag={})
     t.at(TOUCHDOWN, P["land"], ease="in", lag={})                              # comes down onto the forepaws
-    t.at(3.05, REST, ease="settle", amount=0.08, lag=LATE)
+    t.at(2.65, REST, ease="settle", amount=0.08, lag=LATE)
     t.add("body", "position", y=arc)
-    t.add("body", "rotation", y=between(wave(2, 0.3), 0.45, 1.95, fade=0.1))   # the hind end treading, full over the loop
-    t.add("tail_tip", "rotation", y=between(wave(12, 0.3, -0.1), 0.45, 1.95, fade=0.1))
+    wiggle = lambda amount: between(lambda s: amount * np.sin(2 * np.pi * (s - 0.65) / 0.6), 0.65, 1.25)
+    t.add("body", "rotation", y=wiggle(2.5))
+    t.add("tail", "rotation", z=wiggle(6))
     return t.write()
 
 
 def eat_ground(mob):
-    """Crouched over the kill: the head down at it, tearing tugs up and back with a twist, chewing
-    with the jaw (the loop section, four tugs), then up again and a lick of the lips."""
-    anim = mob.animation("eat_ground", 4.8, "once")
+    """Crouched over the kill: the head down at it, one tearing tug up and back with a twist, the jaw
+    working (the loop section), then up again."""
+    anim = mob.animation("eat_ground", 2.9, "once")
     t = Timeline(anim, planted=LEGS, tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.7, P["feeding"], lag=LATE)
-    t.hold(until=4.0, lag={})
-    t.at(4.6, REST, lag={"mane": 0.06, "ear_right": 0.05, "ear_left": 0.05, "tail": 0.08})
-    held = lambda f: between(f, 0.8, 4.0, fade=0.2)   # full from 1.0 to 3.8: the loop, two head twists
-    # Small tugs (note 7: the head shook too much; was 6 up and down, 4 sideways, 8 tilted).
-    t.add("head", "rotation", x=held(wave(2.5, 0.7, -0.25) + 2.5), y=held(wave(1.5, 0.7)), z=held(wave(3, 1.4)))
-    t.add("jaw", "rotation", x=held(wave(5, 0.35) - 5))
+    t.hold(until=2.0, lag={})
+    t.at(2.7, REST, lag=LATE)
+    turn = lambda s: 2 * np.pi * (s - 0.9)
+    # A small tug (note 7: the head shook too much; was 6 up and down, 4 sideways, 8 tilted).
+    t.add("head", "rotation", x=between(lambda s: 2.5 * (1 - np.cos(turn(s))), 0.9, 1.9),
+          y=between(lambda s: 1.5 * np.sin(turn(s)), 0.9, 1.9), z=between(lambda s: 3 * np.sin(turn(s)), 0.9, 1.9))
+    t.add("jaw", "rotation", x=between(lambda s: -5 * (1 - np.cos(turn(s))), 0.9, 1.9))
     return t.write()
 
 
 def sleep(mob):
-    """Lies down (the way in): a look at the spot, down onto the belly, then rolls onto its left side,
-    the legs out. Asleep (the loop section): slow deep breaths, one in 3 s, an ear twitch and a flick
-    of the tail tip. The way out: it rolls back onto the belly and lifts the head, gets up (the card's
-    hurry stretch), stretches the forelegs far forward with a wide yawn."""
-    anim = mob.animation("sleep", 16.5, "once")
-    t = Timeline(anim, ground=True, loose=("tail", "tail_tip"), tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.6, P["look_down"])
-    t.at(2.0, P["lying"], ease="in_out", lag=LATE)                        # down onto the belly
-    t.at(3.4, P["on_side"], ease="in_out", lag=LATE)                      # rolls onto its side
-    t.at(4.0, P["sleeping"], lag=LATE)
-    t.hold(until=10.0, lag={})                                       # asleep: two rounds of three breaths
-    t.at(11.0, P["on_side"], ease="out", lag={})                          # wakes
-    t.at(12.2, P["lying"], ease="in_out", lag=LATE)                       # rolls back, the head up
-    t.at(13.6, REST, ease="in_out", lag=LATE)                        # gets up: stands at 13.8
-    t.hold(until=14.0, lag={})
-    t.at(14.8, P["stretch"], ease="in_out", lag=LATE)                     # the stretch and the yawn
-    t.hold(until=15.3, lag={})
-    t.at(16.2, REST, ease="in_out", lag=LATE)
-    t.add("body", "scale", x=between(wave(0.025, 3.0, 0.125), 4.0, 10.0))        # slow breathing, 3 s a breath
-    t.add("head", "rotation", x=between(wave(0.8, 3.0, 0.025), 4.0, 10.0))
-    t.add("ear_left", "rotation", x=twitch(5.6, 14))
-    t.add("tail_tip", "rotation", z=twitch(7.8, 16))
+    """Lies down like a cat (the way in): a look at the spot, the hind end sits, the front slides down until it
+    lies on its belly, the chin sinks onto the forepaws. Asleep (the loop section): one slow breath. The way out:
+    lifts the head and yawns, gets up front first through the sit (the card's hurry stretch), and stretches,
+    forelegs out and rump high."""
+    anim = mob.animation("sleep", 13.4, "once")
+    t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
+    t.at(0, REST).at(0.5, P["look_down"])
+    t.at(1.5, P["sit"], ease="in_out", lag=LATE)              # the hind end down
+    t.at(2.6, P["lying"], ease="in", lag=LATE)                         # the front slides down
+    t.at(3.5, P["sleeping"], lag=LATE)                                 # the chin onto the paws
+    t.hold(until=7.0, lag={})                                             # asleep
+    t.at(7.6, P["lying"], ease="out", lag={})                          # the head comes up
+    t.at(8.1, P["yawn"], ease="out", lag={}).hold(until=8.5, lag={})   # the yawn
+    t.at(9.0, P["lying"], ease="in_out", lag={})
+    t.at(10.0, P["sit"], ease="in_out", lag=LATE)             # up front first
+    t.at(10.85, REST, ease="in_out", lag=LATE).hold(until=11.1, lag={})    # then the hind end
+    t.at(11.9, P["stretch"], ease="in_out", lag=LATE).hold(until=12.4, lag={})
+    t.at(13.2, REST, ease="in_out", lag={})
+    t.add("body", "scale", x=between(lambda s: 0.0125 * (1 - np.cos(2 * np.pi * (s - 3.8) / 3.0)), 3.8, 6.8))
     return t.write()
 
 

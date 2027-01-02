@@ -1,53 +1,37 @@
 """The capercaillie cock, the main model, and the hen, the form female (BODIES below).
 
-Size: the card's 0.8 x 0.7 x 0.45 blocks. The body is 6 high on 3-texel legs
-and the head tops out at 11 (0.69 blocks); the tail fan behind the rump makes
-the model longer than the card (see measure).
+Size: the card's 0.8 x 0.7 x 0.45 blocks. The body is 6 high, 2 texels of shank and a foot under it, and the
+head tops out at 12 (0.75 blocks); the tail fan behind the rump makes the model longer than the card (see measure).
 
 Part list (texels, w x h x l):
-  body              6 x 6 x 5
-    breast          4 x 3 x 4 on its front, up to y 6, 1 texel in from each side
-                    and 1 forward: the big chest
-    neck            2 x 2 x 1 on the breast's top, inside the head's back at rest, so
-                    no gap opens there when the head moves forward or pecks
-  head              4 x 5 x 3 at the body's front top, reaching down to the breast so
-                    no slit shows between chest and head
-    beak            2 x 2 x 2 on its front
-  tail              base 4 x 1 x 1 at the rump, and four plates 4 x 0 x 9
-                    radiating from its rear end, bunched at rest: tail_outer_left -28,
-                    tail_left -9, tail_right +9, tail_outer_right +28 degrees
-                    (twice that in the display), each in its
-                    own part so a display can close or spread them; stacked
-                    by pitch, 1.5 degrees apart (middle ones on top), so where
-                    they overlap they cannot flicker
-  wing_right/left   1 x 4 x 6 along the flanks, flush with the body's sides
-  leg_right/left    1 x 3 x 2 under the breast, flush with the body's sides
-  11 boxes in 9 parts.
+  body              one box 6 x 6 x 7: deep in the chest
+    neck            4 x 5 x 3, a texel behind the chest's front, its lower 3 rows inside the body: it slides out of
+                    there to peck and to display, so no gap opens at the shoulders
+      head          4 x 3 x 4, its lowest row over the neck's top: the small head on the thick neck
+        beak        2 x 1 x 2 over a beak_lower 2 x 1 x 1, slanting 20 degrees down from the brow: deep, pale, the
+                    upper mandible hooked over the lower
+    tail            three boxes a texel thick, 4 x 1 x 9: tail_fan in the middle, flush with the back, and
+                    tail_outer_left and tail_outer_right a texel under it, side by side and 6 degrees apart from it
+                    at rest; the display turns them out by OPEN. Each lies in a layer of its own, so none can flicker
+    wing_right/left 1 x 4 x 6 along the flanks
+    leg_right/left  shank 2 x 3 x 2, 1 into the body, over one flat foot box 2 x 1 x 4: the legs of every large bird here
 
-Proportion sheet (against the body length 6, breast front to rump):
-  head 3 long + beak 2 = 5, 0.83 of the body; vanilla parrots and chickens
-  carry large heads, and the capercaillie's head reads small, so the skull is
-  3 long and the heavy beak adds 2.
-  leg 3 high, 2 texels of it below the body: the bird sits low, as a grouse does.
-  body 6 high + the knees inside it: the back stands at 8, the head 3 above it.
-  tail: four flat feather plates 4 x 9 radiating from the rump, bunched at rest (-28, -9, +9,
-  +28 degrees) and spread to twice that in the display, the whole fan tilted 24 degrees up from the rear end of the tail base (y 8, z 3); the fan is longer and wider
-  than the body, as the photographs of the displaying cock show, and it sets
-  the model's size.
+Proportion sheet (against the body length 7):
+  head 4 long + beak 2 = 6, only 3 high on a body 6 high: the capercaillie's head reads small.
+  leg 3 of it below the body: the bird sits low, as a grouse does.
+  tail 8 behind the rump, longer than the body, as the photographs of the displaying cock show; the whole fan
+  tilted 14 degrees up from the back's rear edge.
 
-The hen (build(form="female")): body 4 x 5 x 5, breast 2 x 3 x 2, head 2 x 3 x 4 with a
-2 x 1 x 1 bill, a fan of four 2 x 0 x 5 plates held 10 degrees up, wings 1 x 3 x 5, the
-cock's legs: 0.38 x 0.56 x 0.94 blocks against his 0.75 x 0.77 x 1.2.
+The hen (build(form="female")): body 4 x 5 x 6, a slim neck 2 x 4 x 2, head 4 x 3 x 3 with a 2 x 1 x 1 bill, a
+fan of three 2 x 1 x 5 boxes held 10 degrees up, wings 1 x 3 x 5, the small birds' legs (shank 1, foot 2 x 1 x 3).
 
-Signature features: the deep chest, the small head on a thick neck, the fan
+Signature features: the deep chest, the small head on a thick neck, the hooked pale beak, the fan
 tail behind, the red brow above the eye.
 
-Face (front of the head, 4 wide x 4 high, top row first; R red brow,
-K beak; the eyes sit on the side faces, 1 texel behind the front edge):
-  R  .  .  R    y 10
-  .  K  K  .    y 9
-  .  K  K  .    y 8
-  .  .  .  .    y 7
+Face (side of the head, front to the left, top row first; R red brow, E eye, K beak):
+      .  R  R  .    y 11
+K  K  .  E  .  .    y 10
+   K  .  .  .  .    y 9
 """
 
 import numpy as np
@@ -59,33 +43,31 @@ from brutalvanilla.wingbeat import Beat, still, strokes, wing_trims
 
 import texture
 
-# The fans' plates: name, yaw, and extra pitch up in degrees. The plates overlap from the root
-# to near the tip; each stands a little steeper than the one below, so they stack (the middle
-# ones on top) and cannot flicker. Boxes take whole texels only, so pitch, not a lift, parts them.
-FAN = (("tail_outer_left", -28, 0.0), ("tail_outer_right", 28, 1.5),
-       ("tail_left", -9, 3.0), ("tail_right", 9, 4.5))
-TILT = 24   # degrees the cock's whole fan stands up from the horizontal
+TILT = 14   # degrees the cock's whole fan stands up from the horizontal
+REST_YAW = 6   # degrees the outer plates lie apart from the middle one, folded
 
 # Each form's boxes as (size, corner) and its pivots, texels. The hen is about three quarters of
 # the cock's length (54-64 cm against 74-85 cm; Wikipedia, Western capercaillie) and half his
 # weight: a body 4 wide and 5 high instead of 6 and 6, a smaller head with a short bill, and a
-# short rounded tail held low (10 degrees) that hardly spreads: her plates stand 3 and 9 degrees
-# apart instead of 9 and 28, so the display, which turns each plate on by its rest yaw, opens it
-# only a little. The legs are the cock's, so both walk alike. Her head reaches 1 texel into the
-# body at rest (its narrow back would leave the body's front in the walk's head push otherwise), and
-# her breast stops 1 texel short of the legs, which would open from its corner in flight.
+# short rounded tail held low that hardly spreads (`open`, the degrees the display turns the outer
+# plates out). Her hips are as high as his, so both walk alike.
 BODIES = {
-    None: dict(body=((6, 6, 5), (-3, 2, -3)), breast=((4, 3, 4), (-2, 3, -4)), neck=((2, 2, 1), (-1, 6, -4)),
-               head_pivot=(0, 7, -3), head=((4, 5, 3), (-2, 6, -6)), beak=((2, 2, 2), (-1, 8, -8)),
-               tail_base=((4, 1, 1), (-2, 7, 2)), tail_pivot=(0, 8, 3), tilt=TILT, plate=(4, 0, 9), fan=FAN,
-               wing_pivot=(3, 8, -2), wing=((1, 4, 6), (3, 4, -2)), leg_pivot=(2, 3, 0), leg=((1, 3, 2), (2, 0, -1))),
-    "female": dict(body=((4, 5, 5), (-2, 2, -3)), breast=((2, 3, 2), (-1, 3, -4)), neck=((2, 1, 1), (-1, 6, -4)),
-                   head_pivot=(0, 7, -3), head=((2, 3, 4), (-1, 6, -6)), beak=((2, 1, 1), (-1, 7, -7)),
-                   tail_base=((2, 1, 1), (-1, 6, 2)), tail_pivot=(0, 7, 3), tilt=10, plate=(2, 0, 5),
-                   fan=(("tail_outer_left", -9, 0.0), ("tail_outer_right", 9, 1.5),
-                        ("tail_left", -3, 3.0), ("tail_right", 3, 4.5)),
-                   wing_pivot=(2, 7, -2), wing=((1, 3, 5), (2, 4, -2)), leg_pivot=(1, 3, 0),
-                   leg=((1, 3, 2), (1, 0, -1))),
+    None: dict(body=((6, 6, 7), (-3, 3, -5)),
+               neck_pivot=(0, 7, -3), neck=((4, 5, 3), (-2, 5, -4)),
+               head_pivot=(0, 10, -3), head=((4, 3, 4), (-2, 9, -6)),
+               beak=((2, 1, 2), (-1, 10, -8)), beak_lower=((2, 1, 1), (-1, 9, -7)),
+               beak_pivot=(0, 11, -6), beak_slant=20,
+               tail_pivot=(0, 9, 2), tilt=TILT, plate=(4, 1, 9), open=16,
+               wing_pivot=(3, 9, -3), wing=((1, 4, 6), (3, 5, -3)),
+               leg_pivot=(2, 4, 0), leg=((2, 3, 2), (1, 1, -1)), foot=((2, 1, 4), (1, 0, -3))),
+    "female": dict(body=((4, 5, 6), (-2, 3, -4)),
+                   neck_pivot=(0, 7, -3), neck=((2, 4, 2), (-1, 5, -3)),
+                   head_pivot=(0, 9, -3), head=((4, 3, 3), (-2, 8, -5)),
+                   beak=((2, 1, 1), (-1, 9, -6)), beak_lower=None,
+                   beak_pivot=(0, 10, -5), beak_slant=0,
+                   tail_pivot=(0, 8, 2), tilt=10, plate=(2, 1, 5), open=8,
+                   wing_pivot=(2, 8, -2), wing=((1, 3, 5), (2, 5, -2)),
+                   leg_pivot=(1, 4, 0), leg=((1, 3, 1), (1, 1, -1)), foot=((2, 1, 3), (1, 0, -3))),
 }
 
 
@@ -100,20 +82,24 @@ def build(form=None):
 
     body = mob.add(Part("body", pivot=(0, 3, 0)))
     body.add(box("body", shape["body"]))
-    body.add(box("breast", shape["breast"]))
-    body.add(box("neck", shape["neck"]))   # inside the head at rest; fills the gap when it moves
 
-    head = body.add(Part("head", pivot=shape["head_pivot"]))
+    neck = body.add(Part("neck", pivot=shape["neck_pivot"]))
+    neck.add(box("neck", shape["neck"]))   # its lower rows inside the body
+    head = neck.add(Part("head", pivot=shape["head_pivot"]))
     head.add(box("head", shape["head"]))
-    head.add(box("beak", shape["beak"]))
+    beak = head.add(Part("beak", pivot=shape["beak_pivot"], rotation=(-shape["beak_slant"], 0, 0)))
+    beak.add(box("beak", shape["beak"]))
+    if shape["beak_lower"]:
+        beak.add(box("beak_lower", shape["beak_lower"]))
 
-    body.add(box("tail_base", shape["tail_base"]))   # stays on the rump while the fan turns
     root = shape["tail_pivot"]
     tail = body.add(Part("tail", pivot=root, rotation=(-shape["tilt"], 0, 0)))
     width, _, length = shape["plate"]
-    for name, angle, pitch in shape["fan"]:
-        plate = tail.add(Part(name, pivot=root, rotation=(-pitch, angle, 0)))
-        plate.add(Box(name, (width, 0, length))).at((-width // 2, root[1], root[2]))
+    tail.add(Box("tail_fan", shape["plate"])).at((-width // 2, root[1] - 1, root[2] - 1))    # 1 into the body
+    outer = Part("tail_outer_right", pivot=root, rotation=(0, REST_YAW, 0))
+    outer.add(Box("tail_outer_right", shape["plate"])).at((0, root[1] - 2, root[2] - 1))
+    tail.add(outer)
+    tail.add(mirror(outer))
 
     wing = Part("wing_right", pivot=shape["wing_pivot"])
     wing.add(box("wing_right", shape["wing"]))
@@ -122,19 +108,20 @@ def build(form=None):
 
     leg = Part("leg_right", pivot=shape["leg_pivot"])
     leg.add(box("leg_right", shape["leg"]))
+    leg.add(box("foot_right", shape["foot"]))
     body.add(leg)
     body.add(mirror(leg))
 
     walk_anim(mob)
     breathe(mob)
     graze(mob)
-    display(mob)
+    display(mob, form)
     take_off(mob)
     fly(mob)
     glide(mob)
-    brake(mob)
+    brake(mob, form)
     wing_trims(mob, both(legs(rot(45))), hand=False)
-    land(mob)
+    land(mob, form)
     sleep(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
@@ -168,23 +155,22 @@ def flying_wings(roll, sweep=0, twist=0):
     return {"wing_right": rot(sweep, twist, roll) + scale(1, SPAN, 1)}
 
 
-def fan_of(mob):
-    """The fan as built: how far it stands up from the horizontal, and each plate's rest yaw. The
-    display spreads every plate to twice its rest yaw, so a form with a tighter tail spreads less."""
-    tail = mob.part("tail")
-    return -tail.rotation[0], [(p.name, p.rotation[1]) for p in tail.children if isinstance(p, Part)]
+def fan_of(form):
+    """The form's fan: how far it stands up from the horizontal, and how far the display opens it."""
+    return BODIES[form]["tilt"], BODIES[form]["open"]
 
 
-def spread(fan, share=1.0):
-    """Each plate turned on by `share` of its rest yaw."""
-    return Pose(**{name: rot(0, share * yaw, 0) for name, yaw in fan})
+def spread(degrees):
+    """The outer plates turned out."""
+    one = Pose(tail_outer_right=rot(0, degrees, 0))
+    return one | one.mirrored()
 
 
-def display_pose(tilt, fan):
-    """The display: neck stretched, the fan turned up to stand at 90 degrees and spread to twice
-    its rest yaw, wings trailing."""
-    return Pose(body=rot(-4), head=rot(-34), tail=rot(-(90 - tilt))) | spread(fan) | both(
-        {"wing_right": rot(-12, 0, 8)})
+def display_pose(tilt, open_):
+    """The display: neck stretched up out of the chest, the beak at the sky, the fan turned up to stand at 90 degrees
+    and opened, wings trailing."""
+    return Pose(body=rot(4), neck=rot(4) + pos(0, 1.6, -0.2), head=rot(42), tail=rot(-(90 - tilt))) | spread(open_) | both(
+        {"wing_right": rot(14, 0, 10)})
 
 
 def body_drop(mob):
@@ -194,35 +180,47 @@ def body_drop(mob):
 
 # The cock's poses. A pose that depends on the form is made from the form's own parts in its
 # clip; these are the main model's, for preview and measure.
-CROUCH = Pose(body=rot(3), head=rot(8), tail=rot(6), wing_right=rot(6), wing_left=rot(6))
-DISPLAY = display_pose(TILT, [(name, angle) for name, angle, _ in FAN])
+CROUCH = Pose(body=rot(-3), neck=rot(-6) + pos(0, -0.6, 0), head=rot(8), tail=rot(6), wing_right=rot(6), wing_left=rot(6))
+DISPLAY = display_pose(*fan_of(None))
 # Crouched: the body 0.8 lower, the legs drawn 0.8 into it, so the feet stay where they are.
-LOW = both(legs(rot(8) + pos(0, 0.8, 0)), body=rot(-8) + pos(0, -0.8, 0), head=rot(10), tail=rot(4)) | both(wings(8))
-# Pecking: the body tips forward over the legs (they turn back to stay upright) and the head goes
-# down; the peck itself is added in graze.
-FORAGE_HEAD, PECK, NUDGE = -22, -32, -0.4   # the head in the stance, a peck on top, the head forward
+LOW = both(legs(rot(8) + pos(0, 0.8, 0)), body=rot(-8) + pos(0, -0.8, 0), neck=rot(-10), head=rot(18), tail=rot(4)) | both(wings(8))
+# Pecking: the body tips forward over the legs (they turn back to stay upright), the neck slides out
+# of the chest and reaches down, and the head counters it so that the beak meets the ground at a slant.
+# PECK is laid on the stance in graze: the neck, the head (degrees) and the neck's way out (texels, y and z).
+STANCE = {"neck": -22, "head": 12, "out": (0.2, -0.4)}
+PECK = {"neck": -36, "head": 10, "out": (0.0, -1.2)}
 
 
-def forage(tilt):
-    """Tipped forward by tilt (negative) about the body's pivot, which lies on the hip axis."""
-    return both(legs(rot(-tilt)), body=rot(tilt), head=rot(FORAGE_HEAD) + pos(0, 0, NUDGE))
+def forage(tilt, peck=0.0):
+    """Tipped forward by tilt (negative) about the body's pivot, which lies on the hip axis; peck 0 the
+    stance, 1 the bottom of a peck."""
+    at = {part: STANCE[part] + peck * PECK[part] for part in ("neck", "head")}
+    y, z = (a + peck * b for a, b in zip(STANCE["out"], PECK["out"]))
+    return both(legs(rot(-tilt)), body=rot(tilt), neck=rot(at["neck"]) + pos(0, y, z), head=rot(at["head"]))
 
 
-FORAGE = forage(-26)                                                   # the cock's
-PECKING = FORAGE | Pose(head=rot(FORAGE_HEAD + PECK) + pos(0, 0, NUDGE))   # the bottom of a peck
+FORAGE = forage(-24)          # the cock's
+PECKING = forage(-24, 1.0)    # the bottom of a peck
 # Roosting on its belly: the body down by its own height above the ground, the legs drawn up into
 # it, the head drawn into the shoulders and the fan lowered.
-ROOST = both(legs(pos(0, 2, 0)), body=pos(0, -2, 0), head=rot(-6) + pos(0, -0.8, 0.6), tail=rot(14))
+DRAWN_IN = Pose(neck=pos(0, -1, 0.4), head=rot(-6) + pos(0, -0.6, 0.6))
+
+
+def roost(drop):
+    return both(legs(pos(-1.2, drop + 0.4, 0)), body=pos(0, -drop, 0), tail=rot(12)) | DRAWN_IN
+
+
+ROOST = roost(3)
 
 FLAP = 0.3     # one wing beat in fly, seconds
 SPAN = 1.45    # the wing is this much longer spread than folded
 STROKE = 88    # the roll of the wings in the middle of a beat
 DEPTH = 40     # and how far they go up and down from there
 # In the air: the neck stretched, the tail in line, the feet up in the belly.
-LEVEL = both(legs(rot(-80) + pos(0, 1.8, 0)), head=rot(-4), tail=rot(TILT - 6))
+LEVEL = both(legs(pos(-1.2, 3.3, 0)), neck=rot(-38) + pos(0, 0.4, -0.8), head=rot(35), tail=rot(TILT - 6))
 FLYING = LEVEL | both(flying_wings(STROKE))      # fly's first frame: take_off ends in it, land starts from it
 GLIDE = LEVEL | both(flying_wings(80, 0, -3))    # stiff, slightly bowed
-BRAKING = both(legs(rot(25)), body=rot(30), head=rot(-26), tail=rot(20))   # body up, feet forward
+BRAKING = both(legs(rot(25)), body=rot(30), neck=rot(-14) + pos(0, 0.6, 0), head=rot(-14), tail=rot(20))   # body up, feet forward
 
 POSES = {"crouch": CROUCH, "display": DISPLAY, "low": LOW, "forage": FORAGE, "peck": PECKING, "roost": ROOST,
          "flying": FLYING}
@@ -237,21 +235,14 @@ def walk_anim(mob):
     anim = mob.animation("walk", WALK, "loop")
     gait.walk(mob, anim, gait.BIPED_WALK, swing=WALK_SWING,
               body=gait.body_motion(roll=1.5, pitch=1.0, heave=0.2, surge=0.2))
-    nod = wave(1.5, WALK / 2, 0.1)
-    curve(anim, "head", "rotation", x=nod, y=wave(3, WALK, -0.1))
-    curve(anim, "head", "position", z=wave(0.6, WALK / 2, 0.0))
-    # The fan bobs up and down with each step, a little after the body: about 7 degrees in all.
-    gait.follow(anim, "tail", "body", lag=0.08, scale=(-30, 0, 0), source_channel="position",
-                source_axis="y")
-    for wing in ("wing_right", "wing_left"):
-        gait.follow(anim, wing, "body", lag=0.1, scale=(0, 0, 3), source_channel="position",
-                    source_axis="y")
+    curve(anim, "head", "rotation", y=wave(3, WALK, -0.1))
+    curve(anim, "tail", "rotation", y=wave(3, WALK, -0.2))   # the fan sways once a stride
 
 
 def breathe(mob):
     """Breathing, a small bird's: the body 0 to 3 % wider (0.18 texel), one breath a second; the
     parts hanging from it keep their size and place."""
-    anim = mob.animation("breathe", 2.0, "loop")
+    anim = mob.animation("breathe", 1.0, "loop")
     own_scale(anim, "body", x=1.015 + wave(0.015, 1.0))
 
 
@@ -262,58 +253,63 @@ def turned(points, pitch, pivot):
     return np.stack([y * np.cos(a) - z * np.sin(a) + pivot[0], y * np.sin(a) + z * np.cos(a) + pivot[1]], axis=1)
 
 
-def beak_low(mob, tilt, pitch):
-    """The lowest point of the beak with the body tipped by tilt and the head turned to pitch, as in
-    forage(): read from the form's own beak and pivots."""
-    beak = next(b for b in mob.part("head").boxes() if b.name == "beak")
-    corners = np.array([(y, z) for y in (beak.from_[1], beak.to[1]) for z in (beak.from_[2], beak.to[2])], float)
-    head, body = mob.part("head").pivot, mob.part("body").pivot
-    return turned(turned(corners, pitch, head[1:]) + (0, NUDGE), tilt, body[1:])[:, 0].min()
+def beak_low(mob, tilt):
+    """The lowest point of the beak at the bottom of a peck with the body tipped by tilt, as in forage():
+    read from the form's own beak and pivots."""
+    pose = forage(tilt, 1.0)
+    beak = mob.part("beak")
+    points = np.array([(y, z) for b in beak.boxes() for y in (b.from_[1], b.to[1]) for z in (b.from_[2], b.to[2])], float)
+    points = turned(points, beak.rotation[0], beak.pivot[1:])
+    for name in ("head", "neck", "body"):
+        move = pose.move(name)
+        points = turned(points, move.rotation[0], mob.part(name).pivot[1:]) + np.array(move.position[1:])
+    return points[:, 0].min()
 
 
-def forage_tilt(mob, clearance=0.4):
-    """How far the body tips forward to graze: the least tilt, from the cock's 26 degrees on, at which
-    the bottom of a peck brings the beak within `clearance` texels of the ground (a hen, shorter in
-    the neck, tips further)."""
-    for tilt in range(-26, -46, -1):
-        if beak_low(mob, tilt, FORAGE_HEAD + PECK) <= clearance:
+def forage_tilt(mob, clearance=0.3):
+    """How far the body tips forward to graze: the least tilt, from 18 degrees on, at which the
+    bottom of a peck brings the beak within `clearance` texels of the ground (a hen, shorter in the
+    neck, tips further)."""
+    for tilt in range(-18, -46, -1):
+        if beak_low(mob, tilt) <= clearance:
             return tilt
     return -45
 
 
 def pecks(t):
-    """From 1 s to 5 s, twice: a peck (the old idle's, 32 degrees over 1 s), then the head comes up
-    20 degrees and looks over the ground for a second."""
+    """From 1 s to 3 s: a peck over 1 s (0 the stance, 1 its bottom), then the head comes up and
+    looks over the ground for a second (down to -0.45: the neck drawn back)."""
     t = np.asarray(t, dtype=float)
-    c = np.mod(t - 1.0, 2.0)
-    shape = np.where(c < 1.0, PECK * np.sin(np.pi * c) ** 2, 20 * np.sin(np.pi * (c - 1.0)) ** 2)
-    return np.where((t >= 1.0) & (t <= 5.0), shape, 0.0)
+    c = t - 1.0
+    shape = np.where(c < 1.0, np.sin(np.pi * c) ** 2, -0.45 * np.sin(np.pi * (c - 1.0)) ** 2)
+    return np.where((t >= 1.0) & (t <= 3.0), shape, 0.0)
 
 
 def graze(mob):
-    """Pecking pine shoots and berries from the ground: the body tips forward, two pecks with a look
-    up between (the loop section, 1 to 5 s), back up."""
-    anim = mob.animation("graze", 6.0, "once")
-    t = Timeline(anim)
+    """Pecking pine shoots and berries from the ground: the body tips forward, one peck and a look
+    up (the loop section, 1 to 3 s), back up."""
+    anim = mob.animation("graze", 4.0, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.05, "position": 0.01})   # the loop section's ends meet
     t.at(0, REST).at(0.8, forage(forage_tilt(mob)))
-    t.hold(until=5.2)
-    t.at(6.0, REST)
-    t.add("head", "rotation", x=pecks)
+    t.hold(until=3.2)
+    t.at(4.0, REST)
+    for part in ("neck", "head"):
+        t.add(part, "rotation", x=lambda s, size=PECK[part]: size * pecks(s))
+    t.add("neck", "position", y=lambda s: PECK["out"][0] * pecks(s), z=lambda s: PECK["out"][1] * pecks(s))
     t.write()
 
 
-def display(mob):
-    """The cock's display: gather, rise into the fan, a slow turn to each side and back, twice
+def display(mob, form):
+    """The cock's display: gather, rise into the fan, one slow turn to each side and back
     (the loop section, 1.75 to 4.95 s), back down."""
-    tilt, fan = fan_of(mob)
     anim = mob.animation("display", 6.1, "once")
-    t = Timeline(anim, planted=("leg_right", "leg_left"), tolerance={"rotation": 0.1})
-    late = {"tail": 0.12, "tail_outer_left": 0.2, "tail_outer_right": 0.2, "head": 0.08}
+    t = Timeline(anim, planted=("leg_right", "leg_left"), tolerance={"rotation": 0.05, "position": 0.005})
+    late = {"tail": 0.12, "tail_outer_left": 0.2, "tail_outer_right": 0.2, "neck": 0.04, "head": 0.08}
     t.at(0, REST).at(0.6, CROUCH)
-    t.at(1.5, display_pose(tilt, fan), ease="in_out", lag=late)
+    t.at(1.5, display_pose(*fan_of(form)), ease="in_out", lag=late)
     t.hold(until=5.2, lag={})
     t.at(5.9, REST, ease="in")
-    t.add("body", "rotation", y=between(wave(8, 1.6), 1.5, 5.2))   # a slow turn up there
+    t.add("body", "rotation", y=between(wave(8, 3.2, -1.75 / 3.2), 1.75, 4.95, fade=0.1))   # a slow turn up there
     t.write()
 
 
@@ -330,7 +326,7 @@ def take_off(mob):
     length = 4 * FLAP
     t = Timeline(mob.animation("take_off", length, "once"))
     t.at(0, REST).at(0.28, LOW)
-    t.at(0.45, both(legs(rot(-12)) | flying_wings(STROKE), body=rot(8) + pos(0, 1.0, 0), head=rot(-6), tail=rot(6)),
+    t.at(0.45, both(legs(rot(-12)) | flying_wings(STROKE), body=rot(8) + pos(0, 1.0, 0), neck=rot(-10) + pos(0, 0.8, 0), head=rot(6), tail=rot(6)),
          ease="out")
     t.at(length, FLYING)
     beating(t, lambda s: 55 * smooth(s, 0.3, 0.5) - (55 - DEPTH) * smooth(s, 0.6, 1.0))
@@ -347,26 +343,26 @@ def glide(mob):
     still(mob, "glide", GLIDE)
 
 
-def brake(mob):
+def brake(mob, form):
     """Big strokes against the way, the body up and still, the feet forward, the fan spread half."""
-    held = BRAKING | spread(fan_of(mob)[1], 0.5)
+    held = BRAKING | spread(fan_of(form)[1] / 2)
     strokes(mob, "brake", Beat(FLAP), held | both(flying_wings(STROKE + 45, -12, 14)),
             held | both(flying_wings(STROKE - 35, -20, -4)))
 
 
-def land(mob):
+def land(mob, form):
     """From fly's first frame onto the ground or a branch: the body tips up and the wings brake with
     big strokes while the legs swing forward and the fan spreads half and turns down; the feet touch
     down at 0.8 s, the body dips over them and the wings fold."""
-    _, fan = fan_of(mob)
+    _, open_ = fan_of(form)
     length = 1.5
     anim = mob.animation("land", length, "once")
     t = Timeline(anim)
     t.at(0, FLYING)
-    t.at(0.35, BRAKING | both(flying_wings(STROKE + 5, -14, 4)) | spread(fan, 0.5))
+    t.at(0.35, BRAKING | both(flying_wings(STROKE + 5, -14, 4)) | spread(open_ / 2))
     t.hold(until=0.6)
-    t.at(0.8, both(legs(rot(-10)) | flying_wings(60, -8), body=rot(10), head=rot(-8), tail=rot(10)) | spread(fan, 0.3))
-    t.at(1.0, both(legs(rot(3) + pos(0, 0.8, 0)) | wings(8), body=rot(-3) + pos(0, -0.8, 0), head=rot(4),
+    t.at(0.8, both(legs(rot(-10)) | flying_wings(60, -8), body=rot(10), neck=rot(-6), head=rot(-3), tail=rot(10)) | spread(open_ / 3))
+    t.at(1.0, both(legs(rot(3) + pos(0, 0.8, 0)) | wings(8), body=rot(-3) + pos(0, -0.8, 0), neck=pos(0, -0.3, 0), head=rot(2),
                    tail=rot(-4)), ease="out")
     t.at(1.4, REST, lag={"tail": 0.08})
     beating(t, lambda s: DEPTH * (1 - smooth(s, 0.6, 0.85)))
@@ -375,26 +371,24 @@ def land(mob):
 
 def sleep(mob):
     """Roosting: it settles onto its belly, the legs drawn up, the head drawn into the shoulders and
-    the fan lowered (the way in, 0 to 1.3 s); asleep, breathing slowly, one breath in 2 s (the loop
+    the fan lowered (the way in, 0 to 1.3 s); asleep, breathing slowly, one breath in 4 s (the loop
     section, 1.6 to 5.6 s); the head comes up (6.0 to 6.6 s), it gets up (6.8 to 8.2 s, the hurry
     stretch), and shakes its feathers."""
-    drop = body_drop(mob)
-    roost = both(legs(pos(0, drop, 0)), body=pos(0, -drop, 0), head=rot(-6) + pos(0, -0.8, 0.6), tail=rot(14))
+    down = roost(body_drop(mob))
     anim = mob.animation("sleep", 9.2, "once")
-    t = Timeline(anim)
+    t = Timeline(anim, tolerance={"rotation": 0.05, "position": 0.01, "scale": 0.001})   # the loop section's ends meet
     t.at(0, REST)
-    t.at(1.0, roost, ease="in", lag={"head": 0.3, "tail": 0.2})
+    t.at(1.0, down, ease="in", lag={"neck": 0.3, "head": 0.3, "tail": 0.2})
     t.hold(until=6.0, lag={})
-    t.at(6.6, roost | Pose(head=rot(4)), lag={})
+    t.at(6.6, down | Pose(neck=pos(0, 0, 0), head=rot(4)), lag={})
     t.hold(until=6.8, lag={})
     up = 8.2
     t.at(up, REST, lag={})
     t.hold(until=9.2, lag={})
-    t.add("body", "scale", x=between(wave(0.02, 2.0), 1.4, 5.9))
-    t.add("head", "rotation", x=between(wave(1, 2.0, -0.1), 1.4, 5.9))
+    t.add("body", "scale", x=between(wave(0.02, 4.0, -0.4), 1.6, 5.6, fade=0.1))
+    t.add("head", "rotation", x=between(wave(1, 4.0, -0.4), 1.6, 5.6, fade=0.1))
     decay = lambda s: np.clip(1 - (np.asarray(s, dtype=float) - up) / 0.8, 0, 1)
-    for part, amount, delay in (("head", 12, 0.0), ("wing_right", 8, 0.04), ("wing_left", -8, 0.04),
-                                ("tail", 8, 0.08)):
-        shake = wave(amount, 0.15, -delay / 0.15)
+    for part, amount, delay in (("head", 10, 0.0), ("tail", 6, 0.1)):
+        shake = wave(amount, 0.4, -(up + delay) / 0.4)
         t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), up, up + 0.9, fade=0.08))
     t.write()

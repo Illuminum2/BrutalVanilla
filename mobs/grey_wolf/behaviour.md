@@ -29,17 +29,17 @@ What the idea leaves open:
 | `sway` | always (ambient) | `head` drifts, nods; `tail` drifts |
 | `ear_flick` | at random (gesture) | one ear flicks back and up |
 | `sit` | sitting (also the tame wolf's) | hind legs fold, `body` tilts up; held (loop), then up |
-| `howl` | at night, in a pack | `head` up and back, `ear_left`, `ear_right` back, `body` rises a little |
+| `howl` | at night, in a pack | `neck` and `head` up and back, `ear_left`, `ear_right` back, `body` rises a little |
 | `shake` | wet, after waking | `head` then `body` then `tail` twist in turn, ears flap |
 | `sleep` | night | lies down through the sit, head onto the forepaws, tail round; slow breathing (loop); gets up front first, play-bow stretch |
-| `eat_ground` | at a kill or food | `head` down tearing (loop) |
-| `attack` | the bite | `head` lunges forward and down, front legs brace, ears back |
+| `eat_ground` | at a kill or food | `neck` slides out of the chest and down, `head` down tearing (loop) |
+| `attack` | the bite | `neck` and `head` lunge forward and down, front legs brace, ears back |
 
 ## Gait
 
 - Walk: lateral sequence, about 1 m/s. Trot: diagonal pairs, the long-distance gait, about 2-3 m/s. Gallop: rotary (the lead changes sides front to back), up to about 15 m/s in bursts. Speeds from general knowledge, not measured; the game sets its own.
 - The trot's phases: each diagonal pair together, the pairs half a cycle apart, duty about 0.4 (a short float).
-- The gallop's phases: left hind 0.00, right hind 0.10, right fore 0.42, left fore 0.52, each down 25 % of the cycle; a stride of 2.2 blocks in 0.26 s, about 4 strides a second at the plan's 8.5 blocks/s (#253).
+- The gallop's phases: left hind 0.00, right hind 0.10, right fore 0.45, left fore 0.55, each down 22 % of the cycle; a stride of about 3 blocks in 0.37 s, about 2.5 strides a second at the plan's 8.5 blocks/s (#253). The head rocks once a stride: the neck takes up the body's jolts.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

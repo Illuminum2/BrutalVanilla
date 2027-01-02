@@ -13,7 +13,7 @@ authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent; texture scripted"
 
 [hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
-head = { along = 1.05, bottom = 1.25, top = 2.05, width = 0.5, length = 1.3 }
+head = { along = 1.1, bottom = 1.25, top = 2.05, width = 0.5, length = 1.2 }
 rump = { along = -0.6, bottom = 1.25, top = 1.95, width = 0.5, length = 0.5 }
 
 [animations]
@@ -21,25 +21,25 @@ walk = "Slow four-beat walk with high, deliberate steps"
 trot = "Hurrying: diagonal pairs of legs, high knees"
 run = "Fleeing, chasing and the rush after a warning, at a gallop: neck low, ears back"
 breathe = "The deep chest widens and settles, one breath in 2.5 s"
-sway = "The heavy head drifts slowly a little to each side and nods"
-graze = "Down on the front knees for low grass, muzzle in the grass, pulling and chewing (the loop), up again"
-browse = "Only the neck bends down, to tall grass or a shrub, chewing and pulling (the loop); it may walk on meanwhile"
-warn = "Ears back, head low, the right front hoof stamps (the loop)"
+sway = "The heavy head drifts slowly a little to each side"
+graze = "Down on the front knees for low grass, muzzle in the grass, one pull at it (the loop), up again"
+browse = "Only the neck bends down, to tall grass or a shrub, one pull at it (the loop); it may walk on meanwhile"
+warn = "Ears back, head low, the right front hoof stamps once (the loop)"
 attack = "Rises and strikes down with the right front hoof"
 thrust = "Bull only: head low, then a push forward and up with the antlers"
 shake = "Shakes its head; ears and throat flap follow"
-sleep = "Down on the front knees, then the rump, the chin last; asleep on the belly with slow breathing (the loop); head up and a look round, rump up first, then a neck stretch and a head shake"
+sleep = "Down on the front knees, then the rump, the chin last; asleep on the belly, legs folded under, one slow breath (the loop); head up and a look to one side, rump up first, then the front"
 ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to one side and back"
 
 [play]
-graze = { loop = [1.6, 4.3], hit = { head = { bottom = 0, top = 1.1 } }, claims = ["head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
-browse = { loop = [1.4, 4.2], hit = { head = { bottom = 0.65, top = 1.7, along = 0.9, length = 1.05 } }, claims = ["head"], marks = { sound = 1.65 } }
-warn = { loop = [0.65, 2.85], hit = { head = { bottom = 0.85, top = 1.9 } }, claims = ["tail", "ear_right", "ear_left"], marks = { sound = 1.2 } }
+graze = { loop = [1.4, 3.0], hit = { head = { bottom = 0, top = 1.1 } }, claims = ["head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
+browse = { loop = [1.2, 2.8], hit = { head = { bottom = 0.65, top = 1.7, along = 1.0, length = 1.05 } }, claims = ["head"], marks = { sound = 2.0 } }
+warn = { loop = [0.7, 1.8], hit = { head = { bottom = 0.85, top = 1.9 } }, claims = ["tail", "ear_right", "ear_left"], marks = { sound = 1.45 } }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.55 } }
 thrust = { claims = ["tail", "ear_right", "ear_left"] }
 shake = { claims = ["head"] }
-sleep = { loop = [4.0, 10.0], height = 1.05, hurry = { from = 12.4, to = 15.4, least = 1.2 }, claims = ["body", "neck", "head", "muzzle", "bell", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "tail", "coat_winter_ruff_right", "coat_winter_ruff_left", "coat_winter_fringe_right", "coat_winter_fringe_left"] }
+sleep = { loop = [4.0, 7.0], height = 1.05, hurry = { from = 9.5, to = 11.8, least = 1.2 }, claims = ["body", "neck", "head", "muzzle", "bell", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left", "tail"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

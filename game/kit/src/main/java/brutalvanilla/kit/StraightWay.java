@@ -22,6 +22,9 @@ final class StraightWay {
 			return false;
 		}
 		BlockPos at = BlockPos.containing(mob.position().add(way.scale((mob.getBbWidth() / 2 + ahead) / far)));
+		if (mob instanceof AnimatedMob animal && animal.groundActions != null && !animal.groundActions.available(at)) {
+			return false;
+		}
 		VoxelShape shape = mob.level().getBlockState(at).getCollisionShape(mob.level(), at);
 		return !shape.isEmpty() && at.getY() + shape.max(Direction.Axis.Y) - mob.getY() > mob.maxUpStep();
 	}
@@ -32,6 +35,10 @@ final class StraightWay {
 	 */
 	static boolean safe(Mob mob, Vec3 to) {
 		Vec3 from = mob.position();
+		if (mob instanceof AnimatedMob animal && animal.groundActions != null
+				&& !animal.groundActions.corridor(from, to, mob.getBbWidth() / 2 + 1)) {
+			return false;
+		}
 		int steps = Mth.ceil(Math.hypot(to.x - from.x, to.z - from.z) * 2);
 		int y = mob.blockPosition().getY();
 		for (int i = 1; i <= steps; i++) {

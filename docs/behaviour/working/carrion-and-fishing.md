@@ -35,6 +35,8 @@ own `carcass_within`, in the wander's gait when its feed names none (polar
 bear), and before any hunt of its own, which would take the one at the kill
 for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
 ones leave the kill for good and walk off, and the kill is the comer's.
+A ground scavenger comes within that distance before circling for a free
+side, so it can claim the food while the lighter animal still holds it.
 Beside a heavier one it eats too and drives nobody off. As long as one
 comes to the other's kill or eats there, or has the kill the other left
 it, neither is a threat to the other by the tag (`FoodSignal.between`); a

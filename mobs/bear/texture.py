@@ -3,13 +3,11 @@
 Ramps: bear_fur (7 shades, 0 dark .. 6 light) for the coat, bear_muzzle
 (5 shades) for the snout. Light from the top left; tops lighter, bottoms
 and backs darker; darker towards the belly and the paws; one shade darker
-where boxes meet; clumped noise for the fur, different on the two sides (note 7). The planes (neck ruff, flank
-fringes) get a ragged lower edge of transparent texels (note 2).
+where boxes meet; clumped noise for the fur, different on the two sides (note 7).
 
 The coastal coat (river mouths, salmon streams and shores; from the former coastal_bear) is
 the same rule a step lighter and warmer on bear_fur, with short sleek fur: fainter clumps, a
-light sheen along the back and shoulders, the ruff and flank fringes cut back to their top
-row, and horn-brown claws (bear_muzzle) painted on the front paws.
+light sheen along the back and shoulders, and horn-brown claws (bear_muzzle) painted on the front paws.
 
 The dark coat (from the former coastal_bear) bends the same rule, clumps and all, towards
 bear_fur's dark end with grain against flat areas: a near-black chocolate body and legs, rare
@@ -18,24 +16,27 @@ lighter tips on the back and shoulders, the muzzle a warm brown. The old form ad
 over the left shoulder) and a patchier coat: clumps of thin darker and of faded lighter fur.
 """
 
+from itertools import product
+
 import numpy as np
 
+from brutalvanilla.modelspace import hash_noise
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("bear_fur")
 MUZZLE = ramp("bear_muzzle")
 GREY = ramp("eagle_white")      # the old form's grey muzzle and hairs (its 2 darkest shades)
 
-PLANES = ("ruff", "fringe_right", "fringe_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 
 # Face of the skull, from the model stage's grid: eyes at row 2 (y 14), columns 1 and 6.
 EYE = """
     a0
 """
-BROW = """
-    a3
+LID = """
+    c0
 """
+LID_SHADE = {None: 1, "coastal": 2, "dark": 1}   # per coat, a step under the fur round the eye (dark has none left)
 # Snout front, 4 x 4: the nose on the top two rows, the mouth below it darker.
 NOSE = """
     .. a0 a0 ..
@@ -53,33 +54,49 @@ CLAWS = """
     .. b1 .. b1 .. b1
 """
 COASTAL_LIGHTER = 0.8    # shades lighter than the main coat: the warm mid-brown of the coastal bears
-SLEEK = 0.4              # how much of the main coat's clumps the short coastal fur keeps
+SLEEK = 2.4              # the spread of the short coastal fur's clumps, calmer than the main coat's
+
+
+BACK = 19                # the rump's top: the shoulders above it stay in the back's own shade
+
+
+def mottled(rule, spread=2.5, scale=2.2, speckle=0.06, seed=5):
+    """`rule` in clumps of hair or hide `scale` texels and more across: each clump keeps one tone of about
+    `spread` neighbouring ones, single texels differ. Clumps run on round edges and across boxes; large
+    plain faces so get no patch of one colour, and no fine noise either."""
+    def painted(p):
+        at = np.stack([p.x, p.y, p.z]) / scale
+        nearest, tone = np.full(at.shape[1:], np.inf), np.zeros(at.shape[1:])
+        for step in product((-1, 0, 1), repeat=3):
+            cell = [(np.floor(c) + s).astype(np.int64) for c, s in zip(at, step)]
+            away = sum((c + hash_noise(seed + i, *cell) - a) ** 2 for i, (c, a) in enumerate(zip(cell, at)))
+            tone = np.where(away < nearest, (hash_noise(seed + 3, *cell) + sum(cell) % 3) / 3, tone)    # cells side by side differ
+            nearest = np.minimum(away, nearest)
+        dots = p.grain(seed + 1)
+        value = np.asarray(rule(p) if callable(rule) else rule, dtype=float)
+        return np.floor(value + spread * (tone - 0.5) + 0.5) + (dots > 1 - speckle / 2) - (dots < speckle / 2)
+    return painted
 
 
 def fur(p, coastal=False):
     """The fur everywhere: orientation, height, joints, clumped noise; with coastal=True the
     coastal coat's lighter, sleeker fur."""
-    clumps = SLEEK if coastal else 1.0
     base = 3.0 + coastal * COASTAL_LIGHTER
     base += (p.ny > 0.5) * 1.0                       # tops
     base -= (p.ny < -0.5) * 2.0                      # bottoms
     base -= (np.abs(p.nx) > 0.5) * 0.5               # sides a half step down
     base -= (p.nz > 0.5) * 1.0                       # backs (faces looking back)
-    base += (p.y - 13) / 9                           # lighter towards the back, darker towards belly and paws
+    base += (np.minimum(p.y, BACK) - 13) / 9         # lighter towards the back, darker towards belly and paws
     legs = np.char.find(p.cube.astype(str), "leg") >= 0
-    base -= legs * (9 - p.y) / 9 * 1.6 - legs * 0.3            # legs darken gradually downwards, from body shade at the top (note 8)
+    # Legs darken gradually downwards (note 8); their upper half keeps the flank's shade, which it crosses in a climb.
+    base += legs * (-0.25 - (np.minimum(p.y, BACK) - 13) / 9 - np.clip(6 - p.y, 0, None) / 6 * 0.9)
     base -= (p.y < 2.5) * legs * 0.5                 # paws darker still
+    base -= legs * (p.ny > 0.5) * 1.5                # their tops show only when it lies: the flank's shade
     base += legs * (p.noise(1.0, seed=11, mirror=False) - 0.5) * 1.4   # ragged band edges on the legs (note 9)
-    base -= (p.joint < 1) & ~(legs & (p.y > 8))      # occlusion where boxes meet, but not on the legs' top rows
-    base += (p.noise(2.5, seed=3, mirror=False) > 0.78) * clumps   # clumps of lighter tips
-    base -= (p.noise(2.5, seed=8, mirror=False) > 0.82) * clumps   # clumps of darker under-fur
-    base += (p.noise(6, seed=21, mirror=False) - 0.5) * 0.9    # broad, slight shifts of the coat (note 17)
-    dots = p.grain(seed=4, mirror=False)
-    base += (dots > 0.95) * 1.0 - (dots < 0.04) * 1.0          # scattered single hairs lighter or darker (note 17)
-    shoulder = np.isin(p.cube, ["hump", "shoulders"]) & (p.ny > 0.5)
-    base += shoulder * 0.5                           # the hump catches the light
+    back = np.isin(p.cube, ["chest", "rump"]) & (p.y > 9)     # the shoulders run on into the back: no dark line between them
+    base -= (p.joint < 1) & ~(legs & (p.y > 8)) & ~back        # occlusion where boxes meet, but not on the legs' top rows
     base += coastal * ((p.ny > 0.5) & (p.y > 18)) * 0.3          # sleek fur: a sheen along the back
-    return base
+    return np.clip(base, 1.0, 4.8)                   # room above and below for the clumps
 
 
 def snout(p):
@@ -87,45 +104,8 @@ def snout(p):
     return base
 
 
-# Per plane: the texel columns along its edge (floor of x for the ruff, of z for the
-# fringes) cut from the lowest row and from the row above it. Each side differs (note 6).
-CUTS = {
-    "ruff": ({-4, -1, 1, 3}, {-4, 2}),
-    "fringe_right": ({-5, -2, 0, 3}, {-5, 4}),
-    "fringe_left": ({-4, -1, 2, 4}, {-5, 1}),
-}
-# Streaks along each plane (half a shade each): a shade offset per column, so the hair does not read as one colour.
-STREAK = (0, 1, 0, -1, 1, 1, 0, -1, 0, 1, -1)
-
-
-def plane_streaks(coastal):
-    """Planes: the coat at that place (so the fringe continues the flank, note 7), with a
-    half-step streak per column and lighter tips on the lowest row."""
-    def rule(p):
-        along = np.where(p.cube == "ruff", p.x, p.z)
-        k = np.floor(along).astype(int) + np.where(p.cube == "fringe_left", 3, 0) + 5
-        streak = np.asarray(STREAK)[k % len(STREAK)]
-        up = p.fh - 1 - p.fy
-        return fur(p, coastal) + 0.5 + streak * 0.5 + (up == 0) * 0.5
-    return rule
-
-
-def ragged(sheet, coastal=False):
-    """Clear the CUTS texels along the lower edge of each plane, on both its sides; for the
-    coastal coat's short fur, every row of the planes but the top one."""
-    p = sheet.texels
-    for cube, (lowest, second) in CUTS.items():
-        sel = p.cube == cube
-        along = np.floor(p.x[sel] if cube == "ruff" else p.z[sel]).astype(int)
-        up = p.fh[sel] - 1 - p.fy[sel]                         # 0 on the lowest row, 1 on the next
-        cut = ((up == 0) & np.isin(along, list(lowest))) | ((up <= 1) & np.isin(along, list(second)))
-        if coastal:
-            cut = p.fy[sel] > 0
-        sheet.pixels[p.v[sel][cut], p.u[sel][cut]] = 0
-
-
 DARK_CURVE = 2.4     # the power that bends the main rule towards bear_fur's dark end
-DARK_LIFT = 0.5      # keeps the darkest fur off one flat step 0
+DARK_LIFT = 0.9      # keeps the darkest fur off one flat step 0
 DARK_GRAIN = 0.9     # single-texel grain, in shades, so the near-black stays broken up
 
 
@@ -163,17 +143,16 @@ def paint(model, blink=False, coat=None, old=False):
     form; with blink=True the same with the eyes shut."""
     coastal = coat == "coastal"
     body = lambda p: fur(p, coastal)
-    planes = plane_streaks(coastal)
     muzzle = snout
     if coat == "dark":
-        body, planes = dark(body), dark(planes)   # the muzzle keeps the main coat's warm brown
+        body = dark(body)   # the muzzle keeps the main coat's warm brown
     sheet = Sheet(model.read())
-    sheet.shade(FUR, body)
-    sheet.shade(FUR, planes, cubes=list(PLANES))
+    coated = mottled(body, spread=SLEEK) if coastal else mottled(body)
+    sheet.shade(FUR, coated)
     sheet.shade(FUR, break_up(0.8, shift=1.0, speckle=0.08), cubes=list(LEGS), faces="down")   # soles: dark, not one flat colour
     if old:
         sheet.shade(FUR, patches(body), where=lambda p: (np.char.find(p.cube.astype(str), "leg") < 0)
-                    & ~np.isin(p.cube, list(PLANES)))
+                    )
     sheet.shade(MUZZLE, muzzle, cubes="snout")
     if old:
         sheet.shade(GREY, lambda p: np.clip(np.floor(1 + (p.ny > 0.5) - (p.ny < -0.5) + p.grain(seed=44) - 1), 0, 1),
@@ -181,11 +160,10 @@ def paint(model, blink=False, coat=None, old=False):
         sheet.shade(GREY, 1, where=lambda p: (p.cube == "skull") & (p.y < 15.5) & (p.grain(seed=43) < 0.35))
         sheet.shade(MUZZLE, 3, where=scars)
     sheet.feature("snout", "north", NOSE, {"a": FUR})
-    sheet.feature("skull", "north", BROW if blink else EYE, {"a": FUR}, at=(1, 2), mirror=True)
+    sheet.feature("skull", "north", LID if blink else EYE, {"a": FUR, "c": FUR[LID_SHADE[coat]:]}, at=(1, 2), mirror=True)
     sheet.feature("ear_right", "north", EAR, {"a": FUR}, mirror=True)
     if coastal:
         sheet.feature("front_leg_right", "north", CLAWS, {"b": MUZZLE}, at=(0, 9), mirror=True)
-    ragged(sheet, coastal)
     sheet.match_flush()                 # legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

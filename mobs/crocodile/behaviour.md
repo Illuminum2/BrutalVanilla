@@ -30,7 +30,8 @@ What the idea leaves open, or the real animal does differently:
   forward and the jaws snap shut. The game moves the mob.
 - Blinking is a texture swap (`crocodile_blink`).
 - The belly slide and the gallop are left out; `run` is a short dash in the high walk.
-- It swallows with the head tossed back, as it cannot chew.
+- It takes food at the ground with its front lowered, then swallows with the
+  head tossed back, as it cannot chew.
 - The death roll is two turns about its length; the game draws the prey's carcass
   in its jaws.
 - It sleeps flat on the bank as it basks, but with the jaws nearly shut and
@@ -46,7 +47,7 @@ What the idea leaves open, or the real animal does differently:
 | `breathe` | always (ambient) | `body` widens 0 to 2 %, one breath in 3 s |
 | `attack` | prey or a player in reach | `body` back, then forward; `head` up; `jaw` wide, then shut (the hit at 0.58 s); hind legs push; tail parts whip late |
 | `hiss` | a player comes close | `head` raised; `jaw` wide and trembling, the head swinging (the loop section); `body` up on its front legs; `tail_tip` flicks |
-| `eat_ground` | food on the ground | `head` and `jaw` bite, then toss back (two bites and tosses are the loop section; the last toss swallows on the way out); feet planted |
+| `eat_ground` | food on the ground | `body` lowers its front; `head` and `jaw` shut on the food at the ground, then toss back (two bites and tosses are the loop section; the last toss swallows on the way out); feet planted |
 | `death_roll` | holding prey in water | `body` spins twice from rest back to rest; legs back; tail parts trail |
 | `bask` | resting in the sun | `body` sinks onto the belly; legs spread; `head` and `jaw` gape slowly and hold it open with slow breaths (the loop section); tail parts drift; then shut and up |
 | `sleep` | tired | `body` sinks; legs spread; jaws nearly shut, only the breath (the loop section); `head` and `jaw` yawn, `head` looks round; `body` rises |
@@ -55,9 +56,9 @@ What the idea leaves open, or the real animal does differently:
 
 - Walking speed: a lateral-sequence walk (hind foot, then the fore foot of
   the same side). Hurrying is a short dash with diagonal legs together
-  (duty factor 0.35, a short moment with all feet off the ground); with a
-  25 degree swing it covers 1.14 blocks a stride, so the clip travels the
-  plan's 3.4 blocks/s at 3 strides a second (#253).
+  (duty factor 0.3, a short moment with all feet off the ground); with a
+  25 degree swing it covers 1.33 blocks a stride, so the clip travels the
+  plan's 3.4 blocks/s at 2.6 strides a second (#253).
 - Speeds and duty factors are estimated from general knowledge.
 
 | leg | touch-down (0-1) | duty factor |

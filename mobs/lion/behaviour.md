@@ -22,8 +22,8 @@ What the idea leaves open:
   behind fast head moves; on the chest it hangs from the body.
 - A beard tuft, a hair plane under the chin, on the male and the old male
   (the contributor's request, after Ship); the lower jaw is a plane too (note 9).
-- Resting: lions lie flat on their side for hours. `sleep` settles onto
-  the belly, then rolls onto the side, legs out.
+- Resting: `sleep` settles onto the belly, the chin on the forepaws, like the
+  other cats.
 - Eating: crouched over the kill, tearing with sideways tugs of the head.
 - No tail wag; the tail hangs in a low curve and only its tip moves.
 - Blinking is a texture swap (`lion_blink`).
@@ -51,7 +51,7 @@ What the idea leaves open:
 | `stalk` | approaching prey (a gait played by time) | four legs bent; `body` and `head` low, the head below the shoulders; `tail` low, the tip twitching |
 | `pounce` | prey in reach after a stalk | crouch, hind legs tread (the loop); a rush and a leap, forelegs reaching; `tail` up as a counterweight |
 | `eat_ground` | at food on the ground | front crouched; `head` tears sideways; `jaw` chews |
-| `sleep` | resting | lies down, rolls onto its side (all legs, `body`, `head`, `tail`); slow breathing; gets up, stretches, yawns with the `jaw` |
+| `sleep` | resting | lies down on its belly, the chin on the forepaws (all legs, `body`, `head`, `tail`); slow breathing; yawns with the `jaw`, gets up, stretches |
 | `climb` | on a tree trunk | `body` low and level, turned to the bark by the game; one leg after the other, splayed round the trunk, reaches ahead and grips; `head` a little up; `tail` straight out behind |
 | `scramble` | on a tree trunk, from danger | as `climb`, both forelegs and then both hind legs in bounds; `ear_*` back |
 
@@ -64,8 +64,8 @@ What the idea leaves open:
   15 m/s for a few hundred metres (general knowledge, not measured). The
   game sets its own speeds.
 - The `run` gallop: hind feet down at 0.00 and 0.08, fore feet at 0.42
-  (right) and 0.52 (left), each down 30 % of the cycle, swing 30; 2.39
-  blocks per 0.28 s (8.5 blocks per second, the plan speed; re-timed in
+  (right) and 0.52 (left), each down 30 % of the cycle, swing 35; 2.77
+  blocks per 0.33 s (8.5 blocks per second, the plan speed; re-timed in
   #253).
 
 | leg | touch-down (0-1) | duty factor |

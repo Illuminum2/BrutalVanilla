@@ -62,8 +62,8 @@ The walk (hop):
 | `front_leg_left` | 0.45 | 0.55 |
 | `front_leg_right` | 0.55 | 0.55 |
 
-The run: both hind feet at 0.00, the left fore foot at 0.40, the right at
-0.48, each down 25 % of the cycle.
+The run: both hind feet at 0.00, the left fore foot at 0.45, the right at
+0.53, each down 12 % of the cycle: about 3 bounds a second at full speed.
 
 With the step: the back arches as the hind feet come forward and flattens
 as the fore feet reach; the head stays nearly level, the ears trail.

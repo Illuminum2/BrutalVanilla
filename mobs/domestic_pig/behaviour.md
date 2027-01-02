@@ -2,7 +2,7 @@
 
 ## Summary
 
-- A calm, round pink farm pig that roots along the ground, trots off in short bursts with its ears flapping and flops onto its side to sleep.
+- A calm, round pink farm pig that roots along the ground, trots off in short bursts with its ears flapping and lies down on its belly to sleep.
 - A rework of the vanilla pig: the same low box body, short legs and flat snout read at once, with our own model, texture and layered animations.
 - Standing is the ambients `breathe` and `sway` with the gestures `sniff`, `ear_flick` and `tail_swish`; rooting is `graze`.
 - Reads from far by the long barrel on short legs, the flat disc of the snout, the forward-tipped ears and the curled tail.
@@ -16,16 +16,15 @@ What the idea leaves open:
   raised and goes back to rooting. The game does the following; the clip
   is the gesture `sniff`.
 - Rooting: the snout goes into the soil and pushes forward and up in
-  short shoves, the head turning a little between them; it chews with
-  small nods. Front legs stay planted.
-- The thin curled tail flicks against flies and straightens a little in
+  short shoves, one at a time. Front legs stay planted.
+- The thin curled tail flicks against flies and lifts in
   the trot and the gallop (excitement, alarm).
 - The ears stand up and tip forward, as on a Large White (the
-  contributor's choice); in the trot they flap with each step (they
+  contributor's choice); in the trot they flap once a cycle (they
   follow late, they do not move by themselves).
-- Sleep: down on the knees, rump after, then it rolls onto its side with
-  the legs stretched out; a pig sleeps on its side far more than a wild
-  boar shows. Up: front legs first (sitting like a dog), then the rump,
+- Sleep: down on the knees, rump after, onto its belly with the chin on
+  the ground, the forelegs folded under it and the hind legs forward along
+  its flanks. Up: front legs first (sitting like a dog), then the rump,
   and a shake.
 - No tusks on the main model; no jaw part. Blinking is a texture swap
   (`domestic_pig_blink`).
@@ -37,15 +36,15 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` bob; `head` nod; `ear_left`, `ear_right`, `tail` follow |
-| `trot` | hurrying (following food, the short bursts) | diagonal pairs; `body` bounce; ears flap; `tail` lifts |
-| `run` | panic after a hit | short gallop; `body` pitches; ears back; `tail` straight |
+| `trot` | hurrying (following food, the short bursts) | diagonal pairs; `body` level; ears flap; `tail` lifts |
+| `run` | panic after a hit | short gallop; `body` pitches; ears back; `tail` up |
 | `breathe` | always (ambient) | `body` widens and settles |
 | `sway` | always (ambient) | `head` drifts to each side and nods |
 | `sniff` | now and then, near a player (gesture) | `head`: the snout lifts, quick small nods |
 | `ear_flick` | now and then (gesture) | one ear back and out, `ear_flick_right`, `ear_flick_left` |
-| `tail_swish` | now and then (gesture) | `tail` flicks to each side |
+| `tail_swish` | now and then (gesture) | `tail` flicks to one side |
 | `graze` | foraging | `head` down, snout shoves forward (the loop); `body` rocks with each shove |
-| `sleep` | night | front legs fold, then hind legs; `body` rolls onto its side; asleep: breathing, an ear flick; up front first, then a shake |
+| `sleep` | night | front legs fold, then hind legs; `body` onto its belly, chin on the ground; asleep: one slow breath; up front first, then a shake |
 
 ## Gait
 
@@ -64,8 +63,8 @@ What the idea leaves open:
 Trot: `hind_leg_left` with `front_leg_right` at 0.00, the other pair at
 0.50, duty factor about 0.45. The gallop follows the wild boar's.
 
-With the step: the body dips on each front foot, the head nods after it,
-the ears bounce late and the tail swings a little.
+With the step: in the walk the body dips on each front foot; head, ears and tail
+swing once a cycle.
 
 ## Forms and coats
 

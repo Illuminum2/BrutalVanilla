@@ -33,6 +33,14 @@ Every compiler below takes `<mob>` as its argument where it can run alone.
 | `flit_plan.py` | `FlitDriver.Plan`, animals on the wing |
 | `climb_plan.py` | `ClimbRoutine`, animals of the crowns |
 
+The optional [`[movement]` table](../behaviour/plan-format.md#movement)
+requires a compiled ground plan. `lab_species.py` reports a ground
+compiler error on that table before trying another driver.
+`ground_plan.py` checks measured ground clips against `body_heights.eating`,
+requires a compiled climb for `leap` and emits `Wander.withMovement`.
+Both registration targets consume this plan. A host runs the trial
+only with [the server setting](../behaviour/working/movement.md#select-a-trial).
+
 ## Parts they share
 
 | Script | Compiles | Kit class |

@@ -6,7 +6,16 @@ the file formats in [the layout](docs/mobs/layout.md).
 
 ## Game and behaviour work
 
-Start at the [live AI queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
+For an existing mob's **behaviour migration**, start from the
+[open migration tracker](https://github.com/Illuminum2/BrutalVanilla/issues?q=is%3Aissue%20is%3Aopen%20%22Migrate%20existing%20mobs%22%20in%3Atitle)
+and the [migration guide](.agents/skills/mob-behaviour-migration/SKILL.md).
+Wait for the tracker to open before claiming a species. Claim one mob per
+agent and open one migration PR per mob. Check the other live claims first.
+Keep shared library changes in a separate maintainer PR. The
+[reference checks](docs/behaviour/working.md#try-the-reference-animals)
+run from this repository alone.
+
+For other game work, start at the [live AI queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
 for priorities and coverage. On current main, `python3 tools/work.py next`
 lists candidates. Check the issue, comments, branches and draft PRs on
 GitHub before claiming. Follow the [behaviour guide](docs/behaviour/working.md).

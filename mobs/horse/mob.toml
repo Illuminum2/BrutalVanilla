@@ -17,27 +17,27 @@ head = { along = 0.85, bottom = 1.1, top = 1.6, width = 0.5, length = 0.8 }   # 
 rump = { along = -0.55, bottom = 0.6, top = 1.55, width = 0.6, length = 0.6 } # thighs to the croup
 
 [animations]
-walk = "Four-beat lateral-sequence walk; the head nods with each front footfall, mane, ears and tail follow late"
-trot = "Two-beat diagonal trot, head steady, mane and tail bouncing"
-run = "Gallop, neck reaching, mane and tail streaming, ears back"
+walk = "Four-beat lateral-sequence walk; neck and head nod once a stride, ears and tail follow late"
+trot = "Two-beat diagonal trot, head steady, the tail a little out"
+run = "Gallop, neck reaching, the tail streaming, ears back"
 breathe = "The barrel widens and narrows, one breath in about 2.5 s"
-sway = "The head drifts slowly a little to each side and nods"
-graze = "Neck down to the grass, one foreleg forward, a pull and chewing (the loop), up again"
-rear = "Rises on the hind legs pawing with the forelegs, drops back and kicks out behind: throwing a rider"
+sway = "The head drifts slowly to one side and the other"
+graze = "Neck down to the grass, one tug (the loop), up again; it may walk on meanwhile"
+rear = "Rises on the hind legs, a strike with the forelegs (the loop), drops back and kicks out behind: throwing a rider"
 leap = "The rider's jump: gathers on the hind legs, pushes off with the forelegs tucked, lands front first"
-sleep = "Lies down front end first, legs folded under, head low; breathes slowly (the loop); gets up front first and shakes"
+sleep = "Lies down front end first, legs folded under, head low; breathes slowly (the loop); gets up front first"
 ear_flick = "One ear flicks back and forward"
-tail_swish = "The long tail swishes to one side and back, against flies"
+tail_swish = "The long tail swishes out to one side and back once, against flies"
 
 [planned]
 wallow = "Lies down and rolls in the dust, gets up and shakes"
 alert = "Head up, ears forward, a snort, before stepping away from a player"
 
 [play]
-graze = { loop = [1.5, 4.2], hit = { head = { along = 1.1, bottom = 0.35, top = 0.95, length = 0.7 } }, claims = ["head", "front_leg_right"], marks = { sound = 1.9 } }
-rear = { loop = [0.8, 2.0], hit = { head = { bottom = 2.15, top = 2.8, along = 0.6, length = 0.6 } }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"], marks = { hit = 2.7 } }
-leap = { claims = ["body", "neck", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
-sleep = { loop = [4.0, 10.0], hit = { head = { along = 0.85, bottom = 0.75, top = 1.3, length = 0.65 } }, height = 1.3, hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+graze = { loop = [1.35, 2.75], hit = { head = { along = 1.1, bottom = 0.35, top = 0.95, length = 0.7 } }, claims = ["head"], marks = { sound = 1.9 } }
+rear = { loop = [0.8, 1.8], hit = { head = { bottom = 2.15, top = 2.8, along = 0.6, length = 0.6 } }, claims = ["body", "neck", "head", "tail", "tail_end", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"], marks = { hit = 2.6 } }
+leap = { claims = ["body", "neck", "tail", "tail_end", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+sleep = { loop = [4.0, 8.0], hit = { head = { along = 0.85, bottom = 0, top = 0.6, length = 0.8 } }, height = 0.8, hurry = { from = 10.2, to = 13.4, least = 1.2 }, claims = ["body", "neck", "head", "tail", "tail_end", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

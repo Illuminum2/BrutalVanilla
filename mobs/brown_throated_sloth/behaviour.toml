@@ -86,7 +86,7 @@ starts = { threat_within = 8 }
 ends = { threat_gone = 10 }     # the owner on #385, as the crocodile: 10 threat-free seconds before it rests again after a hit
 sends = ""
 
-[behaviours.sleep]              # curled into a ball in a fork of the crown
+[behaviours.sleep]              # flat on the ground or a branch, the arms drawn in round the head
 lie = { action = "sleep" }
 hold = [600, 1800]              # estimate: sleeps long
 

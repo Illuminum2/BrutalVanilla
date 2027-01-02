@@ -39,8 +39,8 @@ What the idea leaves open, or the real animal does otherwise:
 | `tail_swish` | at random (gesture) | the tail swings to one side and back |
 | `alert` | a sound nearby: the idea's "listen" | freezes, `head` up and tipped to one side, `ear_left`, `ear_right` forward, one front leg lifted; relaxes |
 | `pounce` | prey under the sand | crouch, a high hop: hind legs push, front legs reach, `head` down on landing, `tail` swings for balance |
-| `dig` | after a pounce, or at the den | `front_leg_right`, `front_leg_left` scrape in turn (loop), `head` low, `body` tipped forward, `tail` up |
-| `eat_ground` | eating a catch | `head` down, quick bites and tugs (loop) |
+| `dig` | after a pounce, or at the den | `front_leg_right`, `front_leg_left` scrape in turn (loop), `head` low, `body` tipped forward, `neck` reaching, `tail` up |
+| `eat_ground` | eating a catch | `neck` slides out, `head` down, quick bites and tugs (loop) |
 | `sleep` | day, in the den | curls up, `tail` over the nose, ears lowered; slow breathing, an ear twitch (loop); stretches and gets up |
 
 ## Gait
@@ -53,9 +53,9 @@ What the idea leaves open, or the real animal does otherwise:
   I found no measured speeds for the fennec: about 0.5 m/s walking and
   near 30 km/h (8 blocks per second) in a short dash are estimates from
   other small foxes. The game sets its own speeds. The run's half-bound
-  keeps each foot down a quarter of the cycle; with a 30 degree swing it
-  covers 1.32 blocks a bound, so the clip travels the plan's 6.3 blocks/s
-  at 4.8 bounds a second (#253).
+  keeps each foot down 22 % of the cycle; with a 46 degree swing it
+  covers 2.2 blocks a bound, so the clip travels the plan's 6.3 blocks/s
+  at 2.9 bounds a second (#253); the neck evens out the body's dips.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

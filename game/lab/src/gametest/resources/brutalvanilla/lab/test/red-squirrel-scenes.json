@@ -1,0 +1,28 @@
+[
+  {
+    "id": "squirrel-nuts",
+    "mob": "red_squirrel",
+    "title": "An autumn meal",
+    "what": "Watch the hungry squirrel cross grass to the red fruit mark and sit up to eat.",
+    "stage": [{"piece": "fruit", "size": 3, "distance": 5}],
+    "setup": ["season autumn", "auto day", "behaves feed_nuts", "expect eat_held", "wait 40"],
+    "questions": [{"id": "settled", "text": "Do the feet stop moving before the paws come up to the mouth?"}]
+  },
+  {
+    "id": "squirrel-cache",
+    "mob": "red_squirrel",
+    "title": "Burying after a meal",
+    "what": "A full squirrel has a cache due on autumn soil. Watch for one scrape, push and pat sequence.",
+    "setup": ["season autumn", "auto idle", "behaves cache", "wait 70"],
+    "questions": [{"id": "finish", "text": "Does it finish patting the ground before moving away?"}]
+  },
+  {
+    "id": "squirrel-night",
+    "mob": "red_squirrel",
+    "title": "Up the trunk to sleep",
+    "what": "A tired squirrel goes up a nearby oak at night. Morning brings it out of its curl.",
+    "stage": [{"piece": "oak", "distance": 1}],
+    "setup": ["auto night", "behaves climb", "expect sleep", "wait 60", "auto morning", "expect awake"],
+    "questions": [{"id": "contact", "text": "Do the paws stay on the bark through the turn and the body on the crown as it stretches?"}]
+  }
+]

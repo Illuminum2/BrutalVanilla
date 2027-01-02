@@ -105,6 +105,10 @@ establish this.
 
 ## Game and behaviour work
 
+For a migration of an existing mob's behaviour, use
+[mob-behaviour-migration](.agents/skills/mob-behaviour-migration/SKILL.md).
+That tracker takes one mob per agent and one mob per migration PR.
+
 1. Open one draft from current main per component or connection on the
    first push, unless the issue explicitly requires a shared PR.
    Put `Closes #123` in the description for each issue fully solved.

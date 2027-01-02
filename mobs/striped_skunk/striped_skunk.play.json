@@ -13,31 +13,26 @@
       "loops": true,
       "parts": [
         "body",
-        "ear_left",
-        "ear_right",
         "front_leg_left",
         "front_leg_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "claims": [
         "body",
-        "chest",
         "front_leg_left",
         "front_leg_right",
         "hind_leg_left",
-        "hind_leg_right",
-        "waist"
+        "hind_leg_right"
       ],
-      "stride": 0.281
+      "stride": 0.214
     },
     "run": {
       "play": "gait",
-      "length": 0.24,
+      "length": 0.34,
       "loops": true,
       "parts": [
         "body",
@@ -47,33 +42,35 @@
         "hind_leg_left",
         "hind_leg_right",
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "claims": [
         "body",
-        "chest",
         "front_leg_left",
         "front_leg_right",
         "hind_leg_left",
-        "hind_leg_right",
-        "waist"
+        "hind_leg_right"
       ],
-      "stride": 0.927
+      "stride": 1.089
     },
     "breathe": {
       "play": "ambient",
-      "length": 2.0,
+      "length": 1.0,
       "loops": true,
       "parts": [
-        "chest",
-        "waist"
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
       ],
-      "anchor": "waist"
+      "anchor": "body"
     },
     "sniff": {
       "play": "gesture",
-      "length": 1.6,
+      "length": 1.0,
       "loops": false,
       "parts": [
         "head"
@@ -89,7 +86,7 @@
     },
     "eat_ground": {
       "play": "action",
-      "length": 4.0,
+      "length": 2.2,
       "loops": false,
       "parts": [
         "head"
@@ -98,8 +95,8 @@
         "head"
       ],
       "loop": [
-        0.45,
-        3.45
+        0.6,
+        1.6
       ],
       "with": [
         "walk",
@@ -111,25 +108,20 @@
     },
     "sleep": {
       "play": "action",
-      "length": 11.0,
+      "length": 8.4,
       "loops": false,
       "parts": [
         "body",
-        "chest",
         "front_leg_left",
         "front_leg_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
         "tail",
-        "tail_mid",
-        "tail_tip",
-        "waist"
+        "tail_tip"
       ],
       "claims": [
         "body",
-        "waist",
-        "chest",
         "head",
         "ear_right",
         "ear_left",
@@ -138,70 +130,61 @@
         "hind_leg_right",
         "hind_leg_left",
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "loop": [
-        2.6,
-        6.6
+        2.2,
+        4.2
       ],
       "with": [],
       "hurry": {
-        "from": 7.6,
-        "to": 8.6,
+        "from": 5.5,
+        "to": 6.5,
         "least": 0.5
       }
     },
     "warn": {
       "play": "action",
-      "length": 3.35,
+      "length": 2.4,
       "loops": false,
       "parts": [
-        "body",
         "front_leg_left",
         "front_leg_right",
         "head",
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "claims": [
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "loop": [
-        0.6,
-        2.6
+        0.7,
+        1.7
       ],
       "with": [],
       "marks": {
-        "sound": 0.8
+        "sound": 0.75
       }
     },
     "spray": {
       "play": "action",
-      "length": 4.25,
+      "length": 3.1,
       "loops": false,
       "parts": [
-        "chest",
-        "front_leg_left",
-        "front_leg_right",
+        "body",
         "head",
         "tail",
-        "tail_mid",
-        "tail_tip",
-        "waist"
+        "tail_tip"
       ],
       "claims": [
         "head",
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "loop": [
-        1.4,
-        3.2
+        0.9,
+        1.9
       ],
       "with": []
     }

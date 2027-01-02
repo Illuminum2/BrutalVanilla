@@ -64,7 +64,9 @@ public final class GlanceGameTest {
 		looksAndGoesOn(helper, otter, frog, "wander", () -> true);
 	}
 
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
+	/** Use the open air of the soaring tests. A hungry bird can see another test's carcass 96 blocks away. */
+	@GameTest(structure = PAD, environment = "brutalvanilla-lab-test:apart_soaring",
+			maxTicks = 2000, padding = 48, skyAccess = true)
 	public void aSoaringBirdLooksAtAThreatsNoise(GameTestHelper helper) {
 		Walls.open(helper);
 		ground(helper);
@@ -112,8 +114,10 @@ public final class GlanceGameTest {
 					animal.hear("noise", noisy);
 					float want = (float) (Mth.atan2(noisy.getZ() - animal.getZ(), noisy.getX() - animal.getX())
 							* Mth.RAD_TO_DEG) - 90;
-					helper.assertTrue(Math.abs(Mth.wrapDegrees(want - animal.getYHeadRot())) < 20 && turned(animal) > 25,
-							"head " + turned(animal) + " off its body: " + state(animal));
+					float error = Math.abs(Mth.wrapDegrees(want - animal.getYHeadRot()));
+					helper.assertTrue(error < 20 && turned(animal) > 25,
+							"head " + turned(animal) + " off its body, " + error + " off the noise at age "
+									+ animal.tickCount + ": " + state(animal));
 				})
 				.thenExecute(() -> {
 					helper.assertTrue(animal.behaviour().equals(behaviour), "broke off: " + state(animal));

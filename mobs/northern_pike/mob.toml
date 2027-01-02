@@ -18,7 +18,7 @@ head = { along = 0.55, bottom = 0, top = 0.5, width = 0.5, length = 0.7 }
 [animations]
 swim = "Cruising: a wave from the middle of the body to the tail"
 breathe = "The gill beat, one in two seconds: the head widens a little, the jaw working with it"
-sway = "Holding its place among weeds: the paired fins scull and the back and belly fins tremble"
+sway = "Holding its place among weeds: one slow scull of the paired fins, the back and belly fins drifting"
 fin_flick = "A pectoral fin flicks out and back"
 lurk = "Dead still in ambush, fins drawn in and the tail cocked (the loop), before a strike"
 attack = "The strike: a slow S-bend, then one burst with the jaw open"

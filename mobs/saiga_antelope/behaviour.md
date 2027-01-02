@@ -15,8 +15,7 @@ What the idea leaves open, or the real animal does differently:
 - The main model is the adult male: lyre-shaped, wax-coloured horns with
   rings (28-38 cm, so about 5 texels), nearly upright and slightly forward.
 - The nose is a soft proboscis that hangs over the mouth. It is a group
-  `nose` pivoted at the top of the snout; it lags the head and bobs as it
-  chews. It never moves by itself.
+  `nose` pivoted at the top of the snout; it lags the head. It never moves by itself.
 - Eating: the idea says `eat_ground`, which the vocabulary keeps for
   meat-eaters. A saiga crops grasses, herbs and low shrubs, so it is
   `graze`.
@@ -25,8 +24,8 @@ What the idea leaves open, or the real animal does differently:
   clear from the references; it is kept from the idea.
 - Run: the head is held low and forward, the ears back; it flees across
   open ground, never up rocks.
-- Sleep: it folds the forelegs, then the hind legs, under the body and lays
-  the chin forward on the ground, as the calf in the references does.
+- Sleep: the chest goes down first with the forelegs reaching forward, then the rump. It lies on its
+  belly, the legs forward along the ground, the chin forward as the calf in the references does.
 - Blinking is a texture swap (`saiga_antelope_blink`).
 
 ## Animations
@@ -40,8 +39,8 @@ What the idea leaves open, or the real animal does differently:
 | `sway` | always (ambient) | `head` drifts and nods; `nose` late |
 | `ear_flick` | now and then (gesture) | one ear flicks back |
 | `tail_swish` | now and then (gesture) | `tail` flicks to the side |
-| `graze` | eating plants | `body` and `head` down, feet planted; `head` tugs, `jaw` chews, `nose` bobs (the loop) |
-| `sleep` | going to sleep, asleep, waking | forelegs fold, then hind legs; `body` down; `head` down, chin forward; slow breathing, an ear twitch (the loop); getting up rump first, a stretch, a shake |
+| `graze` | eating plants | `body` dips, `neck` turns down at the chest and `head` hangs ahead of the forelegs, feet planted; `jaw` opens, `head` tugs once, `nose` late (the loop) |
+| `sleep` | going to sleep, asleep, waking | forelegs, then hind legs forward; `body` down; `neck` and `head` last; `body` one slow breath (the loop); `head` up, `neck` looks round; hind legs, then forelegs (the hurry stretch) |
 | `leap` | alarmed | all four legs crouch and push off together; `body` up and down; `head` level; `nose`, ears, `tail` late |
 
 ## Gait
@@ -59,19 +58,20 @@ What the idea leaves open, or the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.60 |
 | `front_leg_right` | 0.75 | 0.60 |
 
-With the step: the head nods a little after each front footfall, the nose
+With the step: the head nods once a stride, the nose
 swings late, the short tail barely moves.
 
-Gallop (`run`), swing 30 degrees; the short duty gives a 2.1 block
-stride, so the clip travels the plan's 10.3 blocks/s at 5 strides a
-second (#253):
+Gallop (`run`), swing 36 degrees; the short duty gives a 2.8 block
+stride, so the clip travels the plan's 10.3 blocks/s (#253) at 3.6
+strides a second. The body rocks once a stride and the neck turns against
+it, so the head stays level:
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.28 |
-| `hind_leg_right` | 0.10 | 0.28 |
-| `front_leg_left` | 0.45 | 0.28 |
-| `front_leg_right` | 0.55 | 0.28 |
+| `hind_leg_left` | 0.00 | 0.24 |
+| `hind_leg_right` | 0.10 | 0.24 |
+| `front_leg_left` | 0.45 | 0.24 |
+| `front_leg_right` | 0.55 | 0.24 |
 
 ## Forms and coats
 

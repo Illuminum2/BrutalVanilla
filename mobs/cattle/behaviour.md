@@ -20,13 +20,13 @@ What the idea leaves open, or what the real animal does differently:
   up), then the hind end drops; it lies on its folded legs, never flat
   on its side for long. It gets up hind end first, then the forelegs.
   Its deep sleep is short, with the head turned back against its flank;
-  box parts cannot fold the neck that far, so the model turns neck and
-  head to the left and rests the head low beside the left shoulder.
+  box parts cannot fold the neck that far, so the model lays the chin on
+  the ground in front, as the other hoofed animals do.
   The rest of the lying time it chews the cud with the head up.
 - **Chewing the cud** is a slow sideways grind of the lower jaw, about
   one chew a second, with a swallow and a new cud every minute or so.
   With no jaw part it can only show as a small head motion; for now it
-  is the chewing nods inside `graze`, and `chew` is planned for later.
+  is the one tug inside `graze`, and `chew` is planned for later.
 - **Fleeing:** real cattle break into a heavy trot and, when they
   panic, a short gallop, and stop after a few metres: `trot` for hurrying
   and trotting off when hurt, `run` (the gallop, head low, tail up) for a
@@ -37,15 +37,15 @@ What the idea leaves open, or what the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `tail`, `ear_right`, `ear_left` follow |
-| `trot` | hurrying, hurt | four legs in diagonal pairs; `body` bob; `head` nods less than in the walk; `tail` follows |
-| `run` | panic | four legs in a gallop; `body` heave and pitch; `head` low; `tail` up |
+| `walk` | moving | four legs, bending at knee and hock (`*_shin_*`); `body` bob and slight roll; `neck` and `head` nod once a stride; `tail`, `ear_right`, `ear_left` follow |
+| `trot` | hurrying, hurt | four legs in diagonal pairs; `body` bob; `head` held steady; `tail` follows |
+| `run` | panic | four legs in a gallop; `body` heave and pitch, `neck` against it so the head glides, low; `tail` up |
 | `breathe` | always | `body` swells and settles |
 | `sway` | standing | `head` drifts to each side and nods; ears follow |
-| `graze` | standing on grass, at random | `head` down, tearing jerk, chewing nods (the loop), up again |
-| `sleep` | night, resting | `body` kneels, then the hind end drops; legs bend at knee and hock (`*_shin_*`), the belly rests on the ground; `neck` and `head` turned to the left, the chin on the ground beside the left shoulder (the loop); up hind end first |
-| `ear_flick` | at random | `ear_right` or `ear_left` flicks back |
-| `tail_swish` | at random | `tail` swishes to one side and back |
+| `graze` | standing on grass, at random | `neck` slides out and down to the grass, `head` tugs once (the loop), up again; nothing rises above the back |
+| `sleep` | night, resting | `body` kneels, then the hind end drops; the belly on the ground, forelegs folded under the chest, hind legs along the flank, the chin on the ground in front (the loop, one breath); up hind end first |
+| `ear_flick` | at random | `ear_right` or `ear_left` flicks back once |
+| `tail_swish` | at random | `tail` swishes out to one side and returns |
 
 ## Gait
 
@@ -67,8 +67,8 @@ What the idea leaves open, or what the real animal does differently:
 Trot (`trot`): the diagonal pairs land together, at 0.00 and 0.50,
 duty factor 0.45.
 
-Gallop (`run`); the short duty and a 34 degree swing give a 2.9 block
-stride, so the clip travels the plan's 6.9 blocks/s at 2.4 strides a
+Gallop (`run`); the short duty and a 39 degree swing give a 3.3 block
+stride, so the clip travels the plan's 6.9 blocks/s at 2.1 strides a
 second (#253):
 
 | leg | touch-down (0-1) | duty factor |
@@ -78,9 +78,9 @@ second (#253):
 | `front_leg_left` | 0.45 | 0.28 |
 | `front_leg_right` | 0.55 | 0.28 |
 
-With the step: the head dips after each front footfall (two nods per
-stride), the barrel rolls a little towards the leg in swing, the hips
-rise and fall over the hind legs, and the tail swings late and small.
+With the step: the head nods once a stride (held steady in trot and
+gallop), the barrel rolls a little towards the leg in swing, and the tail
+swings late and small.
 
 ## Forms and coats
 
@@ -107,12 +107,11 @@ rise and fall over the hind legs, and the tail swings late and small.
   ideas for the backlog.
 
 In the models (texels): the bull's barrel is 14 x 12 x 24 against the cow's 12 x 11 x 22, on legs
-of the same length (real bulls stand 10 to 15 % taller; the game may scale), its neck 8 x 9 standing
-a texel above the head as the crest, its horns 3 x 2 x 2 with 2 x 2 x 2 tips against 2 x 1 x 1 and
-1 x 2 x 1. The calf is 22 long and 17 high against 34 and 21, on legs 9 long (8 of its 15 texels of
-height under the barrel, 0.53, against 10 of 21, 0.48), its head 6 of 13 long (0.46 against 0.36).
-Each form's lying down is worked out from its own knee (cow and bull 5, calf 4), hock (6, 5) and
-belly heights, so all three rest the belly on the ground (#346).
+of the same length (real bulls stand 10 to 15 % taller; the game may scale), its neck 8 x 9 against
+6 x 8, rising a texel above the back as the crest, its horns 3 x 2 x 2 with 1 x 2 x 2 tips against
+2 x 1 x 1 and 1 x 2 x 1. The calf's barrel is 8 x 7 x 13 and its back 15 high against 21, on legs 9
+long (8 of its 15 texels of height under the barrel, 0.53, against 10 of 21, 0.48), its head 6 of 13
+long (0.46 against 0.36). Each form's lying down is worked out from its own knee, hock and belly.
 The Highland coat's forelock and long horns are `coat_highland_*` parts in every model (the calf
 has the forelock only).
 

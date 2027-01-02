@@ -35,13 +35,19 @@ measures the mouth over the clip's loop and the generator writes it into
 site says what food a single block is (`GroundSite.foodAt`) and what the
 animal has under it (`underfoot`).
 
+A [ground feed named in the movement trial](movement.md#feeds-and-rest)
+takes its source at the measured mouth. Other feeds follow these rules.
+
 - **Under it**, the ground it stands on: it grazes at once, with no turn or step.
 - **In front, beside or overhead**, a trunk, a plant or leaves: it stands so
   that its mouth is in the plant or on the side of the solid block, from the
   side it comes from if there is room, and turns to it before the clip starts:
   "turns to its wood". At a berry bush its body may touch the thorns, which
   hurt only what moves in them ([What harms](terrain.md#what-harms)). It needs dry ground, room for its body and nothing
-  solid between mouth and food.
+  solid between mouth and food. When a flank would hang over water, it
+  tries another stand around the same food before turning to face it.
+  The movement trial checks both flanks on each held bite. Flooding
+  either side interrupts the meal without satisfying hunger.
 - **Out of reach**, a shrub far below the lowest point of the mouth or leaves
   over its highest: no food to it with that clip. A plan gives an animal a
   second reach by a second feed on the same source with another clip: the
@@ -76,7 +82,9 @@ highest threshold, the first in plan order among equals; with none it
 does not feed (#375). That holds where it stands. When it has to walk, distance
 counts too: it leaves that feed's food for another's less than half as far
 away, unless it is within 8 blocks (`GroundRoutine.worthTheWay`). A step or
-two from the food it went to it no longer changes its mind.
+two from the food it went to, it finishes that approach before turning or
+stepping to another feed, as long as its chosen food is still available.
+A bite already within reach can still start immediately.
 Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
 by the key of one that cannot run. A feed with a `season` starts only then

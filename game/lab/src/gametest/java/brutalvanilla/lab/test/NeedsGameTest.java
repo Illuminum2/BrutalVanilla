@@ -299,14 +299,14 @@ public final class NeedsGameTest {
 		helper.assertTrue(needs.equals(animal.needs()), animal.name() + " has " + animal.needs() + ", not " + needs);
 	}
 
-	private static CompoundTag save(GameTestHelper helper, LabAnimal animal) {
+	static CompoundTag save(GameTestHelper helper, LabAnimal animal) {
 		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
 				helper.getLevel().registryAccess());
 		animal.saveWithoutId(output);
 		return output.buildResult();
 	}
 
-	private static LabAnimal load(GameTestHelper helper, LabAnimal like, CompoundTag tag) {
+	static LabAnimal load(GameTestHelper helper, LabAnimal like, CompoundTag tag) {
 		ServerLevel level = helper.getLevel();
 		LabAnimal copy = (LabAnimal) like.getType().create(level, EntitySpawnReason.LOAD);
 		copy.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));

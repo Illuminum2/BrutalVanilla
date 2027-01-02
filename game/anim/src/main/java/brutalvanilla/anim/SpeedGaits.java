@@ -27,6 +27,7 @@ final class SpeedGaits implements GaitSource {
 	private double now;
 	/** The gait whose pose it holds while it stands, null for none, and how much of it shows at rest (0 to 1). */
 	private @Nullable Clip held;
+	private @Nullable Clip byDistance;
 	private float holding;
 	/** Seconds the timed gaits stood still in a held pose. */
 	private double paused;
@@ -52,8 +53,11 @@ final class SpeedGaits implements GaitSource {
 	}
 
 	/** From the next frame this gait plays at any speed, and at rest its pose stays; null for the gaits by speed. */
-	void hold(@Nullable Clip gait) {
+	void hold(@Nullable Clip gait, boolean stride) {
 		held = gait;
+		if (stride) {
+			byDistance = gait;
+		}
 	}
 
 	@Override
@@ -80,7 +84,12 @@ final class SpeedGaits implements GaitSource {
 			shares[c] = dt / AnimPlayer.GAIT_FADE >= 1 ? target : shares[c]
 					+ Math.clamp(target - shares[c], -dt / AnimPlayer.GAIT_FADE, dt / AnimPlayer.GAIT_FADE);
 			sum += shares[c];
-			float stride = rig.clips().get(c).stride();
+			Clip clip = rig.clips().get(c);
+			if (clip == byDistance && held != clip && shares[c] == 0) {
+				byDistance = null;
+			}
+			float stride = clip == byDistance && Float.isNaN(clip.stride())
+					? mode.gaitSpeed(clip) * clip.length() : clip.stride();
 			if (!Float.isNaN(stride)) {
 				strides += shares[c] * stride;
 				distanceShare += shares[c];
@@ -119,7 +128,8 @@ final class SpeedGaits implements GaitSource {
 	@Override
 	public float time(int clip) {
 		Clip gait = rig.clips().get(clip);
-		return (float) (Float.isNaN(gait.stride()) ? (now - paused) % gait.length() : phase * gait.length());
+		return (float) (Float.isNaN(gait.stride()) && gait != byDistance ? (now - paused) % gait.length()
+				: phase * gait.length());
 	}
 
 	/** The held gait's position among those it moves in now; -1 with none. */

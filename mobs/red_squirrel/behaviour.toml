@@ -1,11 +1,16 @@
-# Red squirrel: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# Red squirrel: behaviour plan (docs/behaviour/plan-format.md).
 # The animal is described in behaviour.md and the card (mob.toml); this file says what the game
 # does with it. Lines marked `# estimate` are general knowledge, not from the card.
 #
 # A tree squirrel that forages much on the forest floor in short hops and goes up the nearest
-# trunk from danger; in autumn it buries food to find again in winter.
+# trunk from danger. In autumn it mimics burying food. Winter retrieval is a wish.
 
 archetype = "climber"
+
+# Only used with BV_MOVEMENT=trial. One air block between equal-height log tops.
+[movement]
+ground = true
+leap = { span = 2.0, rise = 0.6, ticks = 8 }  # centre distance and rise in blocks, flight in server ticks
 
 [profile]
 mass = 0.3                      # estimate (250 to 350 g)
@@ -83,7 +88,7 @@ starts = { all = [{ threat_within = 12 }, { not = { in_zone = "tree" } }] }
 move = { gait = "climb" }
 starts = { any = [{ after = "flee" }, { all = [{ threat_within = 12 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }, { all = [{ tired_above = 0.5 }, { not = { in_zone = "tree" } }] }] }
 
-[behaviours.sleep]              # curled in its drey
+[behaviours.sleep]              # curled on its perch or the ground
 lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
@@ -111,7 +116,7 @@ what = "The alarm flick (gesture tail_swish) should play with alert; it has `eve
 [[wish]]
 name = "head_first_down"
 with = { mob = "red_squirrel" }
-what = "Leaps from crown to crown; the climb template has no jump"
+what = "Leaps from crown to crown. The trial covers only a one-block gap between level logs."
 
 [[wish]]
 name = "held_food"

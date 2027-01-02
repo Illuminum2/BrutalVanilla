@@ -77,7 +77,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	}
 
 	private static AnimatedModel bake(EntityRendererProvider.Context context, AnimRig rig, FormModel form, boolean main) {
-		return new AnimatedModel(context.bakeLayer(form.layer()), rig, form.animations(), main);
+		return new AnimatedModel(DrawOrder.apply(context.bakeLayer(form.layer()), form.drawOrder()), rig, form.animations(),
+				main);
 	}
 
 	private Look look(AnimatedRenderState state) {

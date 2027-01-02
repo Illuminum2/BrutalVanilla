@@ -100,7 +100,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The share of its fall that its wings leave each tick, that of the game's chicken: about 2.3 blocks per second. */
 	private static final double FLUTTER = 0.6;
 	/** Ticks from one time a mob thinks to the next. */
-	private static final int THINK = 10;
+	static final int THINK = 10;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
 	/** Blocks a splash, a take-off or a fleeing member is heard (style/signals.toml, noise). */
@@ -144,7 +144,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_GESTURE_START =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
-	/** The gait whose pose it holds at rest, by {@link AnimRig#indexOf} + 1; 0 for none. */
+	/** Absolute value is {@link AnimRig#indexOf} + 1, zero for none. Negative for a distance-driven stride. */
 	private static final EntityDataAccessor<Byte> DATA_HELD_GAIT =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
@@ -152,7 +152,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** Beside the {@link Surface} in its byte: it climbs at its fastest. */
 	private static final byte IN_HASTE = 64;
-	/** The bit of it for one that keeps its body {@link #setAlong along} a branch. */
+	/** The body follows the yaw along a branch or while turning to stroll. */
 	private static final byte ALONG = (byte) 128;
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
@@ -182,6 +182,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Closer than this, a move has arrived. */
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
+	private static final String TAG_LOW_REST = "LowRest";
 	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
 	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting", TAG_PATIENCE = "Patience";
 	private static final String TAG_DYE = "Dye";
@@ -214,6 +215,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable AnimRig airRig;
 	/** Server: what moves it in a tree, null for one that does not climb. */
 	@Nullable TreeClimb treeClimb;
+	/** Installed only while an opted-in ground routine controls this animal. */
+	@Nullable GroundActions groundActions;
+	/** The actual hold that lowered this body, retained only until it has room to stand. */
+	private @Nullable String loweredFor;
 	/** Server; null for an animal that does not tire on the ground. */
 	private final @Nullable Exertion exertion;
 	/** Server. */
@@ -455,7 +460,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_SURFACE, (byte) (Surface.pack(surface) | haste));
 	}
 
-	/** Whether it stands along a narrow branch: its body keeps to its yaw, and only its head turns, as far as it can. */
+	/** Keep the body at its yaw on both sides. The head can still look about within its reach. */
 	final void setAlong(boolean along) {
 		byte packed = entityData.get(DATA_SURFACE);
 		entityData.set(DATA_SURFACE, (byte) (along ? packed | ALONG : packed & ~ALONG));
@@ -516,6 +521,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return super.hasLineOfSight(player);
 	}
 
+	/**
+	 * Whether a ground movement or defence trial may treat this player as a threat. A host that discounts a player in
+	 * {@link #hasLineOfSight} can give the same answer here without tracing a second ray.
+	 * The defence itself excludes creative and spectator players.
+	 */
+	public boolean mayDefendAgainst(Player player) {
+		return true;
+	}
+
 	/** How far off this player is. */
 	final double blocksTo(Player player) {
 		return position().distanceTo(player.position());
@@ -552,9 +566,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	private double reach(Entity other, float strike) {
+		return Math.hypot(levelReach(other, strike), Math.min(STRIKE_HEIGHT, Math.abs(getY() - other.getY())));
+	}
+
+	final double levelReach(Entity other, float strike) {
 		double level = strike * bodyScale() + extent(other, position().subtract(other.position())) - BITE;
-		level = Math.max(level, (getBbWidth() + other.getBbWidth()) / 2 + ROOM);
-		return Math.hypot(level, Math.min(STRIKE_HEIGHT, Math.abs(getY() - other.getY())));
+		return Math.max(level, (getBbWidth() + other.getBbWidth()) / 2 + ROOM);
 	}
 
 	/** Blocks from the middle of a body to its outside in this direction. */
@@ -613,6 +630,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return (tickCount + getId()) % THINK == 0;
 	}
 
+	/** Present only while a trial is checking the routine's own charge. */
+	@Nullable DefenceGuard defenceGuard;
+	private @Nullable LivingEntity tracedThreat;
+
+	/** While tracing, record just the next physics step for this threat. */
+	void traceDefence(@Nullable LivingEntity threat) {
+		tracedThreat = threat;
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
@@ -636,6 +662,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 				animPlayer().gesture(gesture, entityData.get(DATA_GESTURE_START) / TICKS_PER_SECOND);
 			}
 			return;
+		}
+		if (tracedThreat != null) {
+			DefenceTrace.log(this, tracedThreat, "physics", "moveControl", "actual", moveTarget == null ? 0 : moveSpeed / 20.0,
+					"clipTravel=" + (action() != null && action().travel() != null));
+			tracedThreat = null;
 		}
 		if (tickCount > gaitHeldUntil && heldGait() != null) {
 			entityData.set(DATA_HELD_GAIT, (byte) 0);
@@ -672,9 +703,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		gaitHeldUntil = tickCount + 1;
 	}
 
-	/** Both sides: the gait whose pose it holds at rest, null for none. */
+	/** A selected gait while advancing. Even a timed gallop must follow actual progress through a turn or a stop. */
+	void stride(@Nullable Clip gait) {
+		entityData.set(DATA_HELD_GAIT, gait == null ? (byte) 0 : (byte) -(rig.indexOf(gait) + 1));
+		gaitHeldUntil = tickCount + 1;
+	}
+
+	/** Both sides: its explicitly selected gait, null for selection by speed. */
 	public @Nullable Clip heldGait() {
-		int id = entityData.get(DATA_HELD_GAIT);
+		int id = Math.abs((int) entityData.get(DATA_HELD_GAIT));
 		return id == 0 ? null : rig.clips().get(id - 1);
 	}
 
@@ -706,6 +743,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Whether what it does counts for its strength to run: on its own feet, not in the water, the air or a tree, nor ridden. */
 	private boolean runs() {
 		return !isInWater() && !isNoGravity() && !isPassenger() && getControllingPassenger() == null;
+	}
+
+	/** Ground speed at this effort compared with level ground, including the last step just climbed. */
+	final double slopeFactor() {
+		return slope.factor();
 	}
 
 	/**
@@ -793,10 +835,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			return;
 		}
 		Vec3 target = moveTarget;
+		if (defenceGuard != null && !defenceGuard.permits(target)) {
+			stopMove();
+			getNavigation().stop();
+			getMoveControl().setWait();
+			target = null;
+		}
+		if (tracedThreat != null) {
+			DefenceTrace.log(this, tracedThreat, "navigation", "moveControl", "requested", target == null ? 0 : moveSpeed / 20.0,
+					"goal=" + target);
+		}
 		if (target == null) {
 			return;
 		}
-		if (Math.hypot(target.x - getX(), target.z - getZ()) < ARRIVED || level.getGameTime() > moveUntil) {
+		if (Math.hypot(target.x - getX(), target.z - getZ()) < ARRIVED || level.getGameTime() > moveUntil
+				|| groundActions != null && !groundActions.advance(target)) {
 			stopMove();
 			getMoveControl().setWait();
 		} else if (mayMoveAt(moveSpeed)) {
@@ -1594,7 +1647,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			AnimRig moves = movingRig();
 			animPlayer.moveBy(moves, moves == waterRig && !onGround());
 		}
-		animPlayer.holdGait(heldGait());
+		animPlayer.holdGait(heldGait(), entityData.get(DATA_HELD_GAIT) < 0);
 		return animPlayer;
 	}
 
@@ -1946,12 +1999,53 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Save -------------------------------------------------------------------------------------------------
 
+	/**
+	 * Server: the factory that owns this form's plan. Return the factory from {@link AnimalRoutines#ground}
+	 * unchanged to preserve a low body that has woken but still cannot stand. No routine starts during loading.
+	 */
+	protected AnimalRoutine.@Nullable Factory savedPoseFactory() {
+		return null;
+	}
+
+	private void saveLowRest(ValueOutput output) {
+		if (!GroundMovement.TRIAL || loweredFor == null || !lowered()
+				|| !loweredFor.equals(AnimalRoutines.restClip(this, savedPoseFactory()))) {
+			return;
+		}
+		var saved = output.child(TAG_LOW_REST);
+		saved.putString("Type", EntityType.getKey(getType()).toString());
+		saved.putString("Form", form());
+		saved.putString("Clip", loweredFor);
+		saved.putFloat("Standing", shape.height());
+		saved.putFloat("Height", shape.holdHeight(loweredFor));
+	}
+
+	private void restoreLowRest(ValueInput saved) {
+		String name = AnimalRoutines.restClip(this, savedPoseFactory());
+		if (name == null || !name.equals(saved.getStringOr("Clip", ""))
+				|| !form().equals(saved.getStringOr("Form", ""))
+				|| !EntityType.getKey(getType()).toString().equals(saved.getStringOr("Type", ""))) {
+			return;
+		}
+		float low = shape.holdHeight(name);
+		if (!(low > 0 && low < shape.height()) || shape.height() != saved.getFloatOr("Standing", -1)
+				|| low != saved.getFloatOr("Height", -1)
+				|| rig.clips().stream().noneMatch(c -> c.name().equals(name) && c.play() == Clip.Play.ACTION && c.hasLoop())) {
+			return;
+		}
+		// Restore dimensions alone. The regular standing check runs again on the first tick.
+		loweredFor = name;
+		entityData.set(DATA_HEIGHT_SCALE, low / shape.height());
+	}
+
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		Clip action = action();
 		if (action != null && action.hasLoop() && isHeld()) {
 			output.putString(TAG_HELD_ACTION, action.name());
+		} else {
+			saveLowRest(output);
 		}
 		if (!form().equals(MAIN)) {
 			output.putString(TAG_FORM, form());
@@ -1991,7 +2085,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 		setDyeColor(input.read(TAG_DYE, DyeColor.CODEC).orElse(null));
 		setSurface(input.read(TAG_SURFACE, Surface.CODEC).orElse(null), 0);
-		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
+		var held = input.getString(TAG_HELD_ACTION);
+		held.ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
 				startAt(action, level().getGameTime() - ticks(action.loopStart()));
@@ -1999,6 +2094,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 				shapeFor(action, reportedPhase);
 			}
 		});
+		if (GroundMovement.TRIAL && held.isEmpty()) {
+			input.child(TAG_LOW_REST).ifPresent(this::restoreLowRest);
+		}
 	}
 
 	// --- Shape ------------------------------------------------------------------------------------------------
@@ -2040,19 +2138,26 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (Float.isNaN(hold)) {
 			standUp();
 		} else {
+			loweredFor = hold < shape.height() ? action.name() : null;
 			entityData.set(DATA_HEIGHT_SCALE, hold / shape.height());
 		}
 	}
 
 	/** Server: back to the standing height if the standing box is free of blocks; otherwise it stays low for now. */
 	private void standUp() {
-		if (entityData.get(DATA_HEIGHT_SCALE) == 1.0F) {
+		if (!lowered()) {
 			return;
 		}
 		AABB standing = super.getDefaultDimensions(getPose()).scale(getScale()).makeBoundingBox(position());
 		if (level().noCollision(this, standing)) {
+			loweredFor = null;
 			entityData.set(DATA_HEIGHT_SCALE, 1.0F);
 		}
+	}
+
+	/** A low hold may have ended before there is room for the standing body. */
+	boolean lowered() {
+		return entityData.get(DATA_HEIGHT_SCALE) != 1.0F;
 	}
 
 	/**

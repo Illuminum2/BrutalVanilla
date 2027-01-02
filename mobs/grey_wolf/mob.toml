@@ -8,7 +8,7 @@ size = { length = 1.3, height = 0.85, width = 0.4 }   # blocks, standing
 neighbours = ["wolf", "fox"]
 stage = "animated"
 source = "script"
-palettes = ["lynx_fur_grey", "lynx_cream", "lynx_dark", "goblin_eye", "ibex_grey", "badger_dark", "badger_white", "lynx_fur"]
+palettes = ["badger_grey", "lynx_cream", "lynx_dark", "goblin_eye", "ibex_grey", "badger_dark", "badger_white", "lynx_fur", "wolf_fur", "crocodile_tongue"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
@@ -19,19 +19,19 @@ run = "Rotary gallop for chasing and fleeing: body flexing, head low, ears back"
 breathe = "The body swells and settles"
 sway = "The head drifts and nods, the tail drifts"
 ear_flick = "An ear flicks back and up"
-sit = "Sits the dog way, front legs straight; held (the loop); stands up"
+sit = "Sits the dog way, front legs straight; one slow look round (the loop); stands up"
 howl = "Head thrown back, ears back, mouth opening slowly; standing or sitting"
 shake = "Shakes the coat from the head back to the tail, ears flapping"
-sleep = "Lies down, head on the forepaws, tail round; slow breathing (the loop); gets up front first, stretches"
-eat_ground = "Head down at a kill, tearing tugs (the loop)"
+sleep = "Lies down, head on the forepaws, tail on the ground; one slow breath (the loop); gets up front first, stretches"
+eat_ground = "Head down at a kill, one tearing tug (the loop)"
 attack = "A lunging bite: head forward and down, front legs braced, ears back"
 
 [play]
-sit = { loop = [1.0, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-howl = { loop = [0.8, 3.8], claims = ["head", "ear_right", "ear_left"], marks = { sound = 0.6 } }
+sit = { loop = [1.0, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+howl = { loop = [0.8, 3.8], claims = ["neck", "head", "ear_right", "ear_left"], marks = { sound = 0.6 } }
 shake = { claims = ["head", "ear_right", "ear_left", "tail"] }
-sleep = { loop = [2.9, 7.7], height = 0.5, hurry = { from = 9.2, to = 11.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
-eat_ground = { loop = [1.0, 3.0], claims = ["head"], marks = { sound = 1.2 } }
+sleep = { loop = [2.9, 5.3], height = 0.5, hurry = { from = 6.8, to = 8.8, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip", "ear_right", "ear_left"] }
+eat_ground = { loop = [0.8, 1.8], claims = ["neck", "head"], marks = { sound = 1.2 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
 ear_flick = { every = [3, 10] }
 

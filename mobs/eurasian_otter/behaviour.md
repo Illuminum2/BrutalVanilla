@@ -26,8 +26,8 @@ What the idea leaves open, or the real animal does differently:
   (`lookout`), and sniffs the air often (`sniff`).
 - The ears are small and close to the head and barely move: no ear parts,
   no `ear_flick`; painted.
-- It sleeps curled up, the tail round the nose. Made as on the belly with head and tail curled round
-  to the left: one body box cannot lie on its side and curl.
+- It sleeps curled up, the tail round the nose. Made as flat on the belly, the head turned a little
+  and the tail laid round to the left: one body box cannot lie on its side and curl.
 - Sliding down mud and snow and play are real (most in cubs) but need a
   belly-down pose and a new name in the vocabulary: wanted later.
 - Blinking is a texture swap (`eurasian_otter_blink`).
@@ -44,7 +44,7 @@ What the idea leaves open, or the real animal does differently:
 | `sniff` | now and then (gesture) | `head` lifts, quick small nods |
 | `lookout` | now and then, at a noise | `body` tips up on the hind legs; front legs hang; `head` turns in jerks; `tail` props behind |
 | `eat_ground` | food on the ground | front legs planted; `head` down, bites, chews turned to the side (the loop); `body` low |
-| `sleep` | going to sleep | lies down on the belly, `head` and `tail` curled round to the left; slow breathing (the loop); uncurls, stretches, shakes |
+| `sleep` | going to sleep | lies down flat on the belly, `head` turned a little and `tail` laid round to the left; slow breathing (the loop); gets up, stretches, shakes once |
 
 ## Gait
 
@@ -57,9 +57,8 @@ What the idea leaves open, or the real animal does differently:
   short bursts. So walk below about 1 block/s, `run` above. The game sets
   its own speeds: the plan's run is 2.6 blocks/s, so a bound is 1.0 block
   in 0.385 s, 2.6 bounds a second (#253). It swims at the plan's 2.6
-  blocks/s too: each hind foot sweeps 41 degrees either way, five strokes
-  a second, in turn, pushing back past the body as fast as the game moves
-  it; body and tail undulate once per two strokes (#253).
+  blocks/s too: each hind foot sweeps 55 degrees either way, once in 0.4 s, in turn;
+  body and tail undulate once with it.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

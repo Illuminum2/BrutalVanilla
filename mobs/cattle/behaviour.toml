@@ -55,7 +55,7 @@ time = [3, 6]
 sends = "alarm"
 
 [behaviours.sleep]
-lie = { action = "sleep" }      # head low beside the left shoulder
+lie = { action = "sleep" }      # chin on the ground in front
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]

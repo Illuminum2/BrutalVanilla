@@ -36,6 +36,14 @@ Then the template's own keys, listed in `style/templates.toml`:
   damage; a `rest` with an `at` and `or_ground = true` makes do with the
   ground when it gets to no such place).
 
+A `defend` with `sweep = true` opts into the
+[forward strike trial](../working/threats.md#forward-strike-trial).
+It requires a forward strike with a `hit` mark and no clip travel. The
+compiler measures the main adult form's horn or tusks beneath the head
+one tick before the mark and at the mark. It measures the other adult
+forms with these bones too. Forms with no measurement keep their usual
+strike. The move gait also selects the visible gait during the approach.
+
 Clip names come from the play data: `play` says whether a clip is a gait,
 an action, a gesture or an ambient. Ambients (breathe, sway) and random
 gestures (those with `every`) play by themselves; never name them. A

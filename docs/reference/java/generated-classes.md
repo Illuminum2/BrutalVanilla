@@ -29,7 +29,7 @@ It writes `BisonModel.java` and `BisonAnimations.java` to `--out` and, because
 
 | Class | Side | Holds |
 |---|---|---|
-| `<Name>Model` | client | A constant per part (`BODY = "body"`), `TEXTURE_WIDTH`, `TEXTURE_HEIGHT`, `createBodyLayer()` |
+| `<Name>Model` | client | A constant per part (`BODY = "body"`), `TEXTURE_WIDTH`, `TEXTURE_HEIGHT`, `DRAW_ORDER` ([drawing order](kit.md#drawing-order)), `createBodyLayer()` |
 | `<Name>Animations` | client | One `AnimationDefinition` per clip: `WALK`, `EAR_FLICK_RIGHT` |
 | `<Name>Play` | both | `ID`, `FORMAT`, `SIZE`, `HIT`, a `PlayData.Clip` per clip, `CLIPS`, `RIG`, and a rig per planned mode such as `FLY_RIG` |
 

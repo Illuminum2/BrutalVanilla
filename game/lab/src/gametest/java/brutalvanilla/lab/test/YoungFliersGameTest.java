@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.FlightRoutine;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
@@ -313,6 +314,30 @@ public final class YoungFliersGameTest {
 		for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-around, 0, -around), foot.offset(around, high - 1, around))) {
 			helper.setBlock(pos, Blocks.STONE);
 		}
+	}
+
+	/** Pushed clear during a bite, it must come back before it can feed. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 160, skyAccess = true)
+	public void aVulturePushedOffItsMealHasToReturn(GameTestHelper helper) {
+		Walls.open(helper);
+		pad(helper);
+		helper.setBlock(12, 2, 12, Blocks.CARPET.pink());
+		Grazer bird = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(11.5, 2, 12.5));
+		bird.automatic("day");
+		bird.drives(0.9, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bird.isHeld() && bird.action().name().equals("eat_ground"),
+						"never started eating: " + bird.reason()))
+				.thenExecute(() -> bird.snapTo(helper.absoluteVec(new Vec3(8.5, 2, 12.5))))
+				.thenExecuteAfter(2, () -> {
+					helper.assertTrue(bird.action() == null || !bird.action().name().equals("eat_ground"),
+							"still eating away from the carcass");
+					helper.assertTrue(bird.needs().hunger() > 0.8, "got credit for an interrupted meal");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bird.needs().hunger() < 0.1, "did not finish: " + bird.reason()))
+				.thenExecute(() -> helper.assertTrue(bird.position().distanceTo(helper.absoluteVec(new Vec3(12.5, 2, 12.5)))
+						<= FlightRoutine.AT_FOOD, "ate without returning to the carcass"))
+				.thenSucceed();
 	}
 
 	/** Four come down to one carcass from all sides: each eats at it, on a place of its own. */

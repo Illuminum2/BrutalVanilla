@@ -23,16 +23,16 @@ Only what the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving slowly, or grazing on the move | four legs, each with a lower leg at the knee or hock (`front_shin_*`, `hind_shin_*`); `body` bob; `neck` and `head` nod a little; `ear_left`, `ear_right` and `tail` follow late; the short upright `mane` moves only with the neck |
-| `trot` | hurrying, or ridden at middle speed | diagonal leg pairs; `body` bounces; `head` steady; ears and `tail` bounce |
-| `run` | fleeing, or ridden at full speed | four legs in a gallop; `body` stretches and gathers; `neck` and `head` reach; ears back; `tail` streams |
-| `graze` | standing or walking on grass, at random | `neck` and `head` down to the grass, a pull and chewing (the loop), up again |
-| `sleep` | night, resting | lies down front end first, legs folded under, head low; slow breathing (the loop); gets up front end first and shakes |
-| `attack` | crowded or hit from behind | weight onto the forelegs, `neck` and `head` down, ears back; both hind legs (with shins) lash back and return; `tail` swings up |
-| `breathe` | always (ambient) | `body` widens and narrows, one breath in about 2.5 s |
-| `sway` | always (ambient) | `head` drifts a little to each side and nods |
+| `walk` | moving slowly, or grazing on the move | four legs, each with a lower leg at the knee or hock (`front_shin_*`, `hind_shin_*`); `body` bob; `neck` and `head` nod once a stride; `ear_left`, `ear_right` and `tail` follow late |
+| `trot` | hurrying, or ridden at middle speed | diagonal leg pairs; `body` bounces; `head` steady; `tail` carried a little out |
+| `run` | fleeing, or ridden at full speed | four legs in a gallop; `body` rocks once a stride; `neck` and `head` reach and stay steady; `tail` streams; ears back |
+| `graze` | standing or walking on grass, at random | `neck` and `head` down to the grass; one pull (the loop); up again |
+| `sleep` | night, resting | lies down front end first, forelegs folded under, hind legs along the flanks; the chin goes down to the ground; one slow breath (the loop); the head comes up, then up front end first |
+| `attack` | crowded or hit from behind | weight onto the forelegs, ears back; both hind legs (with shins) lash back once and return; `tail` swings up |
+| `breathe` | always (ambient) | `body` widens and narrows, one breath in 2.5 s |
+| `sway` | always (ambient) | `head` drifts once to each side |
 | `ear_flick` | at random, every 3 to 10 s | one long ear swivels back and returns |
-| `tail_swish` | at random, every 4 to 12 s | `tail` swishes to one side and back, `tail_hair` late |
+| `tail_swish` | at random, every 4 to 12 s | `tail` swishes out to one side and back |
 
 ## Gait
 
@@ -52,7 +52,7 @@ Only what the idea leaves open, or the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.65 |
 | `front_leg_right` | 0.75 | 0.65 |
 
-With the step: a small nod of head and neck at each front footfall
+With the step: a small nod of head and neck once a stride
 (smaller than the horse's), a slight barrel roll, ears and tail late.
 
 ## Forms and coats

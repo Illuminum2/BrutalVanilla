@@ -21,6 +21,7 @@ is the animation player's rig. See game/README.md for how the game build runs th
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import re
@@ -623,6 +624,53 @@ def header(spec: dict) -> str:
             f"{MARKER}{json.dumps(spec, sort_keys=True)}\n")
 
 
+MEETING = 4.0    # texels: boxes nearer than this at rest may come to lie in one plane in a clip
+
+
+def draw_order(model: Model) -> dict:
+    """Part name -> the place of each of its boxes in the drawing order; the lower one wins where two boxes lie in one
+    plane (the kit's `DrawOrder`).
+
+    A box that `build` lets grow comes before one that grows less, else the one earlier in the model first: a part's own
+    boxes, then those of the parts in it. The places count up only between boxes that are near each other, as every place
+    costs depth."""
+    boxes = []
+
+    def turned(rotation, p):
+        x, y, z = p
+        for (a, b), degrees in zip(((1, 2), (2, 0), (0, 1)), rotation):
+            q, angle = [x, y, z], math.radians(degrees)
+            q[a], q[b] = (q[a] * math.cos(angle) - q[b] * math.sin(angle), q[a] * math.sin(angle) + q[b] * math.cos(angle))
+            x, y, z = q
+        return x, y, z
+
+    def visit(g: Group, outer: tuple):
+        chain = (g, *outer)
+        for c in g.cubes:
+            corners = []
+            for p in itertools.product(*zip(c.frm, c.to)):
+                for part in chain:
+                    p = tuple(o + v for o, v in zip(part.origin, turned(part.rotation, sub(p, part.origin))))
+                corners.append(p)
+            axes = [[round(v, 3) for v in axis] for axis in zip(*corners)]
+            boxes.append((g.name, c.inflate, [min(axis) for axis in axes], [max(axis) for axis in axes]))
+        for child in g.children:
+            visit(child, chain)
+
+    for g in model.roots:
+        visit(g, ())
+    places = {}
+    for i in sorted(range(len(boxes)), key=lambda i: -boxes[i][1]):
+        _, _, low, high = boxes[i]
+        near = [place for j, place in places.items()
+                if all(boxes[j][2][k] < high[k] + MEETING and boxes[j][3][k] > low[k] - MEETING for k in range(3))]
+        places[i] = max(near, default=-1) + 1
+    order = {}
+    for i, (name, *_) in enumerate(boxes):
+        order.setdefault(name, []).append(places[i])
+    return order
+
+
 def emit_model(model: Model, spec: dict) -> str:
     cls = spec["name"] + "Model"
     consts, cnames = [], {}
@@ -696,6 +744,7 @@ def emit_model(model: Model, spec: dict) -> str:
         emit(g, "root", (0.0, 0.0, 0.0), ind)
 
     out = [header(spec), f"package {spec['package']};\n",
+           "import java.util.Map;",
            "import net.minecraft.client.model.geom.PartPose;",
            "import net.minecraft.client.model.geom.builders.CubeDeformation;" if any(
                abs(c.inflate) > 1e-9 for g in walk(model.roots) for c in g.cubes) else None,
@@ -710,6 +759,10 @@ def emit_model(model: Model, spec: dict) -> str:
         out.append(f"    public static final String {c} = {jstr(n)};")
     out += [f"    public static final int TEXTURE_WIDTH = {model.tex_w};",
             f"    public static final int TEXTURE_HEIGHT = {model.tex_h};",
+            "    /** The place of each box of a part in the drawing order. */",
+            "    public static final Map<String, int[]> DRAW_ORDER = Map.ofEntries(",
+            ",\n".join(f"        Map.entry({const_of.get(name, jstr(name))}, new int[] {{{', '.join(map(str, places))}}})"
+                       for name, places in draw_order(model).items()) + ");",
             "",
             f"    private {cls}() {{",
             "    }",

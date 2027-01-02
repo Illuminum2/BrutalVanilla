@@ -14,15 +14,15 @@ What the idea leaves open, or what the real animal does differently:
 
 - The idea's "eat_ground" is `graze`, the vocabulary's name for a plant
   eater: the head goes down, the split lip crops close to the ground
-  (Wikipedia), short pulls and chewing nods.
+  (Wikipedia) in a short pull.
 - The idea's "idle" is `breathe` and `sway` with the gestures `ear_flick`
   and `tail_swish`; blinking is a texture swap.
 - A sheep that hears a threat freezes, head high and ears forward, and
   stamps a forefoot; cornered it stamps again (Wikipedia: "stamp"). That
   is `alert`, its own motion.
-- It lies on its folded legs, chest down, forelegs first down and hind
-  end first up as cattle do; asleep the head rests low or turned back
-  along the flank (not sourced). It chews the cud lying down.
+- It lies on its belly, the legs forward under the wool, forelegs first
+  down and hind end first up as cattle do; asleep the chin rests on the
+  ground (not sourced). It chews the cud lying down.
 - The wool is a layer of boxes of its own over a shorn body: body, top
   of the neck and head, upper legs. It moves with the part it covers and
   is painted in neutral light greys, so the game's dye tint gives clean
@@ -38,11 +38,11 @@ What the idea leaves open, or what the real animal does differently:
 | `run` | fleeing, the flock bunching | four legs in a gallop; `body` heave; `head` forward; `ear_right`, `ear_left` back |
 | `breathe` | standing | `body` swells and settles, the wool with it |
 | `sway` | standing | `head` drifts and nods |
-| `ear_flick` | at random | one `ear_*` back and forward |
+| `ear_flick` | at random | one `ear_*` up and back |
 | `tail_swish` | at random, more while grazing | `tail` to one side and back |
-| `graze` | standing on grass, at random; when it eats grass as vanilla's | `head` down to the ground, cropping pulls, chewing nods, up again |
-| `sleep` | night, resting | legs fold, `body` down onto the chest, `head` low then turned back; slow breathing; up hind end first, a shake |
-| `alert` | a player or a mob running close, a flock mate alarmed | `head` up, both ears forward, `front_leg_right` stamps once or twice, then relaxes |
+| `graze` | standing on grass, at random; when it eats grass as vanilla's | `head` down to the ground, one cropping pull (the loop), up again |
+| `sleep` | night, resting | forelegs forward, chest down, then the rump; `neck` and `head` last; `body` one slow breath (the loop); `head` up and round; up hind end first |
+| `alert` | a player or a mob running close, a flock mate alarmed | `head` up, both ears forward, `front_leg_right` stamps once, then relaxes |
 
 ## Gait
 
@@ -69,7 +69,7 @@ travels the plan's 6.9 blocks/s at 3.3 strides a second (#253):
 | `front_leg_left` | 0.45 | 0.28 |
 | `front_leg_right` | 0.55 | 0.28 |
 
-With the step: the head nods a little with each forefoot, the body bobs
+With the step: the head nods once a stride, the body bobs
 twice per stride, the tail swings late and small.
 
 ## Forms and coats

@@ -23,11 +23,11 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.412
+      "stride": 0.417
     },
     "breathe": {
       "play": "ambient",
-      "length": 2.4,
+      "length": 1.2,
       "loops": true,
       "parts": [
         "body",
@@ -44,8 +44,7 @@
         "body",
         "head",
         "tail",
-        "wing_left",
-        "wing_right"
+        "wing_left"
       ],
       "claims": [
         "head"
@@ -66,6 +65,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -89,6 +89,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -135,6 +136,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -235,6 +237,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -259,6 +262,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -281,6 +285,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -303,6 +308,7 @@
         "leg_left",
         "leg_right",
         "tail",
+        "throat",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -317,7 +323,7 @@
     },
     "mantle": {
       "play": "action",
-      "length": 6.8,
+      "length": 4.8,
       "loops": false,
       "parts": [
         "body",
@@ -335,18 +341,19 @@
       ],
       "loop": [
         1.4,
-        5.4
+        3.4
       ],
       "with": []
     },
     "eat_ground": {
       "play": "action",
-      "length": 5.72,
+      "length": 4.6,
       "loops": false,
       "parts": [
         "body",
         "head",
         "tail",
+        "throat",
         "wing_left",
         "wing_right"
       ],
@@ -355,7 +362,7 @@
       ],
       "loop": [
         0.72,
-        3.12
+        1.92
       ],
       "with": [],
       "marks": {
@@ -364,7 +371,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 19.3,
+      "length": 17.3,
       "loops": false,
       "parts": [
         "body",
@@ -387,12 +394,12 @@
       ],
       "loop": [
         3.6,
-        9.6
+        7.6
       ],
       "with": [],
       "hurry": {
-        "from": 12.5,
-        "to": 13.3,
+        "from": 10.5,
+        "to": 11.3,
         "least": 0.4
       }
     }

@@ -29,21 +29,21 @@ What the idea leaves open, or the real animal does differently:
 | `run` | fleeing to the water, or charging | fore flippers in turn, hind flippers together; `body` arches and heaves; `head` bobs |
 | `swim` | in water | `body_rear` and hind flippers sweep side to side; hind flippers point back; fore flippers tucked, steering; `head` level |
 | `breathe` | always (ambient) | `body` widens 2 %, one breath in about 3 s |
-| `sway` | always (ambient) | `head` drifts 3 degrees each way, nods 1 |
-| `sniff` | gesture, every 8 to 25 s | `head` lifts 6 degrees and nods twice, whiskers working |
-| `eat_ground` | feeding | `body` leans forward; `head` down, snout sweeping side to side in bursts (the loop) |
-| `sleep` | tired | way in: sinks onto the belly, flippers spread flat; loop: slow heavy breaths; way out: head lifts, heaves up on the fore flippers, a shake of the head |
+| `sway` | always (ambient) | `head` drifts 3 degrees each way and dips 1 |
+| `sniff` | gesture, every 8 to 25 s | `head` lifts 6 degrees once, whiskers working |
+| `eat_ground` | feeding | `body` leans forward; `head` down, snout sweeping to one side and the other (the loop) |
+| `sleep` | tired | way in: sinks onto the belly, flippers flat beside it; loop: a slow heavy breath; way out: head lifts, heaves up on the fore flippers |
 | `warn` | threatened | `body` rises on the fore flippers; `head` raised and tilted back to show the tusks, a short shake |
 | `attack` | hitting | `head` up, then stabbed down with the tusks; `body` lunges after it |
 | `haul_out` | leaving water onto a ledge or ice | `head` reaches up and hooks the tusks down over the edge; fore flippers scrabble; `body` and `body_rear` heave up after it, hind flippers push |
-| `scratch` | hauled out, undisturbed | `body` rolls a little onto one side; one fore flipper scratches neck or flank in bursts (the loop); `head` tilts into it |
+| `scratch` | hauled out, undisturbed | `body` rolls a little onto one side; one fore flipper scratches neck or flank, a stroke at a time (the loop); `head` tilts into it |
 | `roar` | a bull near rivals or a threat | `head` raised, `jaw` opens a little; `body` swells at the throat; a short shake at the end |
 
-Parts beyond the rig: `body_rear` (the hindquarters, pivot at the waist), `hind_flipper_right`/`hind_flipper_left` (pivot at the ankle, turning forward for land and back for swimming) and `jaw` (the small lower jaw under the whisker pad, visible at rest).
+Parts beyond the rig: `neck` (between `body` and `head`, sharing every lift and nod), `tusk_tip_right`/`tusk_tip_left`, `body_rear` (the hindquarters, pivot at the waist), `hind_flipper_right`/`hind_flipper_left` (pivot at the ankle, turning forward for land and back for swimming) and `jaw` (the small lower jaw under the whisker pad, visible at rest).
 
 ## Gait
 
-- Walking: a lateral-sequence walk, with each hind flipper followed by the fore flipper of the same side. Hurrying: a lurching half-bound (note 10): the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together, the body arching and heaving unevenly. Walk about 0.5 blocks/s; the lurch starts at about 1 and tops out near 1.5. In the game the lurch swings the flippers 10 degrees each way, a 0.56 block stride in 0.44 s, the plan's 1.3 blocks/s (#253). These speeds are estimates: Wikipedia gives no land speed.
+- Walking: a lateral-sequence walk, with each hind flipper followed by the fore flipper of the same side. Hurrying: a lurching half-bound (note 10): the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together, the body arching and heaving unevenly. Walk about 0.5 blocks/s; the lurch starts at about 1 and tops out near 1.5. In the game the lurch swings the flippers 12.5 degrees each way, a stride of about 0.7 blocks in 0.55 s, the plan's 1.3 blocks/s (#253). These speeds are estimates: Wikipedia gives no land speed.
 - Swimming: the sweep makes thrust like a fin, so no flipper pushes back past the body. As a first estimate (#253), one full sweep carries the walrus 0.7 of its 2.94-block length: 0.33 s a sweep at the plan's 6.2 blocks/s, 3 sweeps a second.
 
 | leg | touch-down (0-1) | duty factor |

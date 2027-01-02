@@ -119,6 +119,7 @@ state = "attacking"
 slots.move = { takes = ["gait"], required = true, means = "The charge" }
 slots.strike = { takes = ["action"], required = true, mark = "hit", means = "The blow; the hit lands at its mark hit" }
 numbers = { give_up_beyond = 16, bluff = 0.0 }
+flags.sweep = "Measure the horn or tusks for swept contact during a forward strike"
 flags.behind = "The blow goes out behind, a kick of the hind legs: it turns its hindquarters to the threat to strike"
 flags.harmless = "The blow does no damage, and its clip has no mark hit"
 

@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundProgress.Outcome;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -20,12 +21,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -113,6 +116,10 @@ final class TreeClimb {
 	 * side, in {@code ticks}, the last {@code rest} of them at the end. Below age 0 it waits at the start, on the side before.
 	 */
 	private record Corner(Surface before, Vec3 start, Vec3 over, Vec3 end, Surface next, int age, int ticks, int rest) {
+		boolean upright() {
+			return before.towards().getAxis().isHorizontal() && next.towards().getAxis().isHorizontal();
+		}
+
 		Vec3 at() {
 			double done = Mth.clamp(2.0 * age / (ticks - rest), 0, 2);
 			return done < 1 ? start.lerp(over, done) : over.lerp(end, done - 1);
@@ -173,6 +180,14 @@ final class TreeClimb {
 	/** On its way along a floor or hopping to the next, on its own feet. */
 	private boolean level;
 	private @Nullable Hop hop;
+	private final @Nullable GroundActions actions;
+	/** Hold the original launch block through the turn, even if the body falls below its level. */
+	private @Nullable BlockPos departure;
+	/** A placed step can end on the launch log one physics tick before onGround catches up. */
+	private int steppedAt = -1;
+	private @Nullable BranchLeap crossing;
+	private int turnTick = -1;
+	private float turnFrom;
 	/** The corner before the next place, from when it heads for it. */
 	private @Nullable Corner corner;
 	/** Up on its feet it has not looked yet how to stand there: once as it arrives or is loaded. */
@@ -192,6 +207,7 @@ final class TreeClimb {
 		this.mob = mob;
 		this.speed = speed;
 		this.height = height;
+		actions = mob.groundActions;
 	}
 
 	/** Whether it is too heavy for a crown: it only climbs onto wood no more than its {@link #height} up, and stays there. */
@@ -204,9 +220,17 @@ final class TreeClimb {
 		this.speed = speed;
 	}
 
+	@Nullable BlockPos landing() {
+		return crossing != null ? crossing.landing() : gap() ? way.peek().feet : null;
+	}
+
+	boolean airborne() {
+		return hop != null || crossing != null;
+	}
+
 	/** On its way up, down or across. */
 	boolean moving() {
-		return hop != null || !way.isEmpty() || settling;
+		return airborne() || !way.isEmpty() || settling;
 	}
 
 	/** The gait it moves in: this one up, down and past what does not carry it, and one of the ground along a floor. */
@@ -239,6 +263,10 @@ final class TreeClimb {
 	/** The first tick after a reload: one saved without gravity holds on where it is, and falls if no tree is left there. */
 	void resume() {
 		holding |= mob.isNoGravity();
+		if (actions != null && holding && (here().side == null || !holds(here())) && !underBranch(mob.blockPosition())) {
+			stop();
+			return;
+		}
 		if (holding && mob.surface() == null && underBranch(mob.blockPosition())) {
 			mob.setSurface(new Surface(Direction.UP, mob.getDirection()), speed);
 		}
@@ -267,7 +295,11 @@ final class TreeClimb {
 	}
 
 	void go(List<Place> to) {
+		if (crossing != null) {
+			return;
+		}
 		way.clear();
+		departure = null;
 		corner = null;
 		way.addAll(overEdges(to));
 		if (hop == null && way.isEmpty()) {
@@ -280,6 +312,9 @@ final class TreeClimb {
 		// Known before the first tick, or it would show the climb for one.
 		hop = hop == null ? nextHop() : hop;
 		level = hop != null || along(way.peek());
+		if (gap()) {
+			departure = mob.blockPosition();
+		}
 		mob.setNoGravity(!level);
 	}
 
@@ -291,6 +326,8 @@ final class TreeClimb {
 
 	/** Lets go: in the air it falls. */
 	void stop() {
+		departure = null;
+		crossing = null;
 		way.clear();
 		hop = null;
 		corner = null;
@@ -306,7 +343,7 @@ final class TreeClimb {
 	/** Every tick: on along its way. False when it has just lost its hold and falls. */
 	boolean tick() {
 		boolean held = tick(true);
-		if (!holding) {
+		if (!holding && (actions == null || !actions.falling())) {
 			stand();
 		}
 		return held;
@@ -316,6 +353,40 @@ final class TreeClimb {
 	boolean tick(boolean goes) {
 		if (!holding) {
 			return true;
+		}
+		if (crossing != null) {
+			Outcome result = crossing.tick();
+			if (result == null) {
+				return true;
+			}
+			crossing = null;
+			actions.finish(result);
+			if (result != Outcome.ARRIVED) {
+				actions.letGo();
+				stop();
+				return false;
+			}
+			mob.setDeltaMovement(Vec3.ZERO);
+			if (way.isEmpty()) {
+				stop();
+				arrived = true;
+			}
+			return true;
+		}
+		if (gap()) {
+			boolean displaced = departure != null && !departure.equals(mob.blockPosition());
+			if (!displaced && mob.tickCount == steppedAt + 1 && !mob.onGround() && !mob.isInWater()
+					&& DefenceWay.supported((ServerLevel) level(), mob)) {
+				// Let gravity confirm the contact. Launch still needs the ordinary live support checks.
+				return true;
+			}
+			if (displaced || !actions.planted()) {
+				actions.finish(Outcome.LOST_SUPPORT);
+				actions.letGo();
+				stop();
+				return false;
+			}
+			return !goes || takeOff(way.peek().feet);
 		}
 		BlockPos next = hop != null ? hop.to : way.isEmpty() ? mob.blockPosition() : way.peek().feet;
 		if (!mob.isAlive() || !touchesTree(next) || !fits(next)) {
@@ -365,11 +436,20 @@ final class TreeClimb {
 			mob.setPos(at.x, at.y, at.z);
 			left -= length;
 			if (left >= 0 && corner != null) {
-				round(corner);
+				// Moving to the edge and taking the first full step round it must not share a tick.
+				if (length == 0 || !corner.upright()) {
+					round(corner);
+				}
 				break;
 			}
 			if (left >= 0) {
 				way.remove();
+				if (gap()) {
+					departure = mob.blockPosition();
+					steppedAt = mob.tickCount;
+					level = true;
+					break;
+				}
 				hop = nextHop();
 				if (hop != null) {
 					break;
@@ -519,12 +599,16 @@ final class TreeClimb {
 
 	/** The upright edge of a trunk, from the bark towards {@code wall} level round to the next side. */
 	private Corner roundTrunk(Direction wall, Place to) {
-		Vec3 log = Vec3.atBottomCenterOf(to.feet.relative(to.side)), turn = to.side.getOpposite().getUnitVec3();
+		Vec3 log = Vec3.atBottomCenterOf(to.feet.relative(to.side)).with(Direction.Axis.Y, mob.getY());
+		Vec3 turn = to.side.getOpposite().getUnitVec3();
 		Vec3 in = wall.getUnitVec3();
 		double off = 0.5 + mob.getBbWidth() / 2, back = 0.5 - mob.bodyLength() / 2;
 		Surface before = new Surface(wall, to.side.getOpposite()), next = new Surface(to.side, wall);
+		// Each leg takes whole ticks so the box visits the outside corner instead of cutting through it.
+		int leg = (int) Math.ceil((off - back) * AnimatedMob.TICKS_PER_SECOND / speed);
+		int ticks = Math.max(2 * leg, BodyTurn.ticks(mob, before, next, speed) - LAG);
 		return new Corner(before, log.add(in.scale(-off)).add(turn.scale(back)), log.add(in.scale(-off)).add(turn.scale(off)),
-				log.add(turn.scale(off)).add(in.scale(-back)), next, 0, Math.max(1, BodyTurn.ticks(mob, before, next, speed) - LAG), 0);
+				log.add(turn.scale(off)).add(in.scale(-back)), next, 0, ticks, 0);
 	}
 
 	/** The corner from the side of what it climbs onto its top, null with no such step: a way crosses an edge nowhere else. */
@@ -596,6 +680,41 @@ final class TreeClimb {
 		}
 	}
 
+	/** Only overCrown adds a level step longer than one block. Never run or set a position across it. */
+	private boolean gap() {
+		if (actions == null || actions.options.leap() == null || hop != null || way.isEmpty() || way.peek().side != null) {
+			return false;
+		}
+		BlockPos offset = way.peek().feet.subtract(mob.blockPosition());
+		return departure != null || offset.getY() == 0 && Math.max(Math.abs(offset.getX()), Math.abs(offset.getZ())) > 1;
+	}
+
+	private boolean takeOff(BlockPos landing) {
+		Vec3 direction = Vec3.atBottomCenterOf(landing).subtract(mob.position());
+		float target = (float) (Mth.atan2(direction.z, direction.x) * Mth.RAD_TO_DEG) - 90;
+		float yaw = Mth.approachDegrees(mob.yBodyRot, target, TURN);
+		mob.setYRot(yaw);
+		mob.setYBodyRot(yaw);
+		mob.setYHeadRot(yaw);
+		mob.setSurface(null, speed);
+		mob.setNoGravity(false);
+		level = true;
+		if (Math.abs(Mth.wrapDegrees(yaw - target)) > 1) {
+			return true;
+		}
+		var leap = new BranchLeap(mob, actions, actions.options.leap(), landing);
+		if (!leap.launch()) {
+			actions.finish(Outcome.BLOCKED);
+			actions.letGo();
+			stop();
+			return false;
+		}
+		way.remove();
+		departure = null;
+		crossing = leap;
+		return true;
+	}
+
 	/** Whether it is faster on the ground than on a trunk: one that is not only crawls there, and climbs even one block. */
 	private boolean hops() {
 		return mob.rig().gaitSpeed(mob.rig().gaitFor(Float.MAX_VALUE)) > speed;
@@ -603,7 +722,7 @@ final class TreeClimb {
 
 	/** The hop its way goes on with, taken off the way; null where it goes on otherwise. */
 	private @Nullable Hop nextHop() {
-		if (way.isEmpty() || !hops() || !floor(mob.blockPosition())) {
+		if (way.isEmpty() || gap() || !hops() || !floor(mob.blockPosition())) {
 			return null;
 		}
 		// Straight over the edge, or by the block above it or out beside it.
@@ -635,6 +754,10 @@ final class TreeClimb {
 		mob.setPos(at.x, at.y, at.z);
 		level = true;
 		hop = now.age + 1 < HOP_TICKS ? new Hop(now.from, now.to, now.age + 1) : null;
+		if (hop == null && gap()) {
+			departure = mob.blockPosition();
+			steppedAt = mob.tickCount;
+		}
 	}
 
 	/**
@@ -655,7 +778,8 @@ final class TreeClimb {
 				break;
 			}
 			// The game keeps this height, so open ground and leaves cost no read of a block.
-			if (level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, log.getX(), log.getZ()) < log.getY() + 2) {
+			if (actions != null && !actions.available(log)
+					|| level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, log.getX(), log.getZ()) < log.getY() + 2) {
 				continue;
 			}
 			if (!roots(log) && (!log(log) || !log(log.above()))) {
@@ -967,7 +1091,7 @@ final class TreeClimb {
 	 * {@code up} blocks on up that side while it is; empty where it is on such a side, null with none and off the bark.
 	 */
 	@Nullable List<Place> aside(Predicate<Vec3> hidden, int up) {
-		if (!onBark()) {
+		if (!onBark() || corner != null) {
 			return null;
 		}
 		Place start = here();
@@ -1177,6 +1301,21 @@ final class TreeClimb {
 				steps.add(stops);
 			}
 		}
+		// Prefer a walk over a gap. Recheck the whole sweep against the live world at launch.
+		if (steps.isEmpty() && actions != null && actions.options.leap() != null && !low() && log(from.below())) {
+			for (int span = 2; span <= actions.options.leap().span(); span++) {
+				BlockPos to = from.relative(side, span);
+				BlockPos between = to.relative(side.getOpposite());
+				if (!free(between) || !flat(between.below())) {
+					break;
+				}
+				if (log(to.below()) && free(to)
+						&& !actions.observations.approaches(Vec3.atBottomCenterOf(from), Vec3.atBottomCenterOf(to))) {
+					steps.add(List.of(Place.at(to)));
+					break;
+				}
+			}
+		}
 		return steps;
 	}
 
@@ -1187,7 +1326,7 @@ final class TreeClimb {
 
 	/** Whether something carries it in this block, so that it need not hold on; on a carpet its feet are in the carpet's own. */
 	boolean floor(BlockPos feet) {
-		return !leaves(feet) && !flat(feet.below());
+		return (actions == null || actions.available(feet)) && !leaves(feet) && !flat(feet.below());
 	}
 
 	/**
@@ -1202,6 +1341,10 @@ final class TreeClimb {
 			return middle;
 		}
 		if (at.side != null || !floor(feet)) {
+			// A level dodge may start partway up a log. The block identifies the grip, not its height.
+			if (at.side != null && feet.getY() == mob.getBlockY() && onBark()) {
+				middle = middle.with(Direction.Axis.Y, mob.getY());
+			}
 			return middle.add(bark.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
 		}
 		Vec3 out = middle.add(bark.getOpposite().getUnitVec3().scale(Math.max(0, (mob.bodyLength() - 1) / 2)));
@@ -1272,6 +1415,14 @@ final class TreeClimb {
 	void face(Vec3 ahead) {
 		if (ahead.horizontalDistanceSqr() > 1.0E-6) {
 			float yaw = (float) (Mth.atan2(ahead.z, ahead.x) * Mth.RAD_TO_DEG) - 90.0F;
+			if (actions != null) {
+				// A single tick may finish one step and start another. Share its turn allowance.
+				if (turnTick != mob.tickCount) {
+					turnTick = mob.tickCount;
+					turnFrom = mob.yBodyRot;
+				}
+				yaw = Mth.approachDegrees(turnFrom, yaw, TURN);
+			}
 			mob.setYRot(yaw);
 			mob.setYBodyRot(yaw);
 			mob.setYHeadRot(yaw);
@@ -1348,7 +1499,8 @@ final class TreeClimb {
 			seenAt = mob.tickCount;
 			seen.clear();
 		}
-		return seen.computeIfAbsent(pos.asLong(), at -> level().getBlockState(pos));
+		return seen.computeIfAbsent(pos.asLong(), at -> actions != null && !actions.available(pos)
+				? Blocks.BARRIER.defaultBlockState() : level().getBlockState(pos));
 	}
 
 	/** Whether its searches have read all they may in this tick: what they found by then has to do. */

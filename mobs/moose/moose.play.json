@@ -8,11 +8,11 @@
   },
   "hit": {
     "head": {
-      "along": 1.05,
+      "along": 1.1,
       "bottom": 1.25,
       "top": 2.05,
       "width": 0.5,
-      "length": 1.3
+      "length": 1.2
     },
     "rump": {
       "along": -0.6,
@@ -30,10 +30,6 @@
       "parts": [
         "bell",
         "body",
-        "coat_winter_fringe_left",
-        "coat_winter_fringe_right",
-        "coat_winter_ruff_left",
-        "coat_winter_ruff_right",
         "ear_left",
         "ear_right",
         "front_leg_left",
@@ -43,6 +39,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "tail"
       ],
@@ -53,7 +51,9 @@
         "front_shin_left",
         "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 1.326
     },
@@ -68,9 +68,13 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "tail"
       ],
@@ -81,13 +85,15 @@
         "front_shin_left",
         "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
-      "stride": 2.248
+      "stride": 2.249
     },
     "run": {
       "play": "gait",
-      "length": 0.438,
+      "length": 0.59,
       "loops": true,
       "parts": [
         "bell",
@@ -96,9 +102,13 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "tail"
       ],
@@ -109,9 +119,11 @@
         "front_shin_left",
         "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
-      "stride": 3.723
+      "stride": 5.064
     },
     "breathe": {
       "play": "ambient",
@@ -123,7 +135,6 @@
         "front_leg_right",
         "hind_leg_left",
         "hind_leg_right",
-        "hump",
         "neck",
         "tail"
       ],
@@ -174,7 +185,7 @@
     },
     "tail_swish": {
       "play": "gesture",
-      "length": 1.4,
+      "length": 0.7,
       "loops": false,
       "parts": [
         "tail"
@@ -190,7 +201,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 5.7,
+      "length": 4.5,
       "loops": false,
       "parts": [
         "bell",
@@ -202,7 +213,6 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "muzzle",
         "neck"
       ],
       "claims": [
@@ -213,36 +223,35 @@
         "front_shin_left"
       ],
       "loop": [
-        1.6,
-        4.3
+        1.4,
+        3.0
       ],
       "with": [],
       "hit": {
         "head": {
-          "along": 1.05,
+          "along": 1.1,
           "bottom": 0,
           "top": 1.1,
           "width": 0.5,
-          "length": 1.3
+          "length": 1.2
         }
       }
     },
     "browse": {
       "play": "action",
-      "length": 5.4,
+      "length": 4.0,
       "loops": false,
       "parts": [
         "bell",
         "head",
-        "muzzle",
         "neck"
       ],
       "claims": [
         "head"
       ],
       "loop": [
-        1.4,
-        4.2
+        1.2,
+        2.8
       ],
       "with": [
         "walk",
@@ -250,11 +259,11 @@
         "run"
       ],
       "marks": {
-        "sound": 1.65
+        "sound": 2.0
       },
       "hit": {
         "head": {
-          "along": 0.9,
+          "along": 1.0,
           "bottom": 0.65,
           "top": 1.7,
           "width": 0.5,
@@ -264,17 +273,11 @@
     },
     "sleep": {
       "play": "action",
-      "length": 18.7,
+      "length": 12.0,
       "loops": false,
       "parts": [
         "bell",
         "body",
-        "coat_winter_fringe_left",
-        "coat_winter_fringe_right",
-        "coat_winter_ruff_left",
-        "coat_winter_ruff_right",
-        "ear_left",
-        "ear_right",
         "front_leg_left",
         "front_leg_right",
         "front_shin_left",
@@ -282,7 +285,8 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "muzzle",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "tail"
       ],
@@ -300,27 +304,25 @@
         "front_shin_left",
         "hind_leg_right",
         "hind_leg_left",
-        "tail",
-        "coat_winter_ruff_right",
-        "coat_winter_ruff_left",
-        "coat_winter_fringe_right",
-        "coat_winter_fringe_left"
+        "hind_shin_right",
+        "hind_shin_left",
+        "tail"
       ],
       "loop": [
         4.0,
-        10.0
+        7.0
       ],
       "with": [],
       "hurry": {
-        "from": 12.4,
-        "to": 15.4,
+        "from": 9.5,
+        "to": 11.8,
         "least": 1.2
       },
       "height": 1.05
     },
     "shake": {
       "play": "action",
-      "length": 1.6,
+      "length": 1.3,
       "loops": false,
       "parts": [
         "bell",
@@ -340,13 +342,14 @@
     },
     "warn": {
       "play": "action",
-      "length": 3.45,
+      "length": 2.6,
       "loops": false,
       "parts": [
         "bell",
         "ear_left",
         "ear_right",
         "front_leg_right",
+        "front_shin_right",
         "head",
         "neck",
         "tail"
@@ -357,33 +360,36 @@
         "ear_left"
       ],
       "loop": [
-        0.65,
-        2.85
+        0.7,
+        1.8
       ],
       "with": [],
       "marks": {
-        "sound": 1.2
+        "sound": 1.45
       },
       "hit": {
         "head": {
-          "along": 1.05,
+          "along": 1.1,
           "bottom": 0.85,
           "top": 1.9,
           "width": 0.5,
-          "length": 1.3
+          "length": 1.2
         }
       }
     },
     "attack": {
       "play": "action",
-      "length": 1.7,
+      "length": 1.5,
       "loops": false,
       "parts": [
+        "bell",
         "body",
         "ear_left",
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",

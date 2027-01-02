@@ -30,7 +30,8 @@ What the idea leaves open:
   Waking, it lifts the head, gets up and shakes itself.
 - The tail flicks now and then, to one side and back.
 - "Fat and slow in autumn" is a game speed, not an animation.
-- The ears are tiny and barely move; they are not parts of their own.
+- The ears are tiny and barely move; they are parts only to stand
+  tilted, and no animation moves them.
 - Blinking is a texture swap (`alpine_marmot_blink`).
 
 ## Animations
@@ -40,7 +41,7 @@ What the idea leaves open:
 | `walk` | moving | four legs; `body` bob and sway; `head` nod; `tail` follows |
 | `run` | fleeing to the burrow | four legs in a half-bound; `body` rocks and rises; `head` low and level; `tail` bobs |
 | `breathe` | always, while the body is free | `body` widens and narrows |
-| `graze` | feeding | `head` down nibbling, chewing nods |
+| `graze` | feeding | `head` and `nape` down, muzzle in the grass, chewing nods |
 | `sleep` | night, resting | `body` down on the belly, legs under it; `head` tucked to the flank; `tail` wrapped round |
 | `lookout` | alert, no threat yet | `body` pitches up on the hind legs; front legs fold to the chest; `head` turns in jerks; `tail` flat on the ground |
 | `whistle` | sees a threat | `head` jerks up once |
@@ -53,8 +54,8 @@ What the idea leaves open:
   together, the fore feet one after the other), about 3 to 4 m/s when
   fleeing (general knowledge, not measured). The game sets its speeds.
   The run's table: both hind feet at 0.00, the left fore foot at 0.45,
-  the right at 0.55, each down 25 % of the cycle; a bound of 0.65
-  blocks in 0.19 s, about 5 bounds a second at the plan's 3.4 blocks/s
+  the right at 0.55, each down 18 % of the cycle; a bound of 1.18
+  blocks in 0.35 s, about 3 bounds a second at the plan's 3.4 blocks/s
   (#253).
 
 The walk:

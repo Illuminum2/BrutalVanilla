@@ -14,19 +14,19 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Short-stepped four-beat walk, the head nodding, ears and tail following"
-trot = "The short bursts when hurrying: diagonal pairs, a bouncing body, ears flapping"
-run = "Panic after a hit: a short gallop, ears back, the tail straight"
+trot = "The short bursts when hurrying: diagonal pairs, the body level, the ears flapping"
+run = "Panic after a hit: a short gallop, ears back, the tail up"
 breathe = "The round barrel widens and settles"
 sway = "The head drifts a little to each side and nods"
-graze = "Rooting: snout in the soil, shoving forward in short pushes (the loop); up again"
-sleep = "Down on its knees, then it flops onto its side; asleep with slow breathing and an ear flick (the loop); sits up on the front legs, stands and shakes"
-sniff = "The snout lifts and works the air in quick small nods"
+graze = "Rooting: snout in the soil, with one shove forward (the loop); up again"
+sleep = "Down on its knees, then onto its belly, the chin on the ground; asleep with one slow breath (the loop); sits up on the front legs, stands and shakes"
+sniff = "The snout lifts, works the air and sinks again"
 ear_flick = "An ear flicks back and out"
-tail_swish = "The curled tail flicks to one side and the other"
+tail_swish = "The curled tail flicks to one side"
 
 [play]
 graze = { loop = [0.7, 1.9], claims = ["head"] }
-sleep = { loop = [2.8, 8.8], height = 0.7, hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.8, 6.8], height = 0.6, hurry = { from = 8.4, to = 11.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 sniff = { every = [6, 20] }
@@ -35,7 +35,7 @@ sniff = { every = [6, 20] }
 wallow = "Lying down and rolling in mud on its side, then up and a shake"
 
 [forms]
-male = "The boar: heavier in the shoulders, with small tusks"
+male = "The boar: deeper in the body, with small tusks"
 young = "The piglet: a large head, a short body and short legs; plain pink, not striped"
 
 [coats]

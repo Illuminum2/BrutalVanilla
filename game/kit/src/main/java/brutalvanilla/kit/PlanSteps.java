@@ -61,6 +61,7 @@ public final class PlanSteps {
 	private final AnimatedMob mob;
 	private final Random random;
 	private boolean active;
+	private boolean completed;
 	private boolean due;
 	/** The age at which its walk's time has run. */
 	private int until;
@@ -74,6 +75,10 @@ public final class PlanSteps {
 
 	public boolean active() {
 		return active;
+	}
+
+	boolean completed() {
+		return completed;
 	}
 
 	public String behaviour() {
@@ -141,6 +146,7 @@ public final class PlanSteps {
 		} else if (plan.step.gait == null) {
 			if (mob.action() == null && !mob.hasWaiting()) {
 				active = false;
+				completed = true;
 				reason = "done: " + plan.name;
 			}
 		} else if (threat == null) {
@@ -160,6 +166,7 @@ public final class PlanSteps {
 			return;
 		}
 		active = true;
+		completed = false;
 		due = false;
 		reason = plan.name;
 		mob.getNavigation().stop();

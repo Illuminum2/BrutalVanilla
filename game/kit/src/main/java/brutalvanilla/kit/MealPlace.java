@@ -31,6 +31,12 @@ final class MealPlace {
 
 	/** Each tick on its way to the food: true while it goes round it, so it neither eats nor walks in yet. */
 	boolean goesRound(Vec3 food, float speed) {
+		// A scavenger must enter claim range before circling. Otherwise the detour
+		// keeps a heavier arrival outside the distance at which the holder gives way.
+		if (mob.position().distanceTo(food) > FoodSignal.GIVES_WAY) {
+			left = PATIENCE;
+			return false;
+		}
 		return goesRound(food, STANDS, speed);
 	}
 

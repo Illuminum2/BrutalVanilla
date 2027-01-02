@@ -20,16 +20,16 @@ ear_flick = "One big ear flicks back and returns"
 tail_swish = "The bushy tail swings to one side and back"
 alert = "Listening: freezes, head up and tipped, both ears forward, a front paw lifted; then relaxes"
 pounce = "Crouch, a high hop up and forward with the front paws reaching, landing nose first in the sand"
-dig = "Both forepaws scrape fast in turn, nose down, tail up (the loop)"
-eat_ground = "Head down over the catch, quick bites and tugs (the loop)"
-sleep = "Curls up with the tail over the nose, ears lowered; slow breathing and an ear twitch (the loop); stretches and gets up"
+dig = "The forepaws scrape fast, one after the other, nose down, tail up (the loop)"
+eat_ground = "Head down over the catch, a quick tug (the loop)"
+sleep = "Lies down on its belly, chin on the forepaws, the tail round on the ground, ears lowered; one slow breath (the loop); wakes, gets up front first and stretches"
 
 [play]
 alert = { loop = [0.5, 1.7], claims = ["ear_right", "ear_left"] }
 pounce = { loop = [0.45, 1.45], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
-dig = { loop = [0.5, 2.0], marks = { sound = 0.6, hit = 0.6 } }
-eat_ground = { loop = [0.75, 2.75], claims = ["head"] }
-sleep = { loop = [2.6, 6.6], height = 0.5, hurry = { from = 7.7, to = 8.6, least = 0.5 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+dig = { loop = [0.45, 0.75], marks = { sound = 0.6, hit = 0.6 } }
+eat_ground = { loop = [0.6, 1.6], claims = ["neck", "head"] }
+sleep = { loop = [2.4, 4.4], height = 0.5, hurry = { from = 5.9, to = 7.2, least = 0.5 }, claims = ["body", "neck", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

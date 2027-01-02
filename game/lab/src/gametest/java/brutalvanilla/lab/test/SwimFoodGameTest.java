@@ -62,6 +62,12 @@ public final class SwimFoodGameTest {
 		eats(helper, Species.PLATYPUS, "young", Blocks.WOOL.black(), "insects", "graze");
 	}
 
+	/** At the game's minimum scale a hatchling's beak reaches less than 0.003 blocks below its feet. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theYoungGreenSeaTurtleFeedsOffTheBed(GameTestHelper helper) {
+		eats(helper, Species.GREEN_SEA_TURTLE, "young", Blocks.WOOL.lime(), "seagrass", "graze");
+	}
+
 	/** Food of another kind is not eaten: the turtle takes seagrass only. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
 	public void theGreenSeaTurtleLeavesShellfish(GameTestHelper helper) {
@@ -88,14 +94,16 @@ public final class SwimFoodGameTest {
 		swimmer.automatic("day");
 		double bed = helper.absoluteVec(new Vec3(0, FLOOR_Y - POOL_DEPTH + 1, 0)).y;
 		int[] eating = {0};
+		String[] lastMeal = {"never ate " + food};
 		helper.succeedWhen(() -> {
 			helper.assertTrue(swimmer.action() != null && swimmer.action().name().equals(clip),
-					"does not eat: " + swimmer.behaviour() + ", " + swimmer.reason() + " at " + swimmer.position());
+					lastMeal[0] + ", now " + swimmer.behaviour() + ", " + swimmer.reason() + " at " + swimmer.position());
 			helper.assertTrue(swimmer.isInWater() && Marks.SITE.food(helper.getLevel(), swimmer.blockPosition())
 					.contains(food), "eats away from its food at " + swimmer.position());
-			helper.assertTrue(++eating[0] > SETTLED, "just began");
 			double mouth = swimmer.getY() - swimmer.shape().grub() * swimmer.getBbWidth() / swimmer.shape().side() - bed;
-			helper.assertTrue(mouth <= STOPS_SHORT && mouth >= -2 / 16.0, "its mouth is " + mouth + " over the bed");
+			lastMeal[0] = "ate " + food + " for " + ++eating[0] + " ticks, mouth " + mouth + " blocks above the bed";
+			helper.assertTrue(eating[0] > SETTLED, "just began");
+			helper.assertTrue(mouth <= STOPS_SHORT && mouth >= -2 / 16.0, lastMeal[0]);
 		});
 	}
 

@@ -57,7 +57,7 @@
     },
     "sway": {
       "play": "ambient",
-      "length": 8.0,
+      "length": 6.0,
       "loops": true,
       "parts": [
         "fin_left",

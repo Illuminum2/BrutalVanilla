@@ -267,7 +267,18 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code season}: the seasons it is walked in, {@link GroundSeason#ANY} for the one of any season.
 	 */
 	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home,
-			GroundSeason season) {
+			GroundSeason season, @Nullable GroundMovement movement) {
+		/** A walk without trial movement. */
+		public Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home,
+				GroundSeason season) {
+			this(name, gait, speed, radius, when, home, season, null);
+		}
+
+		/** Bind the species' movement options once to its primary ground gait. */
+		public Wander withMovement(GroundMovement movement) {
+			return new Wander(name, gait, speed, radius, when, home, season, movement);
+		}
+
 		/** A wander in any season. */
 		public Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
 			this(name, gait, speed, radius, when, home, GroundSeason.ANY);
@@ -634,13 +645,37 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 
+	/** Blocks in body coordinates, measured on the striking bones of one adult form. */
+	public record Tip(float near, float far, float halfWidth, float bottom, float top) {}
+
+	/** The striking front one tick before the hit mark and at that mark. */
+	public record Sweep(Tip before, Tip hit) {}
+
+	/** A forward strike with a known gait and the fronts measured for its adult forms. */
+	public record Front(String gait, Map<String, Sweep> forms) {
+		public Front {
+			forms = Map.copyOf(forms);
+		}
+	}
+
 	/**
 	 * Charges when its {@code starts} hold; gives up beyond. {@code bluff}: the share of charges that stop short and
 	 * strike nothing. {@code running}: it strikes in its charge, whose end the strike's {@code hit} mark is; else it
 	 * stops to strike. {@code behind}: it strikes behind itself, so it turns its hindquarters to the threat first.
 	 */
 	public record Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
-			ThreatStart starts, double groupBeyond, boolean running, boolean behind) {
+			ThreatStart starts, double groupBeyond, boolean running, boolean behind, @Nullable Front front) {
+		public Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
+				ThreatStart starts, double groupBeyond, boolean running, boolean behind) {
+			this(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, running, behind, null);
+		}
+
+		/** Binds the measured contact of a forward strike. */
+		public Defend sweeping(String gait, Map<String, Sweep> forms) {
+			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, running, behind,
+					new Front(gait, forms));
+		}
+
 		/** One that stops to strike. */
 		public Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
 				ThreatStart starts, double groupBeyond) {
@@ -649,7 +684,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 		/** This one, striking as it runs. */
 		public Defend onTheRun() {
-			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, true, false);
+			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, true, false, front);
 		}
 
 		/** This one, turning its hindquarters to the threat to strike. */

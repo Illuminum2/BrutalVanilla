@@ -11,8 +11,10 @@ Positions are computed with exact integer numerators and one division, then roun
 1/65536 texel: a box and its mirrored twin give exactly mirrored positions (x negated, bit
 for bit), and rotated parts give the same numbers on every platform.
 """
+from collections import OrderedDict
 from dataclasses import dataclass, fields
 from itertools import product
+import threading
 
 import numpy as np
 
@@ -171,8 +173,52 @@ def _joint_distance(hidden: np.ndarray, edges: dict) -> np.ndarray:
     return np.hypot(dx, dy).min(axis=-1)
 
 
+_CACHE_LOCK = threading.Lock()
+_TEXEL_CACHE: OrderedDict = OrderedDict()
+_TEXEL_CACHE_MAX = 64
+_FLUSH_CACHE: OrderedDict = OrderedDict()
+_FLUSH_CACHE_MAX = 64
+
+
+def _geom_sig(model) -> tuple:
+    """Immutable signature of everything texel_field() and flush_pairs() read from a model."""
+    def walk(node):
+        if isinstance(node, tuple):
+            return tuple(walk(x) for x in node)
+        if hasattr(node, "children"):
+            return ("G", node.name, tuple(node.origin), tuple(node.rotation),
+                    tuple(walk(c) for c in node.children))
+        return ("C", node.name, node.type, tuple(node.from_), tuple(node.to), float(node.inflate),
+                tuple(node.origin), tuple(node.rotation), tuple(node.uv_offset), bool(node.mirror),
+                bool(node.box_uv))
+    return (tuple(walk(r) for r in model.roots),
+            tuple((c.name, c.type, tuple(c.from_), tuple(c.to), float(c.inflate), tuple(c.origin),
+                   tuple(c.rotation), tuple(c.uv_offset), bool(c.mirror), bool(c.box_uv))
+                  for c in model.cubes))
+
+
+def _copy_texels(t: Texels) -> Texels:
+    return Texels(**{f.name: getattr(t, f.name).copy() for f in fields(t)})
+
+
 def texel_field(model) -> Texels:
     """Every texel of every face of every cube of a bbmodel.Model, in the rest pose."""
+    sig = _geom_sig(model)
+    with _CACHE_LOCK:
+        cached = _TEXEL_CACHE.get(sig)
+        if cached is not None:
+            _TEXEL_CACHE.move_to_end(sig)
+            return _copy_texels(cached)
+    result = _compute_texel_field(model)
+    with _CACHE_LOCK:
+        _TEXEL_CACHE[sig] = _copy_texels(result)
+        _TEXEL_CACHE.move_to_end(sig)
+        while len(_TEXEL_CACHE) > _TEXEL_CACHE_MAX:
+            _TEXEL_CACHE.popitem(last=False)
+    return result
+
+
+def _compute_texel_field(model) -> Texels:
     every = geometry.posed_quads(model)
     quads = [q for q in every if (q.rect[2] - q.rect[0]) * (q.rect[3] - q.rect[1]) > 0]
     by_cube = {}
@@ -202,9 +248,14 @@ def texel_field(model) -> Texels:
     normal = np.concatenate([p["normal"] for p in parts])
     owner = np.concatenate([[id(q.cube)] * len(p["fx"]) for (q, _), p in zip(faces, parts)])
     hidden = np.zeros(len(pos), dtype=bool)
-    for cube_id, box in by_cube.items():
-        others = owner != cube_id
-        hidden[others] |= _inside(pos[others], box, normal[others])
+    pad = 4 * EPS
+    for (cube_id, box), lo, hi in zip(by_cube.items(), low - pad, high + pad):
+        cand = ((owner != cube_id) & ~hidden
+                & (pos[:, 0] >= lo[0]) & (pos[:, 0] <= hi[0])
+                & (pos[:, 1] >= lo[1]) & (pos[:, 1] <= hi[1])
+                & (pos[:, 2] >= lo[2]) & (pos[:, 2] <= hi[2]))
+        if cand.any():
+            hidden[cand] |= _inside(pos[cand], box, normal[cand])
     joint = np.empty(len(pos))
     start = 0
     for q, (w, h) in faces:
@@ -226,18 +277,36 @@ def flush(model, p: Texels) -> np.ndarray:
     by_cube = {}
     for q in geometry.posed_quads(model):
         by_cube.setdefault(q.cube.name, []).append(q)
+    pad = 4 * EPS
     for name, box in by_cube.items():
-        others = p.cube != name
-        s = np.stack([(pos[others] - q.points[0]) @ q.normal for q in box], axis=1)
-        alike = np.stack([p.normal[others] @ q.normal > 0.99 for q in box], axis=1)
+        pts = np.concatenate([q.points for q in box])
+        lo, hi = pts.min(axis=0) - pad, pts.max(axis=0) + pad
+        cand = ((p.cube != name)
+                & (pos[:, 0] >= lo[0]) & (pos[:, 0] <= hi[0])
+                & (pos[:, 1] >= lo[1]) & (pos[:, 1] <= hi[1])
+                & (pos[:, 2] >= lo[2]) & (pos[:, 2] <= hi[2]))
+        if not cand.any():
+            continue
+        p_cand = pos[cand]
+        n_cand = p.normal[cand]
+        s = np.stack([(p_cand - q.points[0]) @ q.normal for q in box], axis=1)
+        alike = np.stack([n_cand @ q.normal > 0.99 for q in box], axis=1)
         hit = (s <= EPS).all(axis=1) & ((np.abs(s) <= EPS) & alike).any(axis=1)
-        out[np.nonzero(others)[0][hit]] = name
+        if hit.any():
+            out[np.nonzero(cand)[0][hit]] = name
     return out
 
 
 def flush_pairs(model, p: Texels) -> list:
     """(i, j) for every texel i that flush() finds: j is the other cube's texel at the same place
     looking the same way. The pair flickers in the game where the two are painted differently."""
+    key_cache = (_geom_sig(model), len(p), p.x.tobytes(), p.y.tobytes(), p.z.tobytes(),
+                 p.normal.tobytes(), p.cube.tobytes())
+    with _CACHE_LOCK:
+        cached = _FLUSH_CACHE.get(key_cache)
+        if cached is not None:
+            _FLUSH_CACHE.move_to_end(key_cache)
+            return list(cached)
     covered = flush(model, p)
     def key(cube, i):
         return (cube, round(float(p.x[i]) * 4), round(float(p.y[i]) * 4), round(float(p.z[i]) * 4),
@@ -248,6 +317,12 @@ def flush_pairs(model, p: Texels) -> list:
         j = index.get(key(covered[i], i))
         if j is not None:
             pairs.append((int(i), j))
+    frozen = tuple(pairs)
+    with _CACHE_LOCK:
+        _FLUSH_CACHE[key_cache] = frozen
+        _FLUSH_CACHE.move_to_end(key_cache)
+        while len(_FLUSH_CACHE) > _FLUSH_CACHE_MAX:
+            _FLUSH_CACHE.popitem(last=False)
     return pairs
 
 

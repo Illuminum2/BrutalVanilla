@@ -23,9 +23,6 @@
       "parts": [
         "beard",
         "body",
-        "coat_winter_ruff",
-        "coat_winter_ruff_left",
-        "coat_winter_ruff_right",
         "ear_left",
         "ear_right",
         "front_leg_left",
@@ -47,14 +44,11 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.275,
+      "length": 0.36,
       "loops": true,
       "parts": [
         "beard",
         "body",
-        "coat_winter_ruff",
-        "coat_winter_ruff_left",
-        "coat_winter_ruff_right",
         "ear_left",
         "ear_right",
         "front_leg_left",
@@ -72,11 +66,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 2.097
+      "stride": 2.902
     },
     "breathe": {
       "play": "ambient",
-      "length": 3.5,
+      "length": 1.75,
       "loops": true,
       "parts": [
         "body",
@@ -151,7 +145,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 6.8,
+      "length": 3.8,
       "loops": false,
       "parts": [
         "beard",
@@ -170,11 +164,11 @@
       ],
       "loop": [
         1.2,
-        5.2
+        2.6
       ],
       "with": [],
       "marks": {
-        "sound": 2.95
+        "sound": 1.9
       },
       "hit": {
         "head": {
@@ -188,12 +182,11 @@
     },
     "sleep": {
       "play": "action",
-      "length": 17.4,
+      "length": 10.2,
       "loops": false,
       "parts": [
         "beard",
         "body",
-        "coat_winter_ruff",
         "ear_left",
         "ear_right",
         "front_leg_left",
@@ -217,13 +210,13 @@
         "ear_left"
       ],
       "loop": [
-        3.6,
-        9.6
+        3.4,
+        6.4
       ],
       "with": [],
       "hurry": {
-        "from": 12.4,
-        "to": 14.2,
+        "from": 8.4,
+        "to": 10.1,
         "least": 1.2
       },
       "height": 0.65,
@@ -261,9 +254,6 @@
       "parts": [
         "beard",
         "body",
-        "coat_winter_ruff",
-        "coat_winter_ruff_left",
-        "coat_winter_ruff_right",
         "front_leg_left",
         "front_leg_right",
         "head",

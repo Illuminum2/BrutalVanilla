@@ -5,6 +5,7 @@ The pages of [working.md](../working.md), which has the overview and every headi
 | Page | Answers |
 |---|---|
 | [Owners and the player](owner-and-player.md) | How a ground animal answers a player: tempting, owning, the shoulder, greeting, riding, a chest, dye. |
+| [Ground movement trial](movement.md) | Which movements a ground plan can opt into and how to inspect a trial on a server. |
 | [Feeding](feeding.md) | What a feed eats and where, the lab's coloured marks, food in water, and which of several feeds, rests and wanders runs. |
 | [Home, rest and time of day](home-rest-and-time.md) | How far an animal goes from its home, when it sleeps and wakes, and the four phases of the day. |
 | [Ground, water and changing mode](ground-and-water.md) | Which ground a walk may use, how running tires an animal, how a ground animal crosses water, and `change_mode`. |

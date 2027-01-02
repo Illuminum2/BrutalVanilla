@@ -20,7 +20,7 @@ What the idea leaves open, or the real animal does differently:
   knee for this (and for lying down); in the walk it folds a little while
   the foot is in the air.
 - Warning: the ears lie flat, the head drops, the hump looks higher and
-  one front hoof stamps.
+  one front hoof stamps once.
 - Charge and attack: a short rush, then a strike with a front hoof. This is
   how the real animal fights off wolves and people. The rush is the `run`
   (the legs move as in the gallop); `warn` comes before it and `attack` or
@@ -43,15 +43,15 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving | four legs, lifted high; `body` bob and slight roll; `neck` and `head` nod; `ear_left`, `ear_right`, `bell`, `tail` follow |
 | `trot`, `run` | hurrying; fleeing, chasing and the rush after `warn` | all legs, swung high; `neck` and `head` level or low; `bell`, ears, `tail` late |
 | `breathe` | always (ambient) | `body` widens and settles |
-| `sway` | always (ambient) | `head` drifts a little to each side and nods |
-| `ear_flick` | at random (gesture) | one ear tips back and out |
+| `sway` | always (ambient) | `head` drifts a little to each side |
+| `ear_flick` | at random (gesture) | one ear tips back |
 | `tail_swish` | at random (gesture) | `tail` to one side and back |
 | `shake` | standing or walking, at random or after water | `head` twists quickly from side to side; `ear_left`, `ear_right`, `bell` late |
-| `graze` | at low grass | `body` tips forward; `front_leg_left`, `front_leg_right` kneel, `front_shin_left`, `front_shin_right` fold back; `neck` and `head` down; `muzzle` pulls and chews (the loop); `bell` hangs |
-| `browse` | at tall grass or shrubs, also while walking | only `neck` and `head` down; `muzzle` chews and the head pulls (the loop) |
-| `warn` | player close | `ear_left`, `ear_right` back; `neck` and `head` low; `front_leg_right` stamps (the loop) |
+| `graze` | at low grass | `body` tips forward; `front_leg_left`, `front_leg_right` kneel, `front_shin_left`, `front_shin_right` fold back; `neck` and `head` down; the head pulls once (the loop); `bell` hangs |
+| `browse` | at tall grass or shrubs, also while walking | only `neck` and `head` down; the head pulls once (the loop) |
+| `warn` | player close | `ear_left`, `ear_right` back; `neck` and `head` low; `front_leg_right` stamps once (the loop) |
 | `attack` | the hit itself | `body` rises on the hind legs; `front_leg_right` strikes down; `bell`, ears, `tail` late |
-| `sleep` | resting | front first, then the rump; legs folded under; `neck` and `head` sink; slow breathing (the loop); waking: a look round, rump up first, `neck` stretches, `head` shakes |
+| `sleep` | resting | front first, then the rump; legs folded under; `neck` and `head` sink; one slow breath (the loop); waking: a look to one side, rump up first, then the front |
 | `thrust` | a bull meets a rival | `neck` and `head` drop, then push forward and up; `body` leans in; hind legs push; `bell`, ears late |
 
 ## Gait
@@ -60,7 +60,7 @@ What the idea leaves open, or the real animal does differently:
   lateral-sequence walk), up to about 1.5 blocks per second.
 - The real animal trots when it hurries, from about 2 blocks per second:
   diagonal pairs (duty 0.42). It rarely gallops; `run` is that gallop
-  (duty 0.28, swing 21; 3.72 blocks per 0.438 s, the plan's 8.5 blocks
+  (duty 0.28, swing 28; 5 blocks per 0.59 s, the plan's 8.5 blocks
   per second; re-timed in #253).
 - Speeds and duty factors are estimates, not measurements.
 
@@ -74,12 +74,12 @@ What the idea leaves open, or the real animal does differently:
 With the step: the head nods after each front footfall, the body rolls
 slightly, and the dewlap and tail swing late.
 
-The hind legs are plain columns, as the red deer's; the front legs have a
-knee (`front_shin_right`, `front_shin_left`) for kneeling and lying, which
-folds a little in the walk only while the foot is in the air (the owner's
-review in pull request #38).
+Every leg has one joint: the front knee (`front_shin_right`,
+`front_shin_left`) folds the hoof back, the hock (`hind_shin_right`,
+`hind_shin_left`) folds it forward, in the gaits only while the foot is in
+the air.
 
 ## Contributor decisions
 
 - Add a knee joint to the legs; concern: the guide asks for one box per leg, and the walk tool cannot plan a knee, so it bends only in the air. Owner's pass (pull request #38): the hind legs plain columns; a knee on the front legs only, for the low graze and lying, folding a little in the walk.
-- More details on the model (note 2): taken back on the body after the owner's review in pull request #38 (fewer boxes, detail painted); the antlers keep theirs. The knee stays, as two boxes of the same thickness.
+- More details on the model (note 2): taken back on the body after the owner's review in pull request #38 (fewer boxes, detail painted); the antlers keep theirs. The knee stays, as two boxes of the same thickness. Second polish round: a hock on the hind legs too, so all four fold when it lies down.

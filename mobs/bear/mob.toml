@@ -18,7 +18,7 @@ head = { along = 0.8, bottom = 0.55, top = 1.05, width = 0.5, length = 0.85 }
 [animations]
 walk = "Ambling four-beat walk, head low"
 run = "A heavy gallop, head low; for chasing and fleeing"
-breathe = "The barrel widens and settles, one breath in 2.5 s; the fur under it rocks with it"
+breathe = "The barrel widens and settles, one breath in 2.5 s"
 sway = "The low head drifts a little to each side and nods"
 rear = "Rising on the hind legs as a warning, scenting the air at the top (the loop), dropping heavily"
 attack = "A swipe of the right front paw from four legs: half up onto the hind legs, down hard and forward"
@@ -28,15 +28,15 @@ climb = "Up or head first down a tree trunk, flat on it and hugging it: the fore
 scramble = "Up a tree trunk from danger, in bounds: both forelegs reach and pull, then both hind legs push"
 sleep = "Lies down on its belly, the head on the forepaws; sleeps breathing slowly (the loop); wakes, looks round, gets up front first, a long stretch of the forelegs with a yawn, a shake"
 ear_flick = "An ear flicks back"
-swim = "A dog paddle, the front a little up, head held up, all four legs paddling in walk order; the ruff trails"
+swim = "A dog paddle, the front a little up, head held up, all four legs paddling in walk order"
 pounce = "Fishing: waiting low in the current, watching the water (the loop), a leap forward, front paws pin the fish, the head plunges to bite"
 
 [play]
-rear = { loop = [1.25, 3.65], hit = { head = { bottom = 1.5, top = 2, along = 0.4, length = 0.5 } }, marks = { sound = 0.9 } }
+rear = { loop = [1.25, 2.45], hit = { head = { bottom = 1.5, top = 2, along = 0.4, length = 0.5 } }, marks = { sound = 0.9 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
-eat_ground = { loop = [1.05, 3.45], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"], marks = { sound = 1.3 } }
-rub = { loop = [1.55, 4.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
-sleep = { loop = [3.75, 9.75], height = 1, hit = { head = { bottom = 0.3, top = 0.8 } }, hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
+eat_ground = { loop = [1.2, 2.8], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"], marks = { sound = 1.45 } }
+rub = { loop = [1.55, 3.15], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+sleep = { loop = [3.75, 9.75], height = 1, hit = { head = { bottom = 0.3, top = 0.8 } }, hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 pounce = { loop = [0.75, 1.85], hit = { head = { bottom = 0.3, top = 0.9 } }, claims = ["head"], marks = { sound = 2.7 } }
 
@@ -44,5 +44,5 @@ pounce = { loop = [0.75, 1.85], hit = { head = { bottom = 0.3, top = 0.9 } }, cl
 old = "A grey muzzle and grey hairs round the eyes, three healed scars (a cheek, two over the left shoulder), a patchier coat"
 
 [coats]
-coastal = "Lighter, warmer mid-brown, short sleek fur: the ruff and flank fringes cut back, claws showing; river mouths, salmon streams and shores (the Kodiak and the coastal brown bears)"
+coastal = "Lighter, warmer mid-brown, short sleek fur, claws showing; river mouths, salmon streams and shores (the Kodiak and the coastal brown bears)"
 dark = "Dark chocolate brown, nearly black; brown bears of every region range from blond to near black"

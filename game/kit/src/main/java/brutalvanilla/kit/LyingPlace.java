@@ -63,10 +63,23 @@ final class LyingPlace {
 		return way(mob, feet, likes, 0);
 	}
 
+	/** When facing food, turning to any other dry heading would put it out of reach. */
+	static boolean dryFacing(AnimatedMob mob, Vec3 feet, float yaw) {
+		return loaded(mob, feet, 0) && holds(mob, feet, yaw, 0, mob.groundActions != null);
+	}
+
+	private static boolean loaded(AnimatedMob mob, Vec3 feet, double spare) {
+		return mob.groundActions == null || mob.groundActions.corridor(feet, feet,
+				Math.hypot(mob.bodyLength() / 2 + spare, mob.getBbWidth() / 2 + spare));
+	}
+
 	/** The same with this many blocks to spare on all sides, for one that may stop so far from these feet. */
 	static @Nullable Float way(AnimatedMob mob, Vec3 feet, float likes, double spare) {
+		if (!loaded(mob, feet, spare)) {
+			return null;
+		}
 		for (int turn : TURNS) {
-			if (holds(mob, feet, likes + turn, spare)) {
+			if (holds(mob, feet, likes + turn, spare, false)) {
 				return Mth.wrapDegrees(likes + turn);
 			}
 		}
@@ -74,7 +87,7 @@ final class LyingPlace {
 	}
 
 	/** Whether all of it, and {@code spare} blocks round it, is over dry ground at these feet, turned this way. */
-	private static boolean holds(AnimatedMob mob, Vec3 feet, float yaw, double spare) {
+	private static boolean holds(AnimatedMob mob, Vec3 feet, float yaw, double spare, boolean needsFloor) {
 		double half = Math.max(0, mob.bodyLength() / 2 - ENDS) + spare;
 		double side = mob.getBbWidth() / 2 + spare;
 		Vec3 ahead = Vec3.directionFromRotation(0, yaw);
@@ -83,7 +96,7 @@ final class LyingPlace {
 			double along = half * (2.0 * i / steps - 1);
 			for (int s = -1; s <= 1; s += 2) {
 				if (!dry(mob.level(), BlockPos.containing(feet.x + ahead.x * along - ahead.z * side * s, feet.y + 0.1,
-						feet.z + ahead.z * along + ahead.x * side * s))) {
+						feet.z + ahead.z * along + ahead.x * side * s), needsFloor)) {
 					return false;
 				}
 			}
@@ -91,18 +104,18 @@ final class LyingPlace {
 		return true;
 	}
 
-	/** No water there, down to the first ground at most two blocks below its feet. */
-	private static boolean dry(Level level, BlockPos at) {
+	/** For a measured bite the flank must have a floor, not merely an absence of water. */
+	private static boolean dry(Level level, BlockPos at, boolean needsFloor) {
 		for (int down = 0; down <= 2; down++) {
 			BlockPos pos = at.below(down);
 			if (water(level, pos)) {
 				return false;
 			}
 			if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
-				return true;
+				return !needsFloor || down <= 1;
 			}
 		}
-		return true;
+		return !needsFloor;
 	}
 
 	/** The way with its head to the land, away from the water beside it; as it stands with none beside it. */

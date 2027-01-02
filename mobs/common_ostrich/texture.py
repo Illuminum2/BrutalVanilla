@@ -2,7 +2,7 @@
 (docs/texturing.md).
 
 Ramps: skunk_black (6 shades) for the body plumage and the wing coverts, eagle_white
-(4 shades, grey to cream) for the wing and tail plumes and the bristles on the crown,
+(4 shades, grey to cream) for the wing and tail plumes,
 crocodile_tongue (4 shades) for the bare pinkish skin of neck, thighs and shanks,
 boar_tusk (4 shades) for the horn-coloured beak, panda_brown for the eye.
 
@@ -28,18 +28,20 @@ BUFF = ramp("bear_muzzle")   # the chick's buff down
 
 # The plumage and the bare skin per form: (body, skin); the plumes are white in both adults.
 ADULT = {None: (BLACK, SKIN), "female": (GREY, GREY[3:])}
+BRISTLES = {None: 4, "female": 2}   # the shade of the body's ramp for the bristles on the crown
 
-NECK_FEATHERS = 23   # below this height the neck's base is in the body's black feathers
+NECK_FEATHERS = 24   # below this height the neck's base is in the body's black feathers
 
 # The head's side (4 long, 3 high) as seen from the mob's right (`ascii --cube skull --face
-# east`: the front on the right): black lashes over a large brown eye at the front top.
+# east`: the front on the right): black lashes over a large brown eye at the front top. Shut, the
+# lid comes down in the skin's darker shade and the lashes lie along its lower edge.
 FACE = """
     .. k2 k2 ..
     .. e3 e1 ..
 """
 FACE_BLINK = """
+    .. c1 c1 ..
     .. k2 k2 ..
-    .. c2 c2 ..
 """
 
 
@@ -66,7 +68,7 @@ def along(p):
 
 def plumage(p):
     """The black body feathers, darker towards the belly and where boxes meet."""
-    return 2.8 + (p.y - 19) / 8 + orient(p, top=0.1, bottom=-0.9) - (p.joint < 1) * 0.8
+    return 2.3 + (p.y - 19) / 12 + orient(p, top=0.1, bottom=0) - (p.joint < 1) * 0.6 + (p.noise(2.0, 11) - 0.5) * 4.5
 
 
 def plume(p):
@@ -79,7 +81,7 @@ def plume(p):
 
 
 def wing(p):
-    return (2.8 + orient(p, side=0) + (np.abs(p.nx) > 0.5) * (p.fy == 0) * 0.8)
+    return (2.6 + orient(p, side=0) + (np.abs(p.nx) > 0.5) * (p.fy == 0) * 0.6 + (p.noise(2.0, 12) - 0.5) * 4)
 
 
 def white(p):
@@ -87,9 +89,9 @@ def white(p):
 
 
 def skin(p):
-    """Bare pinkish skin, a smooth material: little noise, a gradient from the ground up and
-    darker where it goes into the feathers."""
-    return 1.6 + (p.y - 8) / 14 + orient(p, top=0.6, side=-0.2, bottom=-1.0, back=-0.6) - (p.joint < 1) * 0.6
+    """Bare pinkish skin, a smooth material: little noise, a gradient from the ground up, no
+    shadow at the joints: it would cut the neck into rings."""
+    return 1.6 + (p.y - 8) / 14 + orient(p, top=0.6, side=-0.2, bottom=-1.0, back=-0.6)
 
 
 def shank(p):
@@ -104,8 +106,9 @@ def head(p):
 
 
 def bristles(p):
-    """A few brown-grey bristles on the crown and the back of the head."""
-    return ((p.ny > 0.5) | (p.nz > 0.5)) & (p.noise(1.5) > 0.6)
+    """A tuft of brown-grey bristles at the back of the crown, two texels wide."""
+    behind = p.z > p.z[p.cube == "skull"].max() - 1
+    return (np.abs(p.x) < 1) & (((p.ny > 0.5) & behind) | ((p.nz > 0.5) & (p.fy == 0)))
 
 
 def beak(p):
@@ -127,10 +130,10 @@ def paint(model, blink=False, form=None):
 
     necks = ["neck_lower", "neck_upper"]
     sheet.shade(SKIN, break_up(skin, shift=0.5, speckle=0.02), cubes=necks)
-    sheet.shade(BLACK, within(break_up(lambda p: plumage(p) - 0.3, shift=1.2), 1, 4), cubes="neck_lower",
-                where=lambda p: p.y < NECK_FEATHERS + (p.noise(2) > 0.5))
+    sheet.shade(BLACK, within(break_up(lambda p: plumage(p) - 0.3, shift=1.2), 1, 4), cubes=["neck_base", "neck_lower"],
+                where=lambda p: (p.cube == "neck_base") | (p.y < NECK_FEATHERS + (p.noise(2) > 0.5)))
     sheet.shade(SKIN, break_up(head, shift=0.5, speckle=0.03), cubes="skull")
-    sheet.shade(WHITE, 0, cubes="skull", where=bristles)
+    sheet.shade(BLACK, BRISTLES[form], cubes="skull", where=bristles)
     sheet.shade(HORN, within(break_up(beak, shift=0.3, speckle=0.01), 1, 2), cubes="beak")
 
     sheet.shade(SKIN, break_up(skin, shift=0.5, speckle=0.02), where=lambda p: has(p, "thigh"))
@@ -164,10 +167,10 @@ def flecks(p):
 
 
 def neck_stripes(p):
-    """The dark stripes down the chick's neck: on the front and back the middle column, on the
-    sides every other column."""
-    across = np.where(np.abs(p.nx) > 0.5, p.fx, p.fx + 1)
-    return (np.abs(p.ny) < 0.5) & (across % 2 == 0)
+    """The dark stripes down the chick's neck: one along the back of each side, broken once; the
+    throat and the nape stay buff."""
+    behind = np.where(p.face == "east", p.fw - 1 - p.fx, p.fx)   # texels behind the front edge
+    return (np.abs(p.nx) > 0.5) & (behind == p.fw - 1) & ~((p.cube == "neck_lower") & (p.fy == 1))
 
 
 def chick(model, blink=False):

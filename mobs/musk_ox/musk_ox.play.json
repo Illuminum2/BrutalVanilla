@@ -45,11 +45,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.545
+      "stride": 0.492
     },
     "run": {
       "play": "gait",
-      "length": 0.29,
+      "length": 0.37,
       "loops": true,
       "parts": [
         "beard",
@@ -59,6 +59,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "skirt_left",
         "skirt_right"
       ],
@@ -69,17 +70,16 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 2.648
+      "stride": 2.918
     },
     "breathe": {
       "play": "ambient",
-      "length": 4.0,
+      "length": 2.0,
       "loops": true,
       "parts": [
         "body",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
         "neck",
@@ -100,7 +100,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 5.05,
+      "length": 4.05,
       "loops": false,
       "parts": [
         "beard",
@@ -112,7 +112,7 @@
       ],
       "loop": [
         1.35,
-        3.75
+        2.75
       ],
       "with": [
         "walk",
@@ -133,23 +133,24 @@
     },
     "warn": {
       "play": "action",
-      "length": 5.3,
+      "length": 3.75,
       "loops": false,
       "parts": [
         "beard",
         "front_leg_left",
-        "head"
+        "head",
+        "neck"
       ],
       "claims": [
         "head"
       ],
       "loop": [
         0.5,
-        4.55
+        3.0
       ],
       "with": [],
       "marks": {
-        "sound": 3.05
+        "sound": 2.2
       },
       "hit": {
         "head": {
@@ -186,7 +187,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 18.0,
+      "length": 16.0,
       "loops": false,
       "parts": [
         "beard",
@@ -196,6 +197,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "skirt_left",
         "skirt_right"
       ],
@@ -213,12 +215,12 @@
       ],
       "loop": [
         4.0,
-        10.0
+        8.0
       ],
       "with": [],
       "hurry": {
-        "from": 12.8,
-        "to": 16.6,
+        "from": 10.8,
+        "to": 14.6,
         "least": 1.2
       },
       "height": 1.0,
