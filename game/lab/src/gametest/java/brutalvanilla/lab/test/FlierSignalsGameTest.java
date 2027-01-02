@@ -51,6 +51,34 @@ public final class FlierSignalsGameTest {
 	/** Within 32 blocks of the kill, away from the flight in from the ledge. */
 	private static final BlockPos RETREAT = CARCASS.west(29);
 
+	/** Remove the meal on the very tick that would satisfy hunger, between ordinary decisions. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 56, skyAccess = true)
+	public void aVultureCannotFinishAMissingMeal(GameTestHelper helper) {
+		stage(helper, true);
+		var plan = GriffonVultureFlight.PLAN;
+		var routine = plan.routine();
+		var feed = routine.feed();
+		var bite = new GroundPlan.Action(feed.action().name(), feed.action().clip(), new GroundPlan.Duration(1, 1));
+		var shortFeed = new FlightRoutine.Feed(bite, feed.hungerAbove(), feed.carcassWithin(), feed.zones(), feed.comes());
+		var shortMeal = new FlightRoutine(routine.soar(), shortFeed, routine.flyTo(), routine.rest(), routine.watch());
+		Grazer bird = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, Vec3.atBottomCenterOf(CARCASS.east()));
+		bird.manual();
+		var driver = new FlightDriver(shortMeal, plan.times(), plan.soar(), plan.fly(), plan.walk(), bird,
+				helper.absolutePos(LEDGE), (level, from, within) -> Marks.SITE.carcasses(level, from, within).stream()
+						.map(s -> new Vec3(s.x(), s.y(), s.z())).findFirst().orElse(null), 1);
+		driver.drives(0.9, 0);
+		helper.onEachTick(() -> {
+			if (bird.isHeld() && bird.action().name().equals(bite.clip())) {
+				helper.setBlock(CARCASS, Blocks.AIR);
+				driver.tick(LabAnimal.DAY);
+				helper.assertTrue(driver.needs().hunger() > 0.8, "got credit for a carcass that was gone");
+				helper.succeed();
+				return;
+			}
+			driver.tick(LabAnimal.DAY);
+		});
+	}
+
 	/** The lighter eagle leaves its kill to the vulture, which eats its fill there. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 56, skyAccess = true)
 	public void aVultureTakesALighterEaglesKill(GameTestHelper helper) {

@@ -1161,7 +1161,8 @@ public final class FlightDriver implements AnimalRoutine {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.thinks()) {
+		// A carcass can disappear between decisions. Check again before crediting the last bite.
+		if (mob.thinks() || current == Choice.FEED && holdLeft <= 1) {
 			Decision decision = choose(dayTime);
 			if (decision.choice() != current) {
 				reason = (current == Choice.FEED ? "stopped feeding: " : "rest ended: ") + decision.reason();
