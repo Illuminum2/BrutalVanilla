@@ -137,6 +137,13 @@ each side of it. The next search for cover waits until it clears the
 corner. This keeps the collision box outside the log. Check the drawn
 paws separately in the client.
 
+In the movement trial, the first step up a log can be visible for only
+a tick before the trunk hides the hunter. While holding on, the climber
+checks the hunter it remembers each tick, within ten blocks and subject
+to the shorter sighting distance for stalking. A clear view of a climbing
+pose counts even while the hunter's feet still report ground contact.
+Behind cover the climber has only the last sighting.
+
 A ground animal climbs by `GroundClimb`, compiled by `tools/ground_climb.py`, and moved by the same `TreeClimb`. It
 climbs in the gait its climb names, and from a threat in the fastest gait of `profile.moves.climb`: the `scramble` of
 the bear and the cats, the squirrel's one `climb`. A climb starts `after` its flee, from a threat within

@@ -3099,8 +3099,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	private void remember(LivingEntity other) {
 		Vec3 at = other.position();
-		boolean climbing = climb != null && actions.corridor(at, at, 1)
-				&& (other.onClimbable() || TreeClimb.up(other));
+		boolean climbing = climb != null && actions.corridor(at, at, 1) && GroundClimb.climbing(other);
 		actions.observations.saw(other, mob.level().getGameTime(), climbing);
 	}
 

@@ -423,6 +423,10 @@ public final class GroundClimb {
 			return false;
 		}
 		heed(threat);
+		// The eyes can meet for just a tick as the two round opposite corners of the same log.
+		if (memory != null && danger != null && (climb.holding() || think && climb.inTree())) {
+			watchPursuit(danger);
+		}
 		if (memory != null && climb.airborne()) {
 			return true;
 		}
@@ -527,6 +531,27 @@ public final class GroundClimb {
 			danger = null;
 			hurry(false);
 		}
+	}
+
+	/** A known hunter may have stopped rushing to take the trunk. Check for it again when the tree clears the view. */
+	private void watchPursuit(LivingEntity other) {
+		var sight = memory.of(other);
+		long now = mob.level().getGameTime();
+		if (sight == null || sight.when() == now || !(other instanceof AnimatedMob hunter) || !hunter.climbsTrees()
+				|| !other.isAlive() || mob.distanceTo(other) > GroundRoutine.seenFrom(other, mob, NEAR, false)
+				|| !DefenceWay.sees(mob, other) || !mob.groundActions.corridor(other.position(), other.position(), 1)) {
+			return;
+		}
+		boolean climbing = climbing(other);
+		if (climbing || sight.climbing()) {
+			memory.saw(other, now, climbing);
+		}
+	}
+
+	/** Its feet can still report ground contact on the first visible step up a log. */
+	static boolean climbing(LivingEntity other) {
+		return other instanceof AnimatedMob hunter && hunter.isNoGravity() && hunter.surface() != null
+				|| other.onClimbable() || TreeClimb.up(other);
 	}
 
 	private Vec3 lastPosition(LivingEntity other) {
